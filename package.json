@@ -35,6 +35,7 @@
     "publish:content": "node scripts/atlas-publish-content.mjs",
     "build:shell": "ATLAS_PACKAGE_SHELL_ONLY=1 node scripts/package-worker.mjs",
     "build:content": "npm run taxonomy:check && npm run content:build && npm run stories:build && node scripts/stamp-build.mjs",
-    "check:public": "node scripts/check-public-content.mjs"
+    "check:public": "node scripts/check-public-content.mjs",
+    "try:quiz": "node scripts/quiz-sample.mjs && node scripts/preview.mjs"
   }
 }

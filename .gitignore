@@ -25,6 +25,7 @@ dist/immune-art.js
 dist/immune-data.js
 dist/immune-quiz.js
 dist/quiz-art.js
+dist/quiz-bank.js
 dist/quiz-data.js
 dist/quiz-volume2.js
 dist/reading-data.js
