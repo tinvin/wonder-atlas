@@ -1,4 +1,4 @@
-import { compileTaxonomy, loadTaxonomySource, organizeShelves, reservedRoutes } from './taxonomy.mjs';
+import { compileTaxonomy, legacyRoutes, loadTaxonomySource, organizeShelves, reservedRoutes } from './taxonomy.mjs';
 import { cardSpeech, digest, headingId, headingSpeech, keepsLegacyVoice, recordingInput, sectionSpeech, speechHashes, speechPlans } from './narration-text.mjs';
 import { supplementalNarration } from './supplemental-narration.mjs';
 import { spawnSync } from 'node:child_process';
@@ -187,7 +187,7 @@ try {
   const sections = loadSections(taxonomySource.hubs).map(section=>({...section,
     title:taxonomySource.titles?.[section.id] ?? section.title,
     shelves:organizeShelves(section.shelves,taxonomySource.shelves?.[section.id])}));
-  const taxonomy = compileTaxonomy(taxonomySource,sections);
+  const taxonomy = compileTaxonomy({...taxonomySource,legacy:new Set([...legacyRoutes,...taxonomySource.legacy ?? []])},sections);
   const lock = readJson(lockPath);
   const titles = sectionTitles(sections,taxonomy.hubs);
   const {prompts,clips:extras} = supplementalNarration(distribution);

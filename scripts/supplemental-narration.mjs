@@ -22,9 +22,12 @@ export function quizNarration(dist) {
 
 export function legacyNarration(dist) {
   // Use the same definitions and insertion order as the browser's numbered recordings.
+  // The catalog script is inline in the older index.html. In the split shell it follows
+  // core-data.js, which holds the entry helper and world definitions.
   const html = read(dist, 'index.html');
-  const catalog = html.match(/<script>\s*(const entry = [\s\S]*?)const managedWorlds = /)?.[1];
-  if (!catalog) throw Error('Cannot find the legacy card catalog in index.html.');
+  const script = html.match(/<script>\s*((?:const entry = |const get = )[\s\S]*?)const managedWorlds = /)?.[1];
+  if (!script) throw Error('Cannot find the legacy card catalog in index.html.');
+  const catalog = script.startsWith('const entry = ') ? script : read(dist, 'core-data.js') + '\n' + script;
   const data = sources(dist, [
     'images.js', 'expansion-photos.js', 'expansion.js', 'astro-data.js', 'atlas-volume2.js',
     'atlas-volume2-art.js', 'immune-data.js', 'immune-art.js', 'astro-photos.js',

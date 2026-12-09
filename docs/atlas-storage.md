@@ -154,3 +154,7 @@ Import once with `npm run next -- seed /path/to/private-archive-checkout` using
 a credential with maintenance scope. The import retains archived and open items
 and refuses to overwrite an initialized roadmap. Use the [agent guide](../AGENT-BRIEF.md)
 for the commands that agents use after initialization.
+
+## Local authoring tree
+
+A local compile (`content.mjs`, narration) needs the browser data files, `core-data.js`, a taxonomy that lists the live legacy routes, and the pronunciation overrides. Export them from the active release instead of using an old checkout: `ATLAS_CONTENT_TOKEN=... node scripts/export-authoring-tree.mjs <directory>`. It writes `dist/*.js`, `content/taxonomy.json` (with a `legacy` list that `content.mjs` adds to the built-in routes) and `pronunciation.json` (set it as `ATLAS_PRONUNCIATION_FILE`). Copy the split `dist/index.html` from the code checkout next to them; `legacyNarration` reads the card catalog from it and from `core-data.js`.
