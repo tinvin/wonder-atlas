@@ -68,19 +68,32 @@ main{padding:50px 0 70px}.section-head{display:flex;align-items:end;justify-cont
 <section id="learn-to-read" aria-label="Learn to Read" hidden></section>
 <section id="scale-explorer" aria-label="Scale Explorer" hidden></section>
 <section id="cutaways" aria-label="Cutaways" data-heading-audio="off" hidden></section>
-<section class="quiz quiz-page" id="quiz" aria-labelledby="quiz-title" hidden>
-  <div class="quiz-head"><h2 id="quiz-title" tabindex="-1" data-heading-route="quiz">Quiz Arcade</h2></div>
-  <div id="quiz-mode-buttons" class="quiz-mode-list" aria-label="Quiz games"></div>
-  <div class="quiz-game-status"><div id="quiz-levels" role="group" aria-label="Difficulty"></div><span class="quiz-score"><span aria-hidden="true">⭐</span> <span id="quiz-stars" aria-label="0 stars">0</span></span></div>
-  <p id="quiz-instructions"></p>
-  <div class="quiz-question-head"><h3 id="quiz-question"></h3><span id="quiz-progress"></span></div>
-  <div class="quiz-controls"><button class="btn primary icon-button" id="quiz-replay" aria-label="Replay question and choices" title="Replay question and choices"><span aria-hidden="true">🔊</span><span class="quiz-replay-mark" aria-hidden="true">↻</span></button></div>
-  <div id="quiz-board"></div>
-  <div class="quiz-outcome">
-    <p class="feedback" id="quiz-feedback" role="status"></p>
-    <button class="btn primary icon-button" id="quiz-next" aria-label="Next round" title="Next round" hidden><span aria-hidden="true">›</span></button>
-    <button class="btn primary icon-button" id="quiz-restart" aria-label="Play again" title="Play again" hidden><span aria-hidden="true">↻</span></button>
+<section class="quiz quiz-page" id="quiz" aria-labelledby="quiz-title" data-screen="home" hidden>
+  <div class="qz-top">
+    <a class="qz-round qz-small qz-leave" id="qz-leave" href="#quiz" aria-label="Back to quiz home" title="Back to quiz home" hidden><span aria-hidden="true">✕</span></a>
+    <h2 id="quiz-title" tabindex="-1" data-heading-route="quiz">Quiz Arcade</h2>
+    <ol id="qz-path" class="qz-path" aria-label="Questions"></ol>
+    <span class="qz-combo" id="qz-combo" hidden><span aria-hidden="true">🔥</span> <b>0</b></span>
+    <span class="qz-timer" id="qz-timer" hidden role="timer"><span aria-hidden="true">⚡</span> <b>60</b></span>
+    <span class="qz-level" id="qz-level" role="img" aria-label="Level 1"></span>
+    <span class="qz-stars" id="quiz-stars" aria-label="0 stars"><span aria-hidden="true">⭐</span> <b>0</b></span>
+    <button type="button" class="qz-round qz-small" id="qz-sfx" aria-pressed="false" aria-label="Sounds on or off" title="Sounds on or off"><span aria-hidden="true">🔔</span></button>
+    <button type="button" class="qz-round qz-small" id="qz-grownup" aria-pressed="false" aria-label="Show words for grown-ups" title="Show words for grown-ups"><span aria-hidden="true">Aa</span></button>
   </div>
+  <div class="qz-stage"><div id="qz-pip" class="qz-pip" aria-hidden="true"></div>
+  <div class="qz-ask" id="qz-ask"><button type="button" class="qz-round qz-listen" id="quiz-replay" aria-label="Hear the question again" title="Hear the question again"><span aria-hidden="true">🔊</span></button><div id="qz-subject" class="qz-subject" hidden></div><p id="quiz-question" class="qz-words"></p></div></div>
+  <div id="qz-screen" class="qz-screen"></div>
+  <div id="quiz-board" class="qz-board"></div>
+  <div class="qz-actions" id="qz-actions">
+    <button type="button" class="qz-round qz-hint" id="qz-hint" aria-label="Hint" title="Hint"><span aria-hidden="true">💡</span></button>
+    <button type="button" class="qz-round qz-check" id="qz-check" aria-label="Check my answer" title="Check my answer" hidden><span aria-hidden="true">✓</span></button>
+    <button type="button" class="qz-round qz-next" id="quiz-next" aria-label="Next question" title="Next question" hidden><span aria-hidden="true">➜</span></button>
+  </div>
+  <div id="qz-explain" class="qz-explain" hidden></div>
+  <p class="sr-only" id="quiz-feedback" role="status"></p>
+  <div id="qz-reader-anchor" hidden></div>
+  <canvas id="qz-fx" class="qz-fx" aria-hidden="true"></canvas>
+  <div id="qz-overlay" class="qz-overlay" role="dialog" aria-modal="true" aria-label="Reward" hidden></div>
 </section></main>
 <footer class="wrap"><div class="footer-line"><span>Wonder Atlas<time id="site-build" datetime="2026-12-08T23:45:45.511Z" hidden></time><span class="release-times"><time id="site-code" datetime=""></time><time id="site-content" datetime=""></time></span></span><a id="feedback-editor" class="source" href="?editor=1">Editor</a></div><p class="item-provenance" id="exhibit-provenance" hidden></p></footer>
 <dialog id="picture-reader" aria-labelledby="shelf-reader-title">
@@ -369,7 +382,6 @@ function render() {
     '<div class="actions"><button class="btn" data-action="collect" aria-label="Toggle bookmark" title="Bookmark" '+pressed(found.has(discovery()))+'>'+(found.has(discovery())?'★':'☆')+'</button>'+
     (world.id==='galaxy' && group==='Galaxy map'?'<button class="btn" data-action="map" '+pressed(showMap)+'>'+(showMap?'▣ Planet photo':'✦ Galaxy map')+'</button>':'')+
     (['knights','immune'].includes(world.id)?'<button class="btn" data-action="next-picture"><span aria-hidden="true">›</span> Next picture</button>':'')+
-    (world.id==='immune'?'<a class="btn" href="#immune-quiz">🧩 Immune quiz</a>':'')+
     (world.id==='gems'?'<button class="btn" data-action="light" '+pressed(lighting)+'>'+(lighting?'☀ Light off':'☀ Shine light')+'</button>':'')+
     '</div><details><summary>Transcript & sources</summary><p>'+esc(item.description)+'</p><p class="fact">'+esc(item.fact)+'</p>'+
     (item.link?'<a class="source" href="'+esc(item.link)+'" target="_blank" rel="noopener noreferrer">Learn more</a>':'')+
@@ -495,9 +507,6 @@ const heroImage = new Image();
 heroImage.onload = () => document.querySelector('.hero').classList.add('has-art');
 heroImage.src = 'hero.webp';
 </script>
-<script src="quiz-data.js?v=06ffb1ef1a98"></script>
-<script src="quiz-volume2.js?v=9b597b278c4c"></script>
-<script src="immune-quiz.js?v=0af1de020ef7"></script>
 <script src="touch.js?v=d3c0e3fcee09"></script>
 <script src="heading-audio.js?v=004e570e8f64"></script>
 <script src="photo-zoom.js?v=705ec7655edf"></script>
@@ -505,6 +514,9 @@ heroImage.src = 'hero.webp';
 <script src="stories-data.js?v=5a423b59c29a"></script>
 <script src="story-timeline.js?v=657d58e325f5"></script>
 <script src="stories.js?v=fd3cade37889"></script>
+<script src="quiz-logic.js"></script>
+<script src="quiz-store.js"></script>
+<script src="quiz-bank.js"></script>
 <script src="picture-shelves.js?v=0530b373562f"></script>
 <script src="reading-data.js"></script>
 <script src="reading.js"></script>
@@ -512,6 +524,9 @@ heroImage.src = 'hero.webp';
 <script src="scale.js"></script>
 <script src="cutaway-data.js"></script>
 <script src="cutaways.js"></script>
+<script src="quiz-sfx.js"></script>
+<script src="quiz-mascot.js"></script>
+<script src="quiz-rewards.js"></script>
 <script src="quiz.js?v=33a474f898f0"></script>
 </body>
 </html>
