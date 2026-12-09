@@ -1,6 +1,6 @@
 // Export the files a local compile needs from the active R2 release, so authoring never depends on
 // an old checkout: the browser data files, core-data.js, a taxonomy source that lists every live
-// route (including legacy ones such as star-wars), and the pronunciation overrides.
+// route (including legacy ones), and the pronunciation overrides.
 // Usage: ATLAS_CONTENT_TOKEN=... node scripts/export-authoring-tree.mjs <directory>
 // Run it from the code checkout; it writes <directory>/dist/*.js, <directory>/content/taxonomy.json and
 // <directory>/pronunciation.json (use it as ATLAS_PRONUNCIATION_FILE).

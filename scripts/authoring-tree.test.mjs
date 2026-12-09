@@ -8,24 +8,24 @@ import {legacyNarration} from './supplemental-narration.mjs';
 import {compileTaxonomy} from './taxonomy.mjs';
 
 const live = {
-  roots: ['nature', 'earth-nature', 'star-wars'],
+  roots: ['nature', 'earth-nature', 'sky-watch'],
   hubs: [{id: 'earth-nature', title: 'Earth', cover: 'earth'}],
-  parents: {nature: null, 'earth-nature': null, 'star-wars': null, earth: 'earth-nature', frogs: 'nature', stormtroopers: 'star-wars'},
-  children: {'earth-nature': ['earth'], nature: ['frogs'], 'star-wars': ['stormtroopers']},
+  parents: {nature: null, 'earth-nature': null, 'sky-watch': null, earth: 'earth-nature', frogs: 'nature', 'skywatch-birds': 'sky-watch'},
+  children: {'earth-nature': ['earth'], nature: ['frogs'], 'sky-watch': ['skywatch-birds']},
   titles: {}, shelves: {}, aliases: {},
 };
-const sections = [{id: 'nature', parent: null}, {id: 'frogs', parent: 'nature'}, {id: 'stormtroopers', parent: 'star-wars'}];
+const sections = [{id: 'nature', parent: null}, {id: 'frogs', parent: 'nature'}, {id: 'skywatch-birds', parent: 'sky-watch'}];
 
 test('the exported taxonomy lists live legacy routes and compiles', () => {
   const source = taxonomySource(live, sections);
-  assert.deepEqual(source.legacy, ['earth', 'star-wars']);
+  assert.deepEqual(source.legacy, ['earth', 'sky-watch']);
   const {legacy, rootOrder, ...rest} = source;
   const compiled = compileTaxonomy({...rest, rootOrder, legacy: new Set(legacy)}, sections);
-  assert.deepEqual(compiled.roots, ['nature', 'earth-nature', 'star-wars']);
+  assert.deepEqual(compiled.roots, ['nature', 'earth-nature', 'sky-watch']);
 });
 
 test('legacy narration reads the inline catalog or the split core data', () => {
-  const catalog = "const catalog = [{item:entry('Kenobi','x','A sage.','Fact.')}];\n";
+  const catalog = "const catalog = [{item:entry('Elm','x','A sage.','Fact.')}];\n";
   const helper = "const entry = (name,icon,description,fact) => ({name,description,fact});\n";
   const dist = mkdtempSync(join(tmpdir(), 'legacy-'));
   const files = ['images.js', 'expansion-photos.js', 'expansion.js', 'astro-data.js', 'atlas-volume2.js', 'atlas-volume2-art.js', 'immune-data.js', 'immune-art.js', 'astro-photos.js'];

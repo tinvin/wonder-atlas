@@ -2,7 +2,7 @@
   "name": "wonder-atlas",
   "private": true,
   "scripts": {
-    "test": "node --test scripts/content-store.test.mjs scripts/offline.test.mjs scripts/check-packs.test.mjs scripts/check-stories.test.mjs scripts/taxonomy.test.mjs scripts/restore-published-narration.test.mjs scripts/sources.test.mjs scripts/roadmap.test.mjs scripts/pipeline.test.mjs scripts/narration-delta.test.mjs scripts/deploy-plan.test.mjs scripts/authoring-tree.test.mjs && python3 scripts/pronunciation.py",
+    "test": "node --test scripts/check-public-content.test.mjs scripts/content-store.test.mjs scripts/offline.test.mjs scripts/check-packs.test.mjs scripts/check-stories.test.mjs scripts/taxonomy.test.mjs scripts/restore-published-narration.test.mjs scripts/sources.test.mjs scripts/roadmap.test.mjs scripts/pipeline.test.mjs scripts/narration-delta.test.mjs scripts/deploy-plan.test.mjs scripts/authoring-tree.test.mjs && python3 scripts/pronunciation.py",
     "content:build": "node scripts/content.mjs build",
     "storage": "node scripts/atlas-storage.mjs",
     "test:storage": "node --test scripts/content-store.test.mjs",
@@ -34,6 +34,7 @@
     "pronunciation:test": "python3 scripts/pronunciation.py",
     "publish:content": "node scripts/atlas-publish-content.mjs",
     "build:shell": "ATLAS_PACKAGE_SHELL_ONLY=1 node scripts/package-worker.mjs",
-    "build:content": "npm run taxonomy:check && npm run content:build && npm run stories:build && node scripts/stamp-build.mjs"
+    "build:content": "npm run taxonomy:check && npm run content:build && npm run stories:build && node scripts/stamp-build.mjs",
+    "check:public": "node scripts/check-public-content.mjs"
   }
 }

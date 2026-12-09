@@ -3,7 +3,9 @@
 Start from the current code-only `main`. Use Node 22+ and Python 3. Keep source
 documents, reviews, media, roadmap exports, configuration and credentials in a
 private working directory. Run the commands below from the code checkout. Add
-content through R2 and use Git for application changes.
+content through R2 and use Git for application changes. Apply the
+[public-content checks](AGENTS.md#keep-public-git-code-only) before sending
+commits to GitHub.
 
 ## Connect
 
