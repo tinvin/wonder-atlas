@@ -17,7 +17,7 @@ const hash = bytes=>createHash('sha256').update(bytes).digest('hex');
 const slug = /^[a-z0-9-]{1,96}$/;
 const localImage = /^media\/(?:[a-z0-9_-]+\/)*[a-z0-9_-]+\.webp$/;
 const jsonHeaders = {'content-type':'application/json'};
-const fetchOptions = {redirect:'error',signal:AbortSignal.timeout(60000)};
+const fetchOptions = () => ({redirect:'error',signal:AbortSignal.timeout(60000)});
 const run = (cwd,command,args,input)=>execFileSync(command,args,{cwd,input,stdio:['pipe','pipe','pipe'],
   timeout:25*60*1000,maxBuffer:12*1024*1024});
 
@@ -27,7 +27,7 @@ function actionsRequest(job) {
     if (Date.now()>=refreshAt) {
       const url = new URL(process.env.ACTIONS_ID_TOKEN_REQUEST_URL);
       url.searchParams.set('audience',origin+'/atlas-release');
-      const result = await fetch(url,{...fetchOptions,headers:{
+      const result = await fetch(url,{...fetchOptions(),headers:{
         authorization:'Bearer '+process.env.ACTIONS_ID_TOKEN_REQUEST_TOKEN
       }});
       if (!result.ok) throw new Error('Workflow identity unavailable.');
@@ -36,7 +36,7 @@ function actionsRequest(job) {
     }
     const url = new URL('/api/atlas-actions/'+route,origin);
     if (job) url.searchParams.set('job',job);
-    const response = await fetch(url,{...fetchOptions,method,body,headers:{...headers,authorization:'Bearer '+identity}});
+    const response = await fetch(url,{...fetchOptions(),method,body,headers:{...headers,authorization:'Bearer '+identity}});
     if (missing && response.status===404) return null;
     if (!response.ok) throw new Error('Publishing API returned HTTP '+response.status+'.');
     return response;
@@ -81,6 +81,7 @@ async function clips(request,folder,texts,shortTexts=new Set()) {
     run(root,'bash',['scripts/setup-narration.sh']);
     stage = 'narration';
     run(root,join(model,'venv','bin','python'),['scripts/narrate.py',model,folder],JSON.stringify(jobs));
+    stage = 'narration-upload';
     for (const {id,file} of jobs) {
       await request('narration/'+id.replace(/^heading:/,''),{method:'PUT',body:await readFile(join(folder,file))});
     }
