@@ -158,6 +158,7 @@ const destinations = atlasTaxonomy.roots.map(route=>{
   return [route,name,picture(shelfDirectory.get(route).cover)];
 });
 destinations.unshift(['stories','Stories','<span class="nav-quiz-symbol" aria-hidden="true">▶</span>']);
+destinations.push(['cutaways','Cutaways','<span class="nav-quiz-symbol" aria-hidden="true">🔍</span>']);
 destinations.push(['learn-to-read','Learn to Read','<span class="nav-quiz-symbol" aria-hidden="true">📖</span>']);
 destinations.push(['quiz','Quiz Arcade','<span class="nav-quiz-symbol" aria-hidden="true">🧩</span>']);
 atlasDestinations.innerHTML = destinations.map(([id,label,art])=>

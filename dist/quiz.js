@@ -249,7 +249,8 @@ function showAtlasView() {
   const exhibitOpen = Boolean(special) || route==='#exhibit';
   const storyOpen = route==='#stories' || route.indexOf('#story/')===0;
   const readingOpen = route==='#learn-to-read';
-  const home = !quizOpen && !shelfWorld && !exhibitOpen && !storyOpen && !readingOpen;
+  const cutawayOpen = route==='#cutaways' || route.indexOf('#cutaways/')===0;
+  const home = !quizOpen && !shelfWorld && !exhibitOpen && !storyOpen && !readingOpen && !cutawayOpen;
   if (pictureReader.open) pictureReader.close();
   quizIntroTrack = '';
   audioPlayer.pause();
@@ -261,7 +262,8 @@ function showAtlasView() {
   get('exhibit-provenance').hidden = !exhibitOpen;
   window.WonderStories.route();
   window.WonderReading?.route(readingOpen);
-  const active = readingOpen ? '#learn-to-read' : storyOpen ? '#stories' : quizOpen ? '#quiz' : special ? '#'+shelfRoute(special[0]) : route;
+  window.WonderCutaways?.route(route);
+  const active = cutawayOpen ? '#cutaways' : readingOpen ? '#learn-to-read' : storyOpen ? '#stories' : quizOpen ? '#quiz' : special ? '#'+shelfRoute(special[0]) : route;
   const root = routeTrail(active.slice(1))[0];
   markAtlasDestination(root ? '#'+root : active);
   if (quizOpen) {
