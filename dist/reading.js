@@ -125,7 +125,8 @@
       }).join('') + '</ol>' +
       '<div class="reading-stage" id="reading-stage">' + inner + '</div>' +
       '<p class="reading-feedback" id="reading-feedback" role="status" aria-live="polite"></p>' +
-      '<div class="reading-actions">' + (opts.skip ? '<button class="btn" id="reading-skip">Skip for now ›</button>' : '') + '</div>';
+      '<div class="reading-actions">' + (opts.skip ? '<button class="btn" id="reading-skip">Skip for now ›</button>' : '') + '</div>' +
+      '<p class="item-provenance">' + escape(itemUpdateLabel(lesson())) + '</p>';
     el('reading-back').addEventListener('click', renderHub);
     el('reading-hear').addEventListener('click', function () { if (state.say) speak(state.say); });
     if (opts.skip) el('reading-skip').addEventListener('click', function () { log('skip', stepName()); next(); });

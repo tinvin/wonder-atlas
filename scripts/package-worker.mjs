@@ -3,6 +3,7 @@ import { copyFileSync, cpSync, mkdirSync, readdirSync, readFileSync, existsSync,
 import { join } from 'node:path';
 import {contentHash, shellList} from './offline-shell.mjs';
 import { contentPath } from '../worker/content-store/browser.mjs';
+import { stampTime } from '../worker/content-store/release-time.mjs';
 
 const output = 'dist';
 const shellOnly = process.env.ATLAS_PACKAGE_SHELL_ONLY === '1';
@@ -15,7 +16,7 @@ if (shellOnly) {
     throw new Error('Split and stage core-data.js before packaging the application shell.');
   }
   const stamp = new Date().toISOString();
-  shellHTML = html.replace(/(<time id="site-build" datetime=")[^"]+"/, '$1'+stamp+'"')
+  shellHTML = stampTime(stampTime(html, 'site-build', stamp, 'Build '), 'site-code', stamp, 'Code: ')
     .replace(/((?:src|href)=")(\/?[^"#?\s]+\.(?:css|js))(?:\?v=[a-f0-9]+)?"/g,
       (match, start, path) => {
         const local = join(output,path);

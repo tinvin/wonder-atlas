@@ -54,8 +54,10 @@ export function changesFromBuild(source, kind, changes) {
   });
 }
 
-export function updateContent(source, input) {
-  const {kind, changes = []} = input;
+export function updateContent(source, input, publishedAt) {
+  const {kind, changes: requested = []} = input;
+  const changes = publishedAt && Array.isArray(requested) ? requested.map(change =>
+    change.item ? {...change, item:{...change.item, updatedAt:publishedAt}} : change) : requested;
   if (!Array.isArray(changes) || (!changes.length && !input.structure) || changes.length > maxBrowserChanges ||
       new Set(changes.map(change => change.id)).size !== changes.length) {
     throw new Error('Supply between 1 and ' + maxBrowserChanges + ' distinct changes.');

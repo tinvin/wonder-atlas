@@ -4,6 +4,7 @@ import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { stampServiceWorker } from './offline-shell.mjs';
+import { stampTime } from '../worker/content-store/release-time.mjs';
 
 const distribution = new URL('../dist/',import.meta.url);
 const page = new URL('index.html',distribution);
@@ -22,14 +23,12 @@ html = html.replace(asset,(tag,start,slash,path)=>{
 });
 if (missing.length) throw new Error('index.html references missing files: '+missing.join(', '));
 
-const marker = /<time id="site-build" datetime="[^"]*">[^<]*<\/time>/;
+const marker = /<time id="site-build" datetime="[^"]*"[^>]*>[^<]*<\/time>/;
 if (!marker.test(html)) throw new Error('Build timestamp marker missing.');
 const now = new Date();
-const label = new Intl.DateTimeFormat('en-US',{
-  timeZone:'America/New_York',month:'short',day:'numeric',year:'numeric',
-  hour:'numeric',minute:'2-digit',timeZoneName:'short'
-}).format(now);
-writeFileSync(page,html.replace(marker,'<time id="site-build" datetime="'+now.toISOString()+'">Build '+label+'</time>'));
+const stamp = now.toISOString();
+writeFileSync(page,stampTime(stampTime(stampTime(html, 'site-build', stamp, 'Build '),
+  'site-code', stamp, 'Code: '), 'site-content', stamp, 'Content: '));
 // The service worker's shell cache is versioned by the same stamp; it checks index.html carries it.
 const shell = stampServiceWorker(fileURLToPath(new URL('../dist/',import.meta.url)),now.toISOString());
 console.log('Stamped build '+now.toISOString()+' with '+shell.length+' offline shell files.');

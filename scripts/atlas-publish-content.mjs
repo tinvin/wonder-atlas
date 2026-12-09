@@ -52,7 +52,7 @@ export async function publishContent(request, input, assetsDir, sources = []) {
   }
   const preview = (path, options) => request('browser-preview?path='+encodeURIComponent('/'+path),options);
   const base = await (await preview(bundle)).text();
-  const merged = updateContent(base,input);
+  const merged = updateContent(base,input,new Date().toISOString());
   const paths = itemAssets(input);
   const supplied = new Set();
   const mediaLimit = Math.min(current.maxChanges ?? 24, maxBrowserChanges) - 1;

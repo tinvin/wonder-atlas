@@ -162,8 +162,8 @@ function catalogIndex(sections,taxonomy) {
 
 function output(sections,titles,headings,lock,taxonomy,clips) {
   const published = sections.map(section=>({...section,parent:taxonomy.parents[section.id],shelves:section.shelves.map(shelf=>({
-    title:shelf.title,cards:shelf.cards.map(({id,title,description,fact,source,image,legacyJournalKey,provenance})=>({
-      id,title,description,fact,source,image,legacyJournalKey,provenance,narrationFile:lock[id].file.slice('audio/'.length)
+    title:shelf.title,cards:shelf.cards.map(({id,title,description,fact,source,image,legacyJournalKey,provenance,updatedAt})=>({
+      id,title,description,fact,source,image,legacyJournalKey,provenance,updatedAt,narrationFile:lock[id].file.slice('audio/'.length)
     }))
   }))}));
   const intros = Object.fromEntries(Object.keys(titles).map(route=>[

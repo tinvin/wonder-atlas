@@ -30,6 +30,7 @@ main{padding:50px 0 70px}.section-head{display:flex;align-items:end;justify-cont
 @media(max-width:760px){.bar nav{display:none}.hero .wrap{padding:60px 0}.hero-art{background-position:62% center}.worlds{grid-template-columns:repeat(2,1fr)}.exhibit-body{grid-template-columns:1fr}.stage{min-height:230px}.exhibit-head,.details{padding-left:18px;padding-right:18px}.section-head{align-items:start;flex-direction:column}.hero-planet{width:55vw;right:-8%;top:17%;opacity:.62}}
 @media(max-width:540px){.wrap{width:calc(100% - 24px)}main{padding-block:26px 42px}.bar{min-height:60px;gap:8px}.hero .wrap{padding-block:38px}.hero h1{font-size:clamp(2.45rem,11vw,3.4rem)}.hero p{font-size:1rem}.hero .actions .btn{padding-inline:12px}.exhibit{margin-top:24px}.section-head h2{font-size:clamp(1.85rem,9vw,2.2rem)}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+.release-times{font-size:.75rem;color:var(--dim)}
 </style>
 <link rel="stylesheet" href="pictures.css?v=cd6fc8a811e3">
 <link rel="stylesheet" href="tablet.css?v=0de977190648">
@@ -76,7 +77,7 @@ main{padding:50px 0 70px}.section-head{display:flex;align-items:end;justify-cont
     <button class="btn primary icon-button" id="quiz-restart" aria-label="Play again" title="Play again" hidden><span aria-hidden="true">↻</span></button>
   </div>
 </section></main>
-<footer class="wrap"><div class="footer-line"><span>Wonder Atlas · <time id="site-build" datetime="2026-12-08T23:45:45.511Z">Build Dec 8, 2026, 6:45 PM EST</time></span><a id="feedback-editor" class="source" href="?editor=1">Editor</a></div><p class="item-provenance" id="exhibit-provenance" hidden></p></footer>
+<footer class="wrap"><div class="footer-line"><span>Wonder Atlas · <time id="site-build" datetime="2026-12-08T23:45:45.511Z" hidden></time><span class="release-times"><time id="site-code" datetime="">Code: not recorded</time> · <time id="site-content" datetime="">Content: not recorded</time></span></span><a id="feedback-editor" class="source" href="?editor=1">Editor</a></div><p class="item-provenance" id="exhibit-provenance" hidden></p></footer>
 <dialog id="picture-reader" aria-labelledby="shelf-reader-title">
   <div class="shelf-book-page">
     <div class="shelf-reader-header">
@@ -198,6 +199,7 @@ const managedWorlds = atlasContentSections.map(section=>{
       const item = {
         id:card.id,name:card.title,description:card.description,fact:card.fact ?? '',
         link:card.source,artwork:{...card.image,title:card.image.alt,page:card.image.source},
+        updatedAt:card.updatedAt,
         narrationFile:card.narrationFile,legacyJournalKey:card.legacyJournalKey,provenance:card.provenance,track:catalog.length
       };
       catalog.push({location,topic:shelf.title,i,item});
@@ -329,12 +331,21 @@ function astroReference(item) {
     '<h4>'+title+'</h4><ul>'+entries.map(name=>'<li>'+esc(name)+'</li>').join('')+'</ul>'
   ).join('')+'</details>';
 }
-// Terse attribution: the model's exact name and the day it wrote the item.
+// Keep publication dates distinct from original authoring provenance.
+function itemUpdateLabel(item) {
+  const updated = item.updatedAt;
+  const authored = item.provenance?.generatedAt;
+  const date = updated && !isNaN(Date.parse(updated)) ? updated :
+    authored && !isNaN(Date.parse(authored)) ? authored : null;
+  if (!date) return 'Date not recorded';
+  const label = new Date(date).toLocaleString('en-US',{
+    month:'short',day:'numeric',year:'numeric',hour:'numeric',minute:'2-digit',
+    timeZone:'America/New_York',timeZoneName:'short'
+  });
+  return (date === updated ? 'Updated ' : 'Created ') + label;
+}
 function itemProvenanceLabel(item) {
-  const {model,generatedAt} = item.provenance ?? {};
-  const day = generatedAt && !isNaN(Date.parse(generatedAt)) ?
-    new Date(generatedAt).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric',timeZone:'UTC'}) : '';
-  return [model ?? 'Model unknown',day].filter(Boolean).join(' · ');
+  return [item.provenance?.model, itemUpdateLabel(item)].filter(Boolean).join(' · ');
 }
 function render() {
   const item = selected();

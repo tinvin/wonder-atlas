@@ -1,4 +1,5 @@
 import {check, idPattern, sha256} from './catalog.mjs';
+import {stampTime} from './release-time.mjs';
 
 export const maxBrowserChanges = 96;
 
@@ -246,7 +247,10 @@ export class BrowserProjection {
     }
     const stamp = /(<time id="site-build" datetime=")([^"]+)(")/.exec(source);
     check(stamp, 503, 'Browser shell build marker is unavailable.');
-    const html = source.replace(stamp[0], stamp[1] + this.stamp(stamp[2], active.publishedAt) + stamp[3])
+    const code = stamp[2];
+    const html = stampTime(stampTime(stampTime(source, 'site-build',
+      this.stamp(code, active.publishedAt), 'Build '), 'site-code', code, 'Code: '),
+      'site-content', active.publishedAt, 'Content: ')
       .replace(/(<script src=")(\/?[^"\s]+)(")/g, (match, before, route, after) => {
         const path = '/' + route.replace(/^\//, '');
         check(!catalogScripts.has(path.split('?')[0]) || Boolean(files[path.split('?')[0]]),

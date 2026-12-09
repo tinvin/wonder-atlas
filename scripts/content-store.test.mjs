@@ -288,7 +288,9 @@ test('reviewed R2 data updates the existing browser shell and offline manifest w
   const {request, writer, env} = await fixture();
   const old = '2026-01-01T00:00:00.000Z';
   const originals = new Map([
-    ['/__atlas_baseline/', '<time id="site-build" datetime="' + old + '">Build</time>' +
+    ['/__atlas_baseline/', '<time id="site-build" datetime="' + old + '" hidden></time>' +
+      '<time id="site-code" datetime="">Code: not recorded</time>' +
+      '<time id="site-content" datetime="">Content: not recorded</time>' +
       '<script src="atlas-content.js?v=old"></script><script src="/stories-data.js?v=old"></script>'],
     ['/__atlas_baseline/sw.js', 'var ATLAS_BUILD = "' + old + '";\n' +
       'var ATLAS_MANIFEST = "/offline-manifest.json?v=old";\n' +
@@ -332,6 +334,9 @@ test('reviewed R2 data updates the existing browser shell and offline manifest w
   const html = await (await browser('/')).text();
   const sw = await (await browser('/sw.js')).text();
   assert.ok(html.includes('datetime="' + live.publishedAt + '"'));
+  assert.match(html, /id="site-code" datetime="2026-01-01T00:00:00.000Z">Code: Dec 31, 2025/);
+  assert.ok(html.includes('id="site-content" datetime="' + live.publishedAt + '">Content: '));
+  assert.ok(!html.includes('not recorded'));
   assert.ok(sw.includes('var ATLAS_BUILD = "' + live.publishedAt + '"'));
   const script = '/atlas-content.js?v=' + cards.hash.slice(0, 12);
   assert.ok(html.includes(script) && sw.includes(script));
@@ -433,6 +438,15 @@ test('card and story deltas preserve unrelated generated declarations', () => {
   const stories = 'window.WonderStoryData = ' + JSON.stringify([story], null, 2) + ';\n';
   const changed = updateContent(stories, {kind:'story', changes:[{id:'demo', item:{...story, title:'New'}}]});
   assert.ok(changed.includes('"title": "New"'));
+  const stamp = '2026-01-02T00:00:00.000Z';
+  const dated = updateContent(cards, {kind:'card', changes:[{
+    id:'demo', section:'test', shelf:'Shelf', item:{...card,title:'New'}
+  }]}, stamp);
+  assert.ok(dated.includes('"updatedAt": "' + stamp + '"'));
+  const datedStory = updateContent(stories, {kind:'story', changes:[{
+    id:'demo', item:{...story,title:'New'}
+  }]}, stamp);
+  assert.ok(datedStory.includes('"updatedAt": "' + stamp + '"'));
 });
 
 test('a card delta adds navigable sections and shelves while retaining existing routes', () => {
