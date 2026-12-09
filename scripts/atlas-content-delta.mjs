@@ -1,0 +1,184 @@
+import {readFile, writeFile} from 'node:fs/promises';
+import {fileURLToPath} from 'node:url';
+import {resolve} from 'node:path';
+import {compileTaxonomy, reservedRoutes} from './taxonomy.mjs';
+import {maxBrowserChanges} from '../worker/content-store/browser.mjs';
+
+const itemId = /^[a-z0-9][a-z0-9-]{0,95}$/;
+
+function dataBinding(source, name, shape = 'array') {
+  const value = shape === 'array' ? '\\[[\\s\\S]*?\\n\\]' : '\\{[\\s\\S]*?\\n\\}';
+  const expression = new RegExp('^(' + name + ' = )(' + value + ');$', 'm');
+  const match = expression.exec(source);
+  if (!match) throw new Error('Unrecognized generated data format.');
+  const items = JSON.parse(match[2]);
+  return {items, format: (value = items) => source.slice(0, match.index) +
+    match[1] + JSON.stringify(value, null, 2) + ';' + source.slice(match.index + match[0].length)};
+}
+
+function changeItem(items, change, required) {
+  const {id, item} = change;
+  if (typeof id !== 'string' || !itemId.test(id)) throw new Error('Invalid item ID.');
+  const index = items.findIndex(current => current.id === id);
+  if (item === null) {
+    if (index < 0) throw new Error('Cannot remove a missing item: ' + id);
+    items.splice(index, 1);
+    return;
+  }
+  if (!item || item.id !== id || typeof item.title !== 'string' || !item.title.trim() ||
+      !required(item)) throw new Error('Incomplete browser-ready item: ' + id);
+  if (index < 0) items.push(item);
+  else items[index] = item;
+}
+
+export function changesFromBuild(source, kind, changes) {
+  if (!Array.isArray(changes) || !changes.length) throw new Error('Choose items from the prepared build.');
+  let items;
+  if (kind === 'story') {
+    items = dataBinding(source, 'window\\.WonderStoryData').items.map(item => [item.id, {item}]);
+  } else {
+    items = dataBinding(source, 'const atlasContentSections').items.flatMap(section =>
+      section.shelves.flatMap(shelf =>
+        shelf.cards.map(item => [item.id, {section: section.id, shelf: shelf.title, item}])));
+  }
+  const byId = new Map(items);
+  return changes.map(change => {
+    const generated = byId.get(change?.id);
+    if (!generated || change.item !== undefined ||
+        (change.section !== undefined && change.section !== generated.section) ||
+        (change.shelf !== undefined && change.shelf !== generated.shelf)) {
+      throw new Error('Reviewed change does not match the prepared build: ' + change?.id);
+    }
+    return {...change, ...generated};
+  });
+}
+
+export function updateContent(source, input) {
+  const {kind, changes} = input;
+  if (!Array.isArray(changes) || !changes.length || changes.length > maxBrowserChanges ||
+      new Set(changes.map(change => change.id)).size !== changes.length) {
+    throw new Error('Supply between 1 and ' + maxBrowserChanges + ' distinct changes.');
+  }
+  if (kind === 'story') {
+    if (input.narration !== undefined) throw new Error('Story narration is part of the story item.');
+    const binding = dataBinding(source, 'window\\.WonderStoryData');
+    for (const change of changes) changeItem(binding.items, change, item =>
+      typeof item.audio === 'string' && Array.isArray(item.scenes) && item.scenes.length > 0);
+    return binding.format();
+  }
+  if (kind !== 'card') throw new Error('Choose card or story.');
+  const binding = dataBinding(source, 'const atlasContentSections');
+  const declarations = input.sections ?? [];
+  if (!Array.isArray(declarations)) throw new Error('Invalid new sections.');
+  let roots, hubs, parents, layout, legacy;
+  if (declarations.length) {
+    const {items} = dataBinding(source, 'const atlasTaxonomy', 'object');
+    ({roots, hubs, parents, ...layout} = items);
+    const existing = new Set(binding.items.map(section => section.id));
+    const hubIds = new Set(hubs.map(hub => hub.id));
+    legacy = Object.keys(parents).filter(id => !existing.has(id) && !hubIds.has(id));
+  }
+  const newSections = new Set();
+  const affected = new Set();
+  for (const section of declarations) {
+    const {id, title, parent = null, intro = '', order = 100} = section ?? {};
+    if (typeof id !== 'string' || !itemId.test(id) || reservedRoutes.has(id) || Object.hasOwn(parents,id) ||
+        binding.items.some(current => current.id === id) ||
+        typeof title !== 'string' || !title.trim() || typeof intro !== 'string' || !Number.isSafeInteger(order)) {
+      throw new Error('Invalid or existing section: ' + id);
+    }
+    binding.items.push({id, title, parent, intro, order, featured: [], shelves: []});
+    newSections.add(id);
+  }
+  for (const change of changes) {
+    const section = binding.items.find(current => current.id === change.section);
+    let shelf = section?.shelves.find(current => current.title === change.shelf);
+    if (!shelf && section && change.item && (newSections.has(section.id) || change.createShelf === true) &&
+        typeof change.shelf === 'string' && change.shelf.trim()) {
+      shelf = {title: change.shelf, cards: []};
+      section.shelves.push(shelf);
+    }
+    if (!shelf) throw new Error('No matching section and shelf for ' + change.id);
+    const other = binding.items.some(group => group.shelves.some(candidate => candidate !== shelf &&
+      candidate.cards.some(card => card.id === change.id)));
+    if (other) throw new Error('Card is already on another shelf: ' + change.id);
+    changeItem(shelf.cards, change, item =>
+      typeof item.narrationFile === 'string' && typeof item.description === 'string');
+    affected.add(section);
+  }
+  for (const section of affected) {
+    const ids = section.shelves.flatMap(shelf => shelf.cards.map(card => card.id));
+    if (!ids.length) throw new Error('Section needs at least one card: ' + section.id);
+    const retained = (section.featured ?? []).filter(id => ids.includes(id));
+    section.featured = retained.length ? retained : ids.slice(0, 3);
+  }
+  let updated = binding.format();
+  if (newSections.size) {
+    updated = dataBinding(updated, 'const atlasTaxonomy', 'object').format(
+      compileTaxonomy({...layout, hubs, legacy, rootOrder: roots}, binding.items));
+  }
+  return mergeNarration(updated, input.narration, narrationScope(changes, [...affected].map(section => section.id)));
+}
+
+const clipFile = /^[a-z0-9][a-z0-9_-]*\.mp3$/;
+const narrationMaps = {headings: 'const atlasHeadingNarration', sections: 'const atlasSectionNarration'};
+const byKey = ([a], [b]) => a < b ? -1 : a > b ? 1 : 0;
+
+// The spoken labels an update may set: its cards' and shelves' titles, and its sections' intros.
+function narrationScope(changes, sectionIds) {
+  const headings = new Set();
+  for (const change of changes) {
+    if (!change.item) continue;
+    headings.add(change.item.title);
+    headings.add(change.shelf);
+  }
+  return {headings, sections: new Set(sectionIds)};
+}
+
+function mergeNarration(source, narration, scope) {
+  if (narration === undefined) return source;
+  if (!narration || typeof narration !== 'object' || Array.isArray(narration) ||
+      Object.keys(narration).some(key => !Object.hasOwn(narrationMaps, key))) {
+    throw new Error('Narration takes headings and sections.');
+  }
+  for (const [kind, name] of Object.entries(narrationMaps)) {
+    const entries = narration[kind] ?? {};
+    if (!entries || typeof entries !== 'object' || Array.isArray(entries)) throw new Error('Invalid ' + kind + ' narration.');
+    if (!Object.keys(entries).length) continue;
+    const binding = dataBinding(source, name, 'object');
+    for (const [key, file] of Object.entries(entries)) {
+      if (!scope[kind].has(key)) throw new Error('Narration outside this update: ' + key);
+      if (typeof file !== 'string' || !clipFile.test(file)) throw new Error('Invalid narration clip for ' + key);
+      binding.items[key] = file;
+    }
+    // The compiler writes heading labels in sorted order; keep it, so a later full build matches.
+    source = binding.format(kind === 'headings' ? Object.fromEntries(Object.entries(binding.items).sort(byKey)) : binding.items);
+  }
+  return source;
+}
+
+// Spoken titles for the selected cards and shelves, and intros for new sections, from a local build.
+export function narrationFromBuild(source, changes, newSections = []) {
+  const scope = narrationScope(changes, newSections.map(section => section?.id));
+  const result = {};
+  for (const [kind, name] of Object.entries(narrationMaps)) {
+    const {items} = dataBinding(source, name, 'object');
+    result[kind] = Object.fromEntries([...scope[kind]].filter(key => typeof items[key] === 'string')
+      .map(key => [key, items[key]]));
+  }
+  return result;
+}
+
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  try {
+    const [source, delta, output, extra] = process.argv.slice(2);
+    if (!source || !delta || !output || extra || resolve(source) === resolve(output)) {
+      throw new Error('Usage: node scripts/atlas-content-delta.mjs <current-script> <delta.json> <new-script>');
+    }
+    const result = updateContent(await readFile(source, 'utf8'), JSON.parse(await readFile(delta, 'utf8')));
+    await writeFile(output, result, {flag: 'wx', mode: 0o600});
+  } catch (error) {
+    console.error(error.message);
+    process.exitCode = 1;
+  }
+}

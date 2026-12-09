@@ -1,0 +1,683 @@
+import assert from 'node:assert/strict';
+import {execFile} from 'node:child_process';
+import {mkdir, mkdtemp, readFile, rm, writeFile} from 'node:fs/promises';
+import {createServer} from 'node:http';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {test} from 'node:test';
+import {promisify} from 'node:util';
+import worker from '../worker/index.mjs';
+import {narrationFromBuild, updateContent} from './atlas-content-delta.mjs';
+import {publishContent} from './atlas-publish-content.mjs';
+import {client as catalogClient} from './atlas-storage.mjs';
+import {Catalog, sha256} from '../worker/content-store/catalog.mjs';
+import {r2Store} from '../worker/content-store/r2.mjs';
+
+class MemoryBucket {
+  objects = new Map();
+
+  async put(key, body, {onlyIf} = {}) {
+    const bytes = typeof body === 'string' ? new TextEncoder().encode(body) : new Uint8Array(body);
+    const etag = await sha256(bytes);
+    // Conditional check and write occur together after hashing.
+    const latest = this.objects.get(key);
+    if (onlyIf && (onlyIf instanceof Headers ? latest : latest?.etag !== onlyIf.etagMatches)) return null;
+    const object = {key, bytes, etag, size: bytes.length, uploaded: new Date()};
+    this.objects.set(key, object);
+    return object;
+  }
+
+  async get(key, options) {
+    const object = this.objects.get(key);
+    if (!object) return null;
+    const range = options?.range;
+    const body = range ? object.bytes.slice(range.offset, range.offset + range.length) : object.bytes;
+    return {...object, body: new Response(body).body, json: () => JSON.parse(new TextDecoder().decode(body)),
+      arrayBuffer: async () => body.slice().buffer};
+  }
+
+  async list({prefix, cursor}) {
+    const objects = [...this.objects.values()].filter(object => object.key.startsWith(prefix))
+      .sort((left, right) => left.key.localeCompare(right.key));
+    const start = Number(cursor ?? 0);
+    const next = start + 2;
+    return {objects: objects.slice(start, next), cursor: String(next), truncated: next < objects.length};
+  }
+
+  async delete(keys) {
+    for (const key of Array.isArray(keys) ? keys : [keys]) this.objects.delete(key);
+  }
+}
+
+const encode = text => new TextEncoder().encode(text);
+const origin = 'https://atlas.example';
+
+async function fixture() {
+  const bucket = new MemoryBucket();
+  const admin = 'a'.repeat(43), writer = 'b'.repeat(43), reader = 'c'.repeat(43);
+  const env = {BUCKET: bucket, ATLAS_CONTENT_AGENT_HASHES: JSON.stringify({
+    [await sha256(encode(admin))]: {id: 'editor', scopes: ['read', 'write', 'upload', 'review', 'maintain']},
+    [await sha256(encode(writer))]: {id: 'author', scopes: ['read', 'write', 'upload']},
+    [await sha256(encode(reader))]: {id: 'reader', scopes: ['read']}
+  })};
+  const request = (path, {method = 'GET', headers, body, token = admin} = {}) =>
+    worker.fetch(new Request(origin + '/api/atlas-content/' + path, {
+      method, body, headers: {...headers, ...(token ? {authorization: 'Bearer ' + token} : {})}
+    }), env);
+  return {request, bucket, writer, reader, admin, env};
+}
+
+const document = (title, media = []) => ({kind: 'card', visibility: 'restricted',
+  license: {id: 'unreviewed'}, provenance: {source: 'local test'}, data: {title}, media});
+const create = (title, media) => ({method: 'PUT', headers: {'if-none-match': '*'},
+  body: JSON.stringify(document(title, media))});
+const patch = (etag, title) => ({method: 'PUT', headers: {'if-match': etag}, body: JSON.stringify(document(title))});
+
+test('agent permissions, granular edits, tombstones and rollback', async () => {
+  const {request, reader} = await fixture();
+  assert.equal((await request('records', {token: null})).status, 401);
+  assert.equal((await request('records/a', {...create('A'), token: reader})).status, 403);
+  const first = await request('records/a', create('A'));
+  assert.equal(first.status, 200);
+  const {hash} = await first.json();
+  const etag = first.headers.get('etag');
+  assert.equal((await request('records/a', create('duplicate'))).status, 412);
+  const edited = await request('records/a', patch(etag, 'B'));
+  assert.equal(edited.status, 200);
+  const secondTag = edited.headers.get('etag');
+  const deleted = await request('records/a', {method: 'DELETE', headers: {'if-match': secondTag}});
+  assert.equal(deleted.status, 200);
+  assert.equal((await request('records/a')).status, 404);
+  const rolledBack = await request('records/a/rollback', {
+    method: 'POST', headers: {'if-match': deleted.headers.get('etag')}, body: JSON.stringify({version: hash})
+  });
+  assert.equal(rolledBack.status, 200);
+  assert.equal((await rolledBack.json()).revision.document.data.title, 'A');
+  assert.equal((await request('records/other?version=' + hash)).status, 404);
+});
+
+test('independent writes survive catalog races and stale edits fail', async () => {
+  const {request} = await fixture();
+  const created = await Promise.all([request('records/a', create('A')), request('records/b', create('B'))]);
+  assert.deepEqual(created.map(response => response.status), [200, 200]);
+  const etag = created[0].headers.get('etag');
+  const edits = await Promise.all([request('records/a', patch(etag, 'C')), request('records/a', patch(etag, 'D'))]);
+  assert.deepEqual(edits.map(response => response.status).sort(), [200, 412]);
+  assert.deepEqual(Object.keys((await (await request('records')).json()).records).sort(), ['a', 'b']);
+});
+
+test('checksum dedup, reviewed visibility, restricted media and iPad audio byte ranges', async () => {
+  const {request, bucket, writer} = await fixture();
+  const data = encode('narration');
+  const hash = await sha256(data);
+  const path = 'blobs/' + hash;
+  const reference = {hash, bytes: data.length, type: 'audio/mpeg'};
+  assert.equal((await request('records/a', create('A', [reference]))).status, 422);
+  assert.equal((await request(path, {method: 'PUT', body: 'changed'})).status, 422);
+  for (let i = 0; i < 2; i++) assert.equal((await request(path, {method: 'PUT', body: data})).status, 200);
+  assert.equal(bucket.objects.size, 1);
+  const reviewed = {...document('A'), visibility: 'public',
+    license: {id: 'CC0-1.0', source: 'https://example.org', attribution: 'Example'}};
+  const options = {...create('A'), body: JSON.stringify(reviewed)};
+  assert.equal((await request('records/a', {...options, token: writer})).status, 403);
+  assert.equal((await request('records/a', create('A', [reference]))).status, 200);
+  const media = 'records/a/media/' + hash;
+  assert.equal((await request(media, {token: null})).status, 401);
+  const part = await request(media, {headers: {range: 'bytes=2-4'}});
+  assert.equal(part.status, 206);
+  assert.equal(part.headers.get('content-range'), 'bytes 2-4/9');
+  assert.equal(await part.text(), 'rra');
+  assert.equal((await request(media, {headers: {range: 'bytes=9-'}})).status, 416);
+  assert.equal((await request(media, {method: 'HEAD'})).headers.get('content-length'), '9');
+});
+
+test('versioned backup, paginated statistics and collection preserve historical media', async () => {
+  const {request, bucket} = await fixture();
+  const asset = encode('original');
+  const liveHash = await sha256(asset);
+  const orphan = encode('orphan');
+  const orphanHash = await sha256(orphan);
+  for (const [hash, body] of [[liveHash, asset], [orphanHash, orphan]]) {
+    await request('blobs/' + hash, {method: 'PUT', body});
+    bucket.objects.get('catalog/v2/blobs/' + hash).uploaded = new Date(0);
+  }
+  const first = await request('records/a', create('A', [{hash: liveHash, bytes: asset.length, type: 'text/plain'}]));
+  const backup = await request('backups', {method: 'POST'});
+  assert.equal(backup.status, 201);
+  const snapshot = await backup.json();
+  assert.deepEqual(await (await request('backups/' + snapshot.id)).json(), snapshot);
+  await request('records/a', patch(first.headers.get('etag'), 'B'));
+  const stats = await (await request('stats')).json();
+  assert.equal(stats.objects, 6);
+  const catalog = new Catalog(r2Store(bucket));
+  assert.deepEqual(await catalog.collect(), {objects: 1, bytes: orphan.length, applied: false});
+  assert.deepEqual(await catalog.collect({apply: true}), {objects: 1, bytes: orphan.length, applied: true});
+  const restored = await request('records/a/media/' + liveHash + '?version=' + snapshot.records.a);
+  assert.equal(await restored.text(), 'original');
+});
+
+test('migration and export CLI round-trip checked bytes through the Worker', async t => {
+  const {request, admin, env} = await fixture();
+  const directory = await mkdtemp(join(tmpdir(), 'atlas-store-'));
+  t.after(() => rm(directory, {recursive: true, force: true}));
+  const server = createServer(async (incoming, outgoing) => {
+    try {
+      const chunks = [];
+      for await (const chunk of incoming) chunks.push(chunk);
+      const body = Buffer.concat(chunks);
+      const response = await request(incoming.url.slice('/api/atlas-content/'.length), {
+        method: incoming.method, headers: incoming.headers,
+        body: body.length ? body : undefined, token: incoming.headers.authorization?.slice(7) ?? null
+      });
+      const headers = Object.fromEntries(response.headers);
+      // The Sites edge weakens the ETag of a response it compresses, as it does for record reads.
+      if (incoming.method === 'GET' && headers.etag) headers.etag = 'W/' + headers.etag;
+      outgoing.writeHead(response.status, headers);
+      outgoing.end(Buffer.from(await response.arrayBuffer()));
+    } catch {
+      outgoing.writeHead(500).end();
+    }
+  });
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  t.after(() => new Promise(resolve => server.close(resolve)));
+  const local = 'http://127.0.0.1:' + server.address().port;
+  const run = (command, source, output) => promisify(execFile)(process.execPath,
+    ['scripts/atlas-storage.mjs', command, local, source, output],
+    {env: {...process.env, ATLAS_CONTENT_TOKEN: admin}});
+  const content = 'legacy audio bytes';
+  const sha = await sha256(encode(content));
+  const manifest = join(directory, 'manifest.json');
+  await writeFile(join(directory, 'original.mp3'), content);
+  await writeFile(manifest, JSON.stringify({source: 'fixture', files: [{path: 'original.mp3', sha256: sha}]}));
+  for (let i = 0; i < 2; i++) {
+    const imported = await run('import', manifest, directory);
+    assert.equal(JSON.parse(imported.stdout).verified, 1);
+  }
+  const snapshot = await (await request('backups', {method: 'POST'})).json();
+  const output = join(directory, 'export');
+  const exported = await run('export', snapshot.id, output);
+  assert.equal(JSON.parse(exported.stdout).revisions, 1);
+  assert.equal(await readFile(join(output, 'blobs', sha), 'utf8'), content);
+  assert.deepEqual(JSON.parse(await readFile(join(output, 'snapshot.json'), 'utf8')), snapshot);
+  const verified = await promisify(execFile)(process.execPath,['scripts/atlas-storage.mjs','verify-export',output]);
+  assert.deepEqual(JSON.parse(verified.stdout), {records:1, revisions:1, blobs:1});
+  const restoredDir = join(directory, 'restored');
+  await promisify(execFile)(process.execPath,['scripts/atlas-storage.mjs','restore',output,restoredDir]);
+  assert.equal(await readFile(join(restoredDir,'original.mp3'),'utf8'),content);
+
+  const shell = new Map([
+    ['/__atlas_baseline/', '<time id="site-build" datetime="2026-01-01T00:00:00.000Z"></time>'],
+    ['/__atlas_baseline/sw.js', 'var ATLAS_BUILD = "2026-01-01T00:00:00.000Z";\n' +
+      'var ATLAS_MANIFEST = "/offline-manifest.json?v=old";\nvar ATLAS_SHELL = ["/"];']
+  ]);
+  env.ASSETS = {fetch:async request => {
+    const value = shell.get(new URL(request.url).pathname);
+    return new Response(value ?? null,{status:value ? 200 : 404});
+  }};
+  env.ATLAS_BROWSER_CATALOG = '1';
+  const license = {id:'CC0-1.0',source:'https://example.org/',attribution:'Test fixture'};
+  async function publishFiles(entries) {
+    const files = [];
+    for (const [path,body] of entries) {
+      await writeFile(join(directory,path),body);
+      files.push({path,sha256:await sha256(encode(body)),license});
+    }
+    await writeFile(manifest,JSON.stringify({source:'catalog fixture',files}));
+    return JSON.parse((await run('stage',manifest,directory)).stdout);
+  }
+  const staged = await publishFiles([['atlas-content.js','const cards = [];'],['stories-data.js','const stories = [];']]);
+  assert.equal(staged.publication.enabled,false);
+  const promotion = await request('browser-release',{method:'POST',body:JSON.stringify({
+    expected:staged.publication.id,changes:[],promote:true
+  })});
+  assert.equal(promotion.status,201);
+  const live = await publishFiles([['atlas-content.js','const cards = [1];']]);
+  assert.equal(live.publication.enabled,true);
+  const response = await worker.fetch(new Request(origin+'/atlas-content.js'),env);
+  assert.equal(await response.text(),'const cards = [1];');
+
+  await publishFiles([['core-data.js','const legacyWorlds = [];']]);
+  const packaged = join(directory, 'app-shell');
+  await mkdir(packaged);
+  await writeFile(join(packaged, 'index.html'), shell.get('/__atlas_baseline/') + '<script src="/core-data.js"></script>');
+  await writeFile(join(packaged, 'sw.js'), shell.get('/__atlas_baseline/sw.js'));
+  const coreFile = join(directory, 'core-data.js');
+  const preflight = await run('verify-shell', packaged, coreFile);
+  assert.equal(JSON.parse(preflight.stdout).scripts, 1);
+  const wrongCore = join(directory, 'wrong-core.js');
+  await writeFile(wrongCore, 'different bytes');
+  await assert.rejects(run('verify-shell', packaged, wrongCore), /differs from the extracted original/);
+
+  const storyBundle = await publishFiles([['stories-data.js','window.WonderStoryData = [\n];\n']]);
+  const covers = Array.from({length: 30}, (_, index) => ['media/scene-' + index + '.webp', 'scene ' + index]);
+  const audio = ['audio/voice.mp3','audio bytes'];
+  for (const [path,bytes] of [...covers,audio]) {
+    await mkdir(join(directory,path.split('/')[0]),{recursive:true});
+    await writeFile(join(directory,path),bytes);
+  }
+  const story = {id:'story',title:'Story',audio:audio[0],scenes:covers.map(([file]) => ({image:{file}}))};
+  await writeFile(join(directory, 'stories-data.js'), 'window.WonderStoryData = ' + JSON.stringify([story], null, 2) + ';\n');
+  const delta = {kind:'story',source:'story fixture',expected:storyBundle.publication.id,bundleLicense:license,
+    fromBuild:true, changes:[{id:'story'}],
+    assets:await Promise.all([...covers,audio].map(async ([path,bytes])=>({path,sha256:await sha256(encode(bytes)),license})))};
+  const operator = catalogClient(local,admin);
+  const receipt = await publishContent(operator,delta,directory);
+  assert.equal(receipt.uploadedMedia,31);
+  const projection = await (await operator('browser-release')).json();
+  assert.equal(projection.id, receipt.release);
+  assert.equal(receipt.updatedItems,1);
+  assert.match(await (await worker.fetch(new Request(origin+'/stories-data.js'),env)).text(),/"title": "Story"/);
+  assert.equal(await (await worker.fetch(new Request(origin+'/audio/voice.mp3'),env)).text(),audio[1]);
+  const [lastImage, lastBytes] = covers.at(-1);
+  assert.equal(await (await worker.fetch(new Request(origin+'/'+lastImage),env)).text(),lastBytes);
+  const release = await (await env.BUCKET.get('browser/v1/releases/' + projection.id)).json();
+  assert.equal(release.parent, storyBundle.publication.id);
+  await assert.rejects(publishContent(operator,delta,directory),/active release changed/);
+
+  // Republishing an unchanged authored file from a newer source keeps its archived copy.
+  const authored = join(directory, 'story.md');
+  await writeFile(authored, '# Story\n');
+  let expected = projection.id;
+  for (const source of ['story at commit a', 'story at commit b']) {
+    const again = await publishContent(operator, {...delta, source, expected, assets:[]}, directory, [authored]);
+    expected = again.release;
+  }
+});
+
+test('reviewed R2 data updates the existing browser shell and offline manifest without rebuilding', async () => {
+  const {request, writer, env} = await fixture();
+  const old = '2026-01-01T00:00:00.000Z';
+  const originals = new Map([
+    ['/__atlas_baseline/', '<time id="site-build" datetime="' + old + '">Build</time>' +
+      '<script src="atlas-content.js?v=old"></script><script src="/stories-data.js?v=old"></script>'],
+    ['/__atlas_baseline/sw.js', 'var ATLAS_BUILD = "' + old + '";\n' +
+      'var ATLAS_MANIFEST = "/offline-manifest.json?v=old";\n' +
+      'var ATLAS_SHELL = ["/","/atlas-content.js?v=old","/stories-data.js?v=old","/offline-manifest.json?v=old"];'],
+    ['/__atlas_baseline/atlas-content.js', 'old catalog'],
+    ['/__atlas_baseline/media/unreviewed.webp', 'legacy bytes']
+  ]);
+  env.ASSETS = {fetch: async request => {
+    const value = originals.get(new URL(request.url).pathname);
+    return new Response(value ?? null, {status: value ? 200 : 404});
+  }};
+  env.ATLAS_BROWSER_CATALOG = '1';
+  const browser = (path, headers) => worker.fetch(new Request(origin + path, {headers}), env);
+  const publish = (input, token) => request('browser-release', {method: 'POST', body: JSON.stringify(input), token});
+  const asset = async (id, path, data, type, visibility = 'public', prior = null) => {
+    const payload = encode(data);
+    const hash = await sha256(payload);
+    assert.equal((await request('blobs/' + hash, {method: 'PUT', body: payload})).status, 200);
+    const record = {...document(id, [{hash, type, bytes: payload.length}]),
+      kind: 'asset', visibility, data: {path},
+      license: visibility === 'public'
+        ? {id: 'CC0-1.0', source: 'https://example.org', attribution: 'Fixture'}
+        : {id: 'unreviewed'}};
+    const result = await request('records/' + id, {method: 'PUT',
+      headers: prior ? {'if-match': prior} : {'if-none-match': '*'}, body: JSON.stringify(record)});
+    assert.equal(result.status, 200);
+    return {path, record: id, hash, etag: result.headers.get('etag')};
+  };
+  const cards = await asset('cards', '/atlas-content.js', 'globalThis.cards=[];', 'text/plain');
+  const story = await asset('stories', '/stories-data.js', 'globalThis.stories=[];', 'text/plain');
+  const audio = await asset('audio', '/audio/demo.m4a', 'audio bytes', 'audio/mp4');
+  const restricted = await asset('restricted', '/media/unreviewed.webp', 'private bytes', 'image/webp', 'restricted');
+  assert.equal((await publish({expected: null, changes: [restricted]})).status, 422);
+  assert.equal((await publish({expected: null, changes: [cards]}, writer)).status, 403);
+  const staged = await publish({expected: null, changes: [cards, story, audio]});
+  assert.equal(staged.status, 201);
+  const staging = await staged.json();
+  assert.equal(staging.enabled, false);
+  assert.equal(await (await browser('/atlas-content.js')).text(), 'old catalog');
+  const live = await (await publish({expected: staging.id, changes: [], promote: true})).json();
+  const html = await (await browser('/')).text();
+  const sw = await (await browser('/sw.js')).text();
+  assert.ok(html.includes('datetime="' + live.publishedAt + '"'));
+  assert.ok(sw.includes('var ATLAS_BUILD = "' + live.publishedAt + '"'));
+  const script = '/atlas-content.js?v=' + cards.hash.slice(0, 12);
+  assert.ok(html.includes(script) && sw.includes(script));
+  assert.equal(await (await browser(script)).text(), 'globalThis.cards=[];');
+  const manifest = /var ATLAS_MANIFEST = "([^"]+)"/.exec(sw)[1];
+  assert.deepEqual((await (await browser(manifest)).json()).files, [
+    [audio.path, 11, audio.hash.slice(0, 12)]
+  ]);
+  assert.equal((await browser(restricted.path)).status, 404);
+  const range = await browser(audio.path, {range: 'bytes=0-4'});
+  assert.equal(range.status, 206);
+  assert.equal(await range.text(), 'audio');
+
+  const newCards = await asset('cards', '/atlas-content.js', 'globalThis.cards=[1];', 'text/plain', 'public', cards.etag);
+  assert.equal(await (await browser(script)).text(), 'globalThis.cards=[];');
+  assert.equal((await publish({expected: staging.id, changes: [newCards]})).status, 412);
+  const update = await publish({expected: live.id, changes: [newCards]});
+  assert.equal(update.status, 201);
+  assert.equal((await browser(script)).status, 409);
+  assert.equal(await (await browser('/atlas-content.js?v=' + newCards.hash.slice(0, 12))).text(), 'globalThis.cards=[1];');
+});
+
+test('the Site MCP catalog tool requires the verified owner', async () => {
+  const {env} = await fixture();
+  env.ATLAS_EDITOR_EMAIL = 'owner@example.org';
+  const call = (method, params, headers) => worker.fetch(new Request(origin + '/mcp', {
+    method: 'POST', headers, body: JSON.stringify({jsonrpc: '2.0', id: 1, method, params})
+  }), env).then(result => result.json());
+  const args = {id: 'mcp-test', action: 'put', document: document('MCP record'), expectedVersion: null};
+  const tools = await call('tools/list');
+  assert.ok(tools.result.tools.some(tool => tool.name === 'content_record'));
+  const params = {name: 'content_record', arguments: args};
+  assert.equal((await call('tools/call', params)).result.isError, true);
+  assert.equal((await call('tools/call', params, {'oai-authenticated-user-email': 'owner@example.org'})).result.isError, true);
+  const owner = {'oai-authenticated-user-id': 'test-owner', 'oai-authenticated-user-email': 'owner@example.org'};
+  const created = await call('tools/call', params, owner);
+  assert.equal(created.result.isError, false);
+  assert.equal(JSON.parse(created.result.content[0].text).revision.document.data.title, 'MCP record');
+  assert.equal((await call('tools/call', params, owner)).result.isError, true);
+});
+
+test('owner sessions and registered agents receive full access when enabled', async () => {
+  const {env, request, reader, bucket} = await fixture();
+  env.ATLAS_FULL_AGENT_ACCESS = '1';
+  env.ATLAS_EDITOR_EMAIL = 'owner@example.org';
+  const owner = {'oai-authenticated-user-id':'test-owner','oai-authenticated-user-email':'owner@example.org'};
+  const call = headers => worker.fetch(new Request(origin + '/mcp', {method:'POST',headers,
+    body:JSON.stringify({jsonrpc:'2.0',id:1,method:'tools/call',params:{name:'content_access_token'}})
+  }),env).then(result => result.json());
+  assert.equal((await call()).result.isError,true);
+  const minted = await call(owner);
+  assert.equal(minted.result.isError,false);
+  const {token,expires} = JSON.parse(minted.result.content[0].text);
+  assert.match(token,/^[A-Za-z0-9_-]{43}$/);
+  assert.ok(expires > Date.now());
+  assert.equal((await request('backups',{token})).status,200);
+  assert.equal((await request('backups',{token:reader})).status,200);
+  assert.equal((await request('backups',{token:'z'.repeat(43)})).status,401);
+  const tokenHash = await sha256(encode(token));
+  const path = 'credentials/owner-sessions/' + tokenHash;
+  const stored = await bucket.get(path);
+  assert.deepEqual(await stored.json(),{expires});
+  await bucket.put(path,JSON.stringify({expires:Date.now()-1}),{onlyIf:{etagMatches:stored.etag}});
+  assert.equal((await request('backups',{token})).status,401);
+  delete env.ATLAS_FULL_AGENT_ACCESS;
+  assert.equal((await request('backups',{token:reader})).status,403);
+});
+
+test('a pinned live shard can be copied to restricted catalog records and resumed', async () => {
+  const {bucket, request, writer} = await fixture();
+  const release = {source: 'pinned-source', files: {'/audio/demo.m4a': {shard: 's', offset: 3, length: 4}}};
+  await bucket.put('release/active.json', JSON.stringify(release), {onlyIf: new Headers()});
+  await bucket.put('release/shards/s', '123demo789', {onlyIf: new Headers()});
+  const adopt = (body, token) => request('adopt-legacy', {method: 'POST', body: JSON.stringify(body), token});
+  assert.equal((await adopt({source: 'wrong'})).status, 412);
+  assert.equal((await adopt({source: release.source}, writer)).status, 403);
+  const preview = await (await adopt({source: release.source, dryRun: true})).json();
+  assert.deepEqual(preview.paths, ['/audio/demo.m4a']);
+  assert.equal((await (await adopt({source: release.source})).json()).created, 1);
+  assert.equal((await (await adopt({source: release.source})).json()).created, 0);
+  const {records} = await (await request('records')).json();
+  const [id] = Object.keys(records);
+  const entry = await (await request('records/' + id)).json();
+  assert.equal(entry.revision.document.visibility, 'restricted');
+  const [item] = entry.revision.document.media;
+  assert.equal(await (await request('records/' + id + '/media/' + item.hash)).text(), 'demo');
+});
+
+test('card and story deltas preserve unrelated generated declarations', () => {
+  const card = {id:'demo', title:'Old', description:'Copy', narrationFile:'demo.mp3'};
+  const sections = [{id:'test', shelves:[{title:'Shelf', cards:[card]}]}];
+  const cards = 'const unrelated = {"kept":true};\nconst atlasContentSections = ' + JSON.stringify(sections, null, 2) + ';\n';
+  const updated = updateContent(cards, {kind:'card', changes:[{
+    id:'demo', section:'test', shelf:'Shelf', item:{...card, title:'New'}
+  }]});
+  assert.ok(updated.includes('const unrelated = {"kept":true};'));
+  assert.ok(updated.includes('"title": "New"'));
+  const story = {id:'demo', title:'Old', audio:'audio/demo.mp3', scenes:[{title:'Intro'}]};
+  const stories = 'window.WonderStoryData = ' + JSON.stringify([story], null, 2) + ';\n';
+  const changed = updateContent(stories, {kind:'story', changes:[{id:'demo', item:{...story, title:'New'}}]});
+  assert.ok(changed.includes('"title": "New"'));
+});
+
+test('a card delta adds navigable sections and shelves while retaining existing routes', () => {
+  const card = {id:'demo', title:'Demo', description:'Copy', narrationFile:'demo.mp3'};
+  const sections = [{id:'test', parent:null, featured:['demo'], shelves:[{title:'Shelf', cards:[card]}]}];
+  const taxonomy = {roots:['test'], children:{}, hubs:[], parents:{test:null}};
+  const bundle = 'const atlasContentSections = ' + JSON.stringify(sections, null, 2) + ';\n' +
+    'const atlasTaxonomy = ' + JSON.stringify(taxonomy, null, 2) + ';\n';
+  const input = {kind:'card', sections:[{id:'new-section', title:'New section', parent:'test'}], changes:[
+    {id:'first', section:'test', shelf:'New shelf', createShelf:true, item:{...card, id:'first'}},
+    {id:'second', section:'new-section', shelf:'First shelf', item:{...card, id:'second'}}
+  ]};
+  const result = updateContent(bundle, input);
+  const objects = new Function(result + 'return {sections: atlasContentSections, taxonomy: atlasTaxonomy};')();
+  assert.deepEqual(objects.sections[0].shelves.map(shelf => shelf.title), ['Shelf', 'New shelf']);
+  assert.deepEqual(objects.sections[1].featured, ['second']);
+  assert.deepEqual(objects.taxonomy.children.test, ['new-section']);
+  assert.throws(() => updateContent(bundle, {...input, sections:[{...input.sections[0], parent:'missing'}]}), /unknown taxonomy/);
+});
+
+test('a card delta adds spoken titles and section intros only for its own items', () => {
+  const card = {id:'demo', title:'Demo', description:'Copy', narrationFile:'demo.mp3'};
+  const sections = [{id:'test', parent:null, featured:['demo'], shelves:[{title:'Shelf', cards:[card]}]}];
+  const taxonomy = {roots:['test'], children:{}, hubs:[], parents:{test:null}};
+  const narration = (headings, intros) => 'const atlasSectionNarration = ' + JSON.stringify(intros, null, 2) +
+    ';\nconst atlasHeadingNarration = ' + JSON.stringify(headings, null, 2) + ';\n';
+  const bundle = narration({Shelf:'heading-shelf.mp3', Demo:'heading-demo.mp3'}, {test:'section-test.mp3'}) +
+    'const atlasContentSections = ' + JSON.stringify(sections, null, 2) + ';\n' +
+    'const atlasTaxonomy = ' + JSON.stringify(taxonomy, null, 2) + ';\n';
+  const input = {kind:'card', sections:[{id:'fresh', title:'Fresh', parent:'test'}], changes:[
+    {id:'crab', section:'fresh', shelf:'Homes', item:{...card, id:'crab', title:'Crab'}}
+  ]};
+  const objects = source => new Function(source +
+    'return {headings: atlasHeadingNarration, intros: atlasSectionNarration};')();
+  const plain = objects(updateContent(bundle, input));
+  assert.deepEqual(plain.headings, {Shelf:'heading-shelf.mp3', Demo:'heading-demo.mp3'});
+
+  const build = narration({Crab:'heading-crab.mp3', Demo:'heading-demo.mp3', Homes:'heading-homes.mp3'},
+    {fresh:'section-fresh.mp3', test:'section-test.mp3'});
+  const spoken = narrationFromBuild(build, input.changes, input.sections);
+  assert.deepEqual(spoken, {headings:{Crab:'heading-crab.mp3', Homes:'heading-homes.mp3'}, sections:{fresh:'section-fresh.mp3'}});
+  const result = objects(updateContent(bundle, {...input, narration:spoken}));
+  assert.deepEqual(Object.keys(result.headings), ['Crab', 'Demo', 'Homes', 'Shelf']);
+  assert.equal(result.intros.fresh, 'section-fresh.mp3');
+  assert.equal(result.intros.test, 'section-test.mp3');
+  assert.throws(() => updateContent(bundle, {...input, narration:{headings:{Demo:'heading-other.mp3'}}}), /outside this update/);
+  assert.throws(() => updateContent(bundle, {...input, narration:{headings:{Crab:'../crab.mp3'}}}), /Invalid narration clip/);
+});
+
+test('an owner-only projection stages a pinned release without copying media or serving it anonymously', async () => {
+  const {request,env,bucket} = await fixture();
+  env.ATLAS_BROWSER_CATALOG = '1';
+  env.ATLAS_OWNER_BROWSER = '1';
+  env.ATLAS_EDITOR_EMAIL = 'owner@example.org';
+  const shell = new Map([
+    ['/index.html', '<time id="site-build" datetime="2026-01-01T00:00:00.000Z">Build</time><script src="atlas-content.js"></script>'],
+    ['/sw.js', 'var ATLAS_BUILD = "2026-01-01T00:00:00.000Z";\nvar ATLAS_MANIFEST = "/offline-manifest.json?v=0";\nvar ATLAS_SHELL = ["/","/atlas-content.js"];'],
+    ['/offline-manifest.json', '{"version":1,"files":[["/audio/demo.m4a",4,"123456789abc"]]}'],
+    ['/atlas-content.js', 'const cards=[];'],
+    ['/stories-data.js', 'window.stories=[];'],
+    ['/audio/demo.m4a', 'demo']
+  ]);
+  const buffer = Buffer.concat([...shell.values()].map(value=>Buffer.from(value)));
+  const hash = await sha256(buffer);
+  let offset=0;
+  const files={};
+  for (const [path,value] of shell) {
+    files[path]={shard:hash,offset,length:Buffer.byteLength(value)};
+    offset+=files[path].length;
+  }
+  const source='a'.repeat(40);
+  await bucket.put('release/shards/'+hash,buffer,{onlyIf:new Headers()});
+  await bucket.put('release/active.json',JSON.stringify({source,files}),{onlyIf:new Headers()});
+  const stage=await request('browser-baseline',{method:'POST',body:JSON.stringify({source})});
+  assert.equal(stage.status,201,await stage.clone().text());
+  const staged=await stage.json();
+  assert.equal(staged.audience,'owner');
+  assert.equal(staged.enabled,false);
+  assert.equal((await request('browser-preview?path=%2Faudio%2Fdemo.m4a',{token:null})).status,401);
+  const proof=await request('browser-preview?path=%2Faudio%2Fdemo.m4a');
+  assert.equal(proof.headers.get('cache-control'),'private, no-store');
+  assert.equal(await proof.text(),'demo');
+  env.ATLAS_PASSCODE_SHA256=await sha256(encode('projection-passcode'));
+  env.ATLAS_PASSCODE_SESSION_KEY='d'.repeat(64);
+  env.ATLAS_BROWSER_PASSCODE_ACCESS='1';
+  env.ATLAS_BROWSER_APPROVED_RELEASE=staged.id;
+  const visit=(path,options)=>worker.fetch(new Request(origin+path,options),env);
+  const activation=(expected,cookie,from=origin)=>visit('/_atlas-activate-release',{
+    method:'POST',headers:{'content-type':'application/json',origin:from,...(cookie?{cookie}:{})},
+    body:JSON.stringify({expected})});
+  assert.equal((await activation(staged.id)).status,401);
+  const unlock=await visit('/_atlas-unlock',{
+    method:'POST',headers:{'content-type':'application/x-www-form-urlencoded',origin},
+    body:'passcode=projection-passcode'});
+  const cookie=unlock.headers.get('set-cookie').split(';')[0];
+  assert.equal((await activation('f'.repeat(64),cookie)).status,403);
+  assert.equal((await activation(staged.id,cookie,'https://other.example')).status,403);
+  const promotion=await activation(staged.id,cookie);
+  assert.equal(promotion.status,201,await promotion.clone().text());
+  assert.equal((await activation(staged.id,cookie)).status,412);
+  const reported=await (await visit('/api/atlas-release')).json();
+  assert.equal(reported.browserRelease,(await promotion.clone().json()).id);
+  assert.equal(reported.source,source);
+  const privateAsset = headers=>visit('/audio/demo.m4a',{headers});
+  assert.equal((await privateAsset({})).status,401);
+  const owner={cookie};
+  assert.equal(await (await privateAsset(owner)).text(),'demo');
+  assert.equal((await visit('/api/atlas-content/records',{headers:owner})).status,401);
+  await bucket.put('release/active.json',JSON.stringify({source:'other',files:{}}),
+    {onlyIf:{etagMatches:bucket.objects.get('release/active.json').etag}});
+  assert.equal(await (await privateAsset(owner)).text(),'demo');
+  const list=await worker.fetch(new Request(origin+'/offline-manifest.json',{headers:owner}),env);
+  assert.deepEqual((await list.json()).files,[['/audio/demo.m4a',4,'123456789abc']]);
+});
+
+test('browser passcode remembers access and keeps management routes separately authenticated', async () => {
+  const {env,request}=await fixture();
+  env.ATLAS_PASSCODE_SHA256=await sha256(encode('fixture-passcode'));
+  env.ATLAS_PASSCODE_SESSION_KEY='c'.repeat(64);
+  env.ASSETS={fetch:async ()=>new Response('Atlas fallback')};
+  const visit=(path,options)=>worker.fetch(new Request(origin+path,options),env);
+  const page=await visit('/');
+  assert.equal(page.status,303);
+  assert.equal(page.headers.get('location'),'/_atlas-unlock?next=%2F');
+  assert.equal((await visit('/media/sample.webp')).status,401);
+  assert.equal((await visit('/api/atlas-release')).status,200);
+  assert.equal((await request('records',{token:null})).status,401);
+  assert.equal((await request('records')).status,200);
+  const unlock=(passcode,from=origin)=>visit('/_atlas-unlock?next=%2F%5Cother.example',{
+    method:'POST',headers:{origin:from,'content-type':'application/x-www-form-urlencoded'},
+    body:new URLSearchParams({passcode})});
+  assert.equal((await unlock('fixture-passcode','https://other.example')).status,403);
+  assert.equal((await unlock('incorrect')).status,401);
+  const accepted=await unlock('fixture-passcode');
+  assert.equal(accepted.status,303);
+  assert.equal(accepted.headers.get('location'),'/');
+  const cookie=accepted.headers.get('set-cookie');
+  assert.match(cookie,/Max-Age=31536000; Secure; HttpOnly; SameSite=Lax/);
+  const remembered=await visit('/',{headers:{cookie:cookie.split(';')[0]}});
+  assert.equal(await remembered.text(),'Atlas fallback');
+  assert.equal(remembered.headers.get('cache-control'),'private, no-cache');
+  env.ATLAS_PASSCODE_SHA256=await sha256(encode('rotated'));
+  assert.equal((await visit('/',{headers:{cookie:cookie.split(';')[0]}})).status,303);
+});
+
+test('the optional shared limiter caps guesses and supplies a retry interval', async () => {
+  const {env}=await fixture();
+  env.ATLAS_PASSCODE_SHA256=await sha256(encode('fixture-code'));
+  env.ATLAS_PASSCODE_SESSION_KEY='d'.repeat(64);
+  env.ATLAS_PASSCODE_LIMIT_ATTEMPTS='1';
+  const tick=Date.now;
+  Date.now=()=>1_800_000_000_000;
+  const unlock=(passcode,client='192.0.2.1')=>worker.fetch(new Request(origin+'/_atlas-unlock',{
+    method:'POST',headers:{origin,'content-type':'application/x-www-form-urlencoded','cf-connecting-ip':client},
+    body:new URLSearchParams({passcode})
+  }),env);
+  try {
+    for(let i=0;i<12;i++) assert.equal((await unlock('wrong')).status,401);
+    const limited=await unlock('fixture-code');
+    assert.equal(limited.status,429);
+    assert.equal(limited.headers.get('retry-after'),'600');
+    // Another client keeps its own allowance, so guesses elsewhere cannot lock the family out.
+    assert.equal((await unlock('fixture-code','198.51.100.7')).status,303);
+    Date.now=()=>1_800_000_600_000;
+    assert.equal((await unlock('fixture-code')).status,303);
+  } finally {
+    Date.now=tick;
+  }
+});
+
+test('the unlock form works when the browser omits or obscures Origin', async () => {
+  const {env}=await fixture();
+  env.ATLAS_PASSCODE_SHA256=await sha256(encode('fixture-passcode'));
+  env.ATLAS_PASSCODE_SESSION_KEY='d'.repeat(64);
+  const url=origin+'/_atlas-unlock';
+  const call=(method,headers={})=>worker.fetch(new Request(url,{
+    method,headers:{'content-type':'application/x-www-form-urlencoded',...headers},
+    body:method==='POST'?'passcode=fixture-passcode':undefined
+  }),env);
+  assert.equal((await call('GET')).headers.get('referrer-policy'),'same-origin');
+  assert.equal((await call('POST',{referer:url})).status,303);
+  assert.equal((await call('POST',{origin:'null','sec-fetch-site':'same-origin'})).status,303);
+  assert.equal((await call('POST',{origin:'null'})).status,403);
+  assert.equal((await call('POST',{referer:'https://other.example/'})).status,403);
+  assert.equal((await call('POST',{origin:'https://other.example/',referer:url})).status,403);
+});
+
+test('the queued publisher pins the replacement repo ID and keeps authoring data private', async t=>{
+  const {request, env, writer, bucket} = await fixture();
+  env.ATLAS_ACTIONS_REPOSITORY_ID = '9999999999';
+  const job = {kind:'card',name:'river.json',source:'{"version":1}'};
+  const options = {method:'POST',body:JSON.stringify(job)};
+  assert.equal((await request('publish-queue',{...options,token:writer})).status,403);
+  const first = await request('publish-queue',options);
+  assert.equal(first.status,202);
+  const {id} = await first.json();
+  assert.equal((await (await request('publish-queue',options)).json()).id,id);
+  assert.equal(bucket.objects.size,2);
+
+  const algorithm = {name:'RSASSA-PKCS1-v1_5',hash:'SHA-256',modulusLength:2048,
+    publicExponent:new Uint8Array([1,0,1])};
+  const {publicKey,privateKey} = await crypto.subtle.generateKey(algorithm,true,['sign','verify']);
+  const jwk = {...await crypto.subtle.exportKey('jwk',publicKey),kid:'fixture'};
+  t.mock.method(globalThis,'fetch',async url=>{
+    assert.equal(url,'https://token.actions.githubusercontent.com/.well-known/jwks');
+    return Response.json({keys:[jwk]});
+  });
+
+  const base64 = object=>Buffer.from(JSON.stringify(object)).toString('base64url');
+  const now = Math.floor(Date.now()/1000);
+  const claims = {
+    iss:'https://token.actions.githubusercontent.com',
+    aud:'https://dj-wonder-atlas.vinm286.chatgpt.site/atlas-release',repository:'tinvin/wonder-atlas',
+    repository_id:env.ATLAS_ACTIONS_REPOSITORY_ID,
+    workflow_ref:'tinvin/wonder-atlas/.github/workflows/atlas-content.yml@refs/heads/main',
+    ref:'refs/heads/main',event_name:'workflow_dispatch',runner_environment:'github-hosted',
+    environment:'wonder-atlas-production',sha:'a'.repeat(40),run_number:1,run_attempt:1,
+    nbf:now-1,iat:now-1,exp:now+100
+  };
+  async function call(path, variations={}, options={}) {
+    const value = base64({alg:'RS256',kid:'fixture'})+'.'+base64({...claims,...variations});
+    const signature = await crypto.subtle.sign(algorithm.name,privateKey,encode(value));
+    return worker.fetch(new Request(origin+'/api/atlas-actions/'+path,{
+      ...options,headers:{authorization:'Bearer '+value+'.'+Buffer.from(signature).toString('base64url')}
+    }),env);
+  }
+  assert.equal((await call('queue',{repository_id:'1484984528'})).status,403);
+  assert.equal((await call('queue',{environment:'test'})).status,403);
+  const listed = await call('queue');
+  assert.equal(listed.status,200);
+  assert.deepEqual((await listed.json()).ids,[id]);
+  assert.deepEqual(await (await call('queue/'+id)).json(),job);
+  assert.equal((await call('records/any?job='+id)).status,403);
+  assert.equal((await call('browser-release?job='+id,{},{
+    method:'POST',body:JSON.stringify({promote:true})
+  })).status,403);
+
+  const key = '1'.repeat(64);
+  const audio = new Uint8Array([4,5,6]);
+  assert.equal((await call('narration/'+key,{}, {method:'PUT',body:audio})).status,200);
+  assert.deepEqual(new Uint8Array(await (await call('narration/'+key)).arrayBuffer()),audio);
+  assert.equal((await call('queue/'+id,{},{
+    method:'POST',body:JSON.stringify({release:'b'.repeat(64)})
+  })).status,200);
+  assert.equal((await call('queue/'+id)).status,404);
+  assert.ok(bucket.objects.has('publisher/v1/sources/'+id));
+  assert.ok(bucket.objects.has('publisher/v1/receipts/'+id));
+});

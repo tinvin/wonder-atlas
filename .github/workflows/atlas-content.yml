@@ -1,0 +1,40 @@
+name: Publish queued Atlas content
+
+on:
+  schedule:
+    - cron: '13,43 * * * *'
+  workflow_dispatch:
+    inputs:
+      id:
+        description: Queued job ID (optional)
+        type: string
+
+permissions: {}
+
+jobs:
+  publish:
+    if: vars.ATLAS_STORAGE_CUTOVER == 'r2' && github.ref == 'refs/heads/main' && github.repository == 'tinvin/wonder-atlas'
+    environment: wonder-atlas-production
+    concurrency:
+      group: atlas-publisher
+      cancel-in-progress: false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+      - name: Install media tools
+        run: sudo apt-get update -qq && sudo apt-get install -qq -y ffmpeg python3-venv libseccomp2 unzip
+      - name: Publish private queue
+        env:
+          ATLAS_JOB_ID: ${{ inputs.id }}
+          ATLAS_KOKORO_DIR: ${{ runner.temp }}/atlas-kokoro
+          PYTHONDONTWRITEBYTECODE: '1'
+        run: node scripts/atlas-actions-publish.mjs "$ATLAS_JOB_ID"

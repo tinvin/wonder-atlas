@@ -1,0 +1,30 @@
+.feedback-flag { display: none !important; }
+.atlas-editor .feedback-flag { display: inline-grid !important; place-items: center; min-width: 44px; }
+.atlas-editor .feedback-flag[hidden] { display: none !important; }
+#shelf-flag-photo { position: absolute; top: .65rem; left: .65rem; z-index: 2; }
+#feedback-dialog { z-index: 1200; }
+#feedback-dialog label { display: block; }
+#feedback-note {
+  width: 100%;
+  margin: .35rem 0 .75rem;
+  padding: .5rem;
+  font: inherit;
+  color: inherit;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: .5rem;
+}
+.feedback-actions [hidden] { display: none !important; }
+.feedback-actions { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .5rem; }
+.feedback-confirmation {
+  position: fixed;
+  z-index: 1201;
+  bottom: 1rem;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: .65rem 1rem;
+  border-radius: .5rem;
+  color: var(--paper);
+  background: var(--panel);
+  border: 1px solid var(--line);
+}

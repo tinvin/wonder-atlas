@@ -1,0 +1,43 @@
+import {readFileSync} from 'node:fs';
+import {join} from 'node:path';
+import {runInNewContext} from 'node:vm';
+import {headingSpeech} from './narration-text.mjs';
+
+const read = (dist, file) => readFileSync(join(dist, file), 'utf8');
+const sources = (dist, files) => files.map(file => read(dist, file)).join('\n');
+
+export function quizNarration(dist) {
+  const data = sources(dist, ['quiz-data.js', 'quiz-volume2.js', 'immune-quiz.js']);
+  return runInNewContext(data + `
+    ({
+      prompts: Object.values(quizDecks).flatMap(deck => deck.map(([prompt]) => prompt)),
+      clips: Object.fromEntries([
+        ...Object.entries(quizDecks).flatMap(([mode, deck]) => deck.map(([prompt], index) =>
+          ['quiz-'+mode+'-'+index+'-round', prompt+' '+quizOptionsSpeech(mode,index)])),
+        ...Object.entries(quizSpeech).map(([key,text]) => ['quiz-'+key,text])
+      ])
+    })
+  `);
+}
+
+export function legacyNarration(dist) {
+  // Use the same definitions and insertion order as the browser's numbered recordings.
+  const html = read(dist, 'index.html');
+  const catalog = html.match(/<script>\s*(const entry = [\s\S]*?)const managedWorlds = /)?.[1];
+  if (!catalog) throw Error('Cannot find the legacy card catalog in index.html.');
+  const data = sources(dist, [
+    'images.js', 'expansion-photos.js', 'expansion.js', 'astro-data.js', 'atlas-volume2.js',
+    'atlas-volume2-art.js', 'immune-data.js', 'immune-art.js', 'astro-photos.js',
+  ]);
+  const cards = runInNewContext(data + '\n' + catalog + '\n' +
+    'catalog.map(({item}) => ({track:item.track, name:item.name, description:item.description, fact:item.fact}));',
+    {window:{}, document:{getElementById:()=>null}});
+  return Object.fromEntries(cards.map(({track,name,description,fact}) => [
+    'entry-'+track, [headingSpeech(name),description,fact].filter(Boolean).join(' '),
+  ]));
+}
+
+export function supplementalNarration(dist) {
+  const quiz = quizNarration(dist);
+  return {...quiz, clips:{...quiz.clips, ...legacyNarration(dist)}};
+}

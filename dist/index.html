@@ -1,0 +1,497 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#0b1320">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Wonder Atlas">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="stylesheet" href="/feedback.css?v=b0a94d48a5b9">
+<link rel="icon" type="image/png" sizes="192x192" href="/icons/atlas-192.png">
+<link rel="apple-touch-icon" sizes="152x152" href="/icons/atlas-152.png">
+<link rel="apple-touch-icon" sizes="167x167" href="/icons/atlas-167.png">
+<link rel="apple-touch-icon" sizes="180x180" href="/icons/atlas-180.png">
+<meta name="description" content="An interactive field guide with pictures, stories, quizzes, and narration.">
+<title>Wonder Atlas</title>
+<style>
+:root{color-scheme:dark;--ink:#0b1320;--panel:#142232;--paper:#fff8e9;--dim:#bdc8d4;--gold:#ffd183;--line:#354356;--radius:22px}
+*{box-sizing:border-box}[hidden]{display:none!important}dialog:not([open]){display:none}body.picture-modal-open{overflow:hidden}body{margin:0;background:var(--ink);color:var(--paper);font:1rem/1.55 system-ui,sans-serif}button,a{-webkit-tap-highlight-color:transparent}button{font:inherit;cursor:pointer}a{color:inherit}button:focus-visible,a:focus-visible{outline:3px solid #fff;outline-offset:5px}h1,h2,h3,p{margin:0}h1,h2,h3{font-family:Georgia,serif;line-height:1.05;font-weight:normal}.wrap{width:min(1160px,calc(100% - 42px));margin:auto}
+header{border-bottom:1px solid #ffffff21;background:#0b1320;position:relative;z-index:2}.bar{min-height:72px;display:flex;align-items:center;justify-content:space-between;gap:16px}.brand{display:inline-flex;align-items:center;gap:11px;text-decoration:none;font:1.1rem Georgia,serif}.compass{display:grid;place-items:center;border:1px solid #805d35;border-radius:50%;width:37px;height:37px;color:var(--gold);font:1.45rem Georgia}.bar nav{display:flex;gap:25px}.bar nav a{color:var(--dim);text-decoration:none;font-size:.9rem}.bar nav a:hover{color:var(--gold)}
+.btn,.tabs button,.picker button,.answers button{border:1px solid var(--line);background:#ffffff08;color:var(--paper);border-radius:12px;padding:10px 15px;min-height:44px}.btn:hover,.tabs button:hover,.picker button:hover,.answers button:hover{background:#ffffff18}.primary,.primary:hover{background:var(--gold);color:#20180d;border-color:var(--gold);font-weight:750}.btn{text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:8px}.journal-count{color:var(--gold)}
+.hero{isolation:isolate;position:relative;background:#101b30;overflow:hidden;border-bottom:1px solid var(--line)}.hero::before,.sky::before{content:"";position:absolute;inset:0;z-index:-1;background-image:radial-gradient(1px 1px at 13% 39%,#fff 90%,transparent),radial-gradient(1px 1px at 75% 17%,#dadfff 90%,transparent),radial-gradient(1px 1px at 39% 91%,#fff 90%,transparent),radial-gradient(1px 1px at 23% 16%,#fff8 90%,transparent);background-size:137px 119px,173px 157px,103px 83px,67px 71px;opacity:.6}.hero-art{position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,#0c1524 1%,#0c1524ef 22%,#0c152463 55%,#0c152417),url(hero.webp) center 44%/cover no-repeat;opacity:0}.hero.has-art .hero-art{opacity:1}.hero.has-art .hero-planet{display:none}.hero-planet{position:absolute;z-index:-1;right:7%;top:13%;width:min(32vw,390px);aspect-ratio:1;border-radius:50%;background:repeating-linear-gradient(165deg,#ffc37c19 0 6%,#321d3c21 7% 11%),radial-gradient(circle at 28% 26%,#ffe2a3,#b97653 47%,#4b3143 65%,#181c35 75%);box-shadow:0 0 65px #ffbe7950}.hero-planet:after{content:"";position:absolute;inset:33% -35%;border:18px double #dca7739e;border-radius:50%;transform:rotate(-25deg);box-shadow:0 0 10px #e6a05e80,inset 0 0 15px #f4b87575}
+.hero .wrap{padding:78px 0 84px}.kicker{text-transform:uppercase;letter-spacing:.21em;font-size:.78rem;color:var(--gold);font-weight:750}.hero h1{font-size:clamp(3.4rem,8vw,7rem);letter-spacing:-.075em;max-width:650px;margin:13px 0 19px}.hero h1 em{font-weight:normal;color:var(--gold)}.hero p{color:#e0e7ef;font-size:1.12rem;max-width:395px;margin-bottom:27px}.actions{display:flex;flex-wrap:wrap;gap:10px}.hero .actions .btn{padding:11px 20px}
+main{padding:50px 0 70px}.section-head{display:flex;align-items:end;justify-content:space-between;gap:12px;margin-bottom:20px}.section-head h2{font-size:clamp(2.2rem,5vw,3.6rem);letter-spacing:-.05em}.section-head p{color:var(--dim)}.worlds{display:grid;grid-template-columns:repeat(3,1fr);gap:13px}.world{position:relative;text-align:left;min-height:134px;border:1px solid #ffffff2f;color:var(--paper);background:linear-gradient(120deg,#172736,var(--tint));border-radius:18px;overflow:hidden;padding:18px;transition:transform .18s,border-color .18s}.world:first-child{grid-column:span 2;background:linear-gradient(115deg,#272330,#5b3734)}.world:hover{transform:translateY(-3px);border-color:var(--gold)}.world[aria-pressed=true]{box-shadow:inset 0 0 0 2px var(--gold)}.world strong{position:relative;display:block;font:1.45rem Georgia;margin-top:25px}.world small{position:relative;color:#eee7dd;font-size:.85rem}.world i{position:absolute;right:9px;top:-6px;font:5.6rem Georgia;opacity:.29;color:var(--gold)}.world:first-child i{font-size:7rem;right:20px}
+.exhibit{margin-top:44px;scroll-margin-top:18px;border:1px solid var(--line);border-radius:var(--radius);background:var(--panel);overflow:hidden}.exhibit-head{padding:24px 28px 18px;border-bottom:1px solid var(--line)}.exhibit-head h2{font-size:clamp(2.15rem,5vw,3.3rem);margin:5px 0 6px}.exhibit-head p,.lead{color:var(--dim)}.tabs{display:flex;flex-wrap:wrap;gap:7px;margin-top:17px}.tabs button[aria-pressed=true],.picker button[aria-pressed=true]{background:var(--gold);color:#20180d;border-color:var(--gold);font-weight:700}.exhibit-body{display:grid;grid-template-columns:1.08fr 1fr;min-height:300px}.stage{min-height:295px;position:relative;display:grid;place-items:center;overflow:hidden;isolation:isolate;background:radial-gradient(ellipse at 50% 55%,#2d4260,#101729 72%)}.sky{background:radial-gradient(ellipse at 40% 52%,#3b3660,#101729 73%)}.sky::before{opacity:.85}.details{padding:23px 27px;min-width:0}.picker{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 17px}.picker button{padding:6px 11px;min-height:40px;font-size:.9rem}.details h3{font-size:2rem;margin-bottom:8px}.details p{max-width:48ch}.fact{color:var(--gold);margin:12px 0 15px}.details .actions{margin-top:15px}.details .actions button{font-size:.9rem}.source{color:var(--dim);display:inline-block;margin-top:15px;font-size:.82rem}.symbol{font-size:clamp(5rem,16vw,9rem);line-height:1;text-shadow:0 10px 35px #0009;animation:arrive .28s ease-out}.orb{width:145px;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 29% 29%,#fff2,transparent 47%),radial-gradient(circle at 41% 37%,var(--planet),#121429 78%);box-shadow:0 0 40px color-mix(in srgb,var(--planet) 45%,transparent);position:relative}.orb.ringed:after{content:"";position:absolute;inset:36% -32%;border:10px double #e0bf8da0;border-radius:50%;transform:rotate(-25deg)}.map-point{position:absolute;transform:translate(-50%,-50%);color:white;background:#1c1e3a;border:1px solid #a79bc8;border-radius:25px;padding:7px 12px;white-space:nowrap;font-size:.85rem}.map-point[aria-pressed=true]{background:var(--gold);color:#23160b;border-color:var(--gold);z-index:1}.stage-caption{position:absolute;bottom:11px;color:#e1e6ed;background:#0b1320aa;padding:2px 9px;border-radius:8px;font-size:.8rem}.earth-shell{display:grid;place-items:center;width:min(225px,68%);aspect-ratio:1;border-radius:50%;background:#4ba697;box-shadow:0 0 45px #295c79;position:relative}.earth-shell button{position:absolute;inset:0;border:0;border-radius:50%;background:var(--stratum);color:#0b1320;cursor:pointer}.earth-shell button:nth-child(2){inset:7%}.earth-shell button:nth-child(3){inset:29%}.earth-shell button:nth-child(4){inset:41%}.earth-shell button[aria-pressed=true]{outline:3px solid #fff;outline-offset:-3px}.crystal{width:117px;height:184px;background:conic-gradient(from 17deg at 47% 28%,var(--stone),#fff,var(--stone) 30%,#342044 47%,var(--stone) 62%,#f4dbff 77%,var(--stone));clip-path:polygon(50% 0,92% 28%,85% 79%,54% 100%,12% 77%,8% 30%);transform:rotate(-13deg);filter:brightness(var(--shine));transition:filter .2s,transform .25s}.crystal.cube{clip-path:polygon(50% 8%,96% 29%,97% 76%,54% 96%,6% 76%,6% 28%);height:144px}.crystal.light{transform:rotate(8deg) scale(1.07);filter:brightness(1.35)}.stage.gems{background:radial-gradient(ellipse,#59405e,#181526 73%)}.stage.earth{background:radial-gradient(ellipse,#29455d,#101827 72%)}
+.quiz{margin-top:26px;background:#1b2636;border:1px solid var(--line);border-radius:var(--radius);padding:25px 27px;display:grid;gap:12px}.quiz h2{font-size:2rem}.quiz p{color:var(--dim)}.answers{display:flex;flex-wrap:wrap;gap:8px}.answers button.correct{background:#254f43;color:#e7fff2;border-color:#83d6a8}.quiz .btn{justify-self:start}.feedback{min-height:1.55em}.feedback:empty{display:none}
+.item-provenance{color:var(--dim);font-size:.8125rem;margin:4px 0 0;overflow-wrap:anywhere}footer{padding:0 0 34px;color:var(--dim);font-size:.85rem}.footer-line{border-top:1px solid var(--line);padding-top:18px;display:flex;gap:15px;flex-wrap:wrap;justify-content:space-between}dialog{width:min(510px,calc(100% - 30px));max-height:85vh;border:1px solid var(--line);border-radius:20px;color:var(--paper);background:var(--panel);padding:23px}dialog::backdrop{background:#000a}dialog h2{font-size:2.25rem}dialog p{color:var(--dim);margin-top:10px}dialog form{margin-top:16px}dialog ol{padding-left:23px}.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}@keyframes arrive{from{opacity:.3;transform:scale(.93)}to{opacity:1;transform:scale(1)}}
+@media(max-width:760px){.bar nav{display:none}.hero .wrap{padding:60px 0}.hero-art{background-position:62% center}.worlds{grid-template-columns:repeat(2,1fr)}.exhibit-body{grid-template-columns:1fr}.stage{min-height:230px}.exhibit-head,.details{padding-left:18px;padding-right:18px}.section-head{align-items:start;flex-direction:column}.hero-planet{width:55vw;right:-8%;top:17%;opacity:.62}}
+@media(max-width:540px){.wrap{width:calc(100% - 24px)}main{padding-block:26px 42px}.bar{min-height:60px;gap:8px}.hero .wrap{padding-block:38px}.hero h1{font-size:clamp(2.45rem,11vw,3.4rem)}.hero p{font-size:1rem}.hero .actions .btn{padding-inline:12px}.exhibit{margin-top:24px}.section-head h2{font-size:clamp(1.85rem,9vw,2.2rem)}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+</style>
+<link rel="stylesheet" href="pictures.css?v=cd6fc8a811e3">
+<link rel="stylesheet" href="tablet.css?v=0de977190648">
+<link rel="stylesheet" href="quiz.css?v=dedda6f0e974">
+<link rel="stylesheet" href="picture-shelves.css?v=c2b1e4163bf6">
+<link rel="stylesheet" href="heading-audio.css?v=982e1021e7cc">
+<link rel="stylesheet" href="touch.css?v=f146bfb3ec03">
+<link rel="stylesheet" href="stories.css?v=2c6493a50685">
+<link rel="stylesheet" href="reading.css">
+</head>
+<body id="top">
+<header><div class="wrap bar"><a class="brand" href="#top"><span class="compass" aria-hidden="true">✦</span> Wonder Atlas</a><button id="journal-open" class="btn" aria-label="Open bookmarks" title="Bookmarks"><span aria-hidden="true">★</span><span id="count" class="journal-count">0</span></button></div></header>
+<nav class="atlas-navigation" aria-label="Explore the Atlas">
+  <div class="atlas-nav-row">
+    <button type="button" class="atlas-nav-arrow" id="atlas-nav-previous" aria-label="Show earlier sections" aria-controls="atlas-destinations" aria-disabled="true"><span aria-hidden="true">‹</span></button>
+    <div class="atlas-destinations" id="atlas-destinations"></div>
+    <button type="button" class="atlas-nav-arrow" id="atlas-nav-next" aria-label="Show more sections" aria-controls="atlas-destinations"><span aria-hidden="true">›</span></button>
+  </div>
+</nav>
+<section class="hero"><div class="hero-art" aria-hidden="true"></div><div class="hero-planet" aria-hidden="true"></div><div class="wrap"><span class="kicker">Field guide</span><h1>Wonder <em>Atlas</em></h1><p>Jump to a faraway galaxy, crack open Earth, and look for crystals. Where will you go first?</p><div class="actions"><button class="btn" id="welcome-audio">🔊 Listen</button><button class="btn" id="surprise">🎲 Surprise me</button><a class="btn" href="#quiz">🧩 Quiz</a></div></div></section>
+<main class="wrap">
+
+<section id="worlds" aria-labelledby="world-title"><div class="section-head"><h2 id="world-title">Explore the atlas</h2></div><div class="world-directory" id="world-list"></div></section>
+<section id="picture-shelves" aria-labelledby="shelves-title" hidden>
+  <nav class="shelf-breadcrumbs" aria-label="Location in the atlas"><ol id="shelf-breadcrumbs"></ol></nav>
+  <div class="shelf-heading"><h2 id="shelves-title" tabindex="-1"></h2><div class="actions" id="shelf-shortcuts"></div></div>
+  <div id="shelf-story-showcase"></div>
+  <div id="shelf-feature" hidden></div>
+  <div id="picture-shelf-rows"></div>
+</section>
+<section class="exhibit" id="exhibit" aria-labelledby="exhibit-title" tabindex="-1"></section>
+<section id="learn-to-read" aria-label="Learn to Read" hidden></section>
+<section class="quiz quiz-page" id="quiz" aria-labelledby="quiz-title" hidden>
+  <div class="quiz-head"><h2 id="quiz-title" tabindex="-1" data-heading-route="quiz">Quiz Arcade</h2></div>
+  <div id="quiz-mode-buttons" class="quiz-mode-list" aria-label="Quiz games"></div>
+  <div class="quiz-game-status"><div id="quiz-levels" role="group" aria-label="Difficulty"></div><span class="quiz-score"><span aria-hidden="true">⭐</span> <span id="quiz-stars" aria-label="0 stars">0</span></span></div>
+  <p id="quiz-instructions"></p>
+  <div class="quiz-question-head"><h3 id="quiz-question"></h3><span id="quiz-progress"></span></div>
+  <div class="quiz-controls"><button class="btn primary icon-button" id="quiz-replay" aria-label="Replay question and choices" title="Replay question and choices"><span aria-hidden="true">🔊</span><span class="quiz-replay-mark" aria-hidden="true">↻</span></button></div>
+  <div id="quiz-board"></div>
+  <div class="quiz-outcome">
+    <p class="feedback" id="quiz-feedback" role="status"></p>
+    <button class="btn primary icon-button" id="quiz-next" aria-label="Next round" title="Next round" hidden><span aria-hidden="true">›</span></button>
+    <button class="btn primary icon-button" id="quiz-restart" aria-label="Play again" title="Play again" hidden><span aria-hidden="true">↻</span></button>
+  </div>
+</section></main>
+<footer class="wrap"><div class="footer-line"><span>Wonder Atlas · <time id="site-build" datetime="2026-12-08T23:45:45.511Z">Build Dec 8, 2026, 6:45 PM EST</time></span><a id="feedback-editor" class="source" href="?editor=1">Editor</a></div><p class="item-provenance" id="exhibit-provenance" hidden></p></footer>
+<dialog id="picture-reader" aria-labelledby="shelf-reader-title">
+  <div class="shelf-book-page">
+    <div class="shelf-reader-header">
+      <form method="dialog"><button class="btn" id="shelf-back" autofocus><span class="control-symbol" aria-hidden="true">‹</span> Back to shelf</button></form>
+      <h2 id="shelf-reader-title" aria-live="polite"></h2>
+      <span id="shelf-page-number" aria-hidden="true"></span>
+    </div>
+    <div class="shelf-book-spread">
+      <div id="shelf-reader-image"></div>
+      <button class="btn" id="shelf-zoom" type="button" aria-label="Zoom picture in" aria-pressed="false" title="Zoom picture in"><span aria-hidden="true">🔍 +</span></button>
+      <button type="button" class="btn feedback-flag" id="shelf-flag-photo" aria-label="Flag photo" title="Flag photo">⚑</button>
+    </div>
+    <div class="shelf-reader-dock">
+      <div id="shelf-page-strip" role="group" aria-label="Pictures on this shelf"></div>
+      <div class="shelf-reader-tools">
+        <button class="btn primary" id="shelf-listen">▶ Listen</button>
+        <button class="btn" id="shelf-replay" aria-label="Replay narration">↻ Replay</button>
+        <button type="button" class="btn feedback-flag" id="shelf-flag-narration" aria-label="Flag narration" title="Flag narration">⚑</button>
+        <button class="btn bookmark-toggle" id="shelf-collect" aria-label="Bookmark picture" title="Bookmark picture" aria-pressed="false">☆</button>
+      </div>
+      <details class="shelf-reader-transcript"><summary>Transcript &amp; sources</summary><p id="shelf-reader-description"></p><p id="shelf-reader-fact"></p><a id="shelf-reader-source" target="_blank" rel="noopener noreferrer">Learn more</a></details>
+      <p class="item-provenance" id="shelf-reader-provenance"></p>
+    </div>
+  </div>
+</dialog>
+<dialog id="journal" class="journal-dialog" aria-labelledby="journal-title"><div class="journal-panel"><header class="journal-head"><h2 id="journal-title">Bookmarks</h2><form method="dialog"><button class="btn journal-close" aria-label="Close bookmarks" title="Close (Esc)" autofocus><span aria-hidden="true">✕</span><span class="journal-close-text">Close</span></button></form></header><div id="journal-content" class="journal-body"></div></div></dialog>
+<dialog id="feedback-dialog" aria-labelledby="feedback-title">
+  <h2 id="feedback-title">Flag feedback</h2>
+  <p id="feedback-context"></p>
+  <form id="feedback-form">
+    <label for="feedback-note">Note (optional)</label>
+    <textarea id="feedback-note" maxlength="400" rows="2"></textarea>
+    <p id="feedback-status" role="status" hidden></p>
+    <div class="feedback-actions">
+      <button type="submit" class="btn primary" name="reason" value="accuracy" autofocus>Accuracy</button>
+      <button type="submit" class="btn primary" name="reason" value="quality">Quality</button>
+      <button type="submit" class="btn primary" id="feedback-pronunciation" name="reason" value="pronunciation">Pronunciation</button>
+      <button type="button" class="btn" id="feedback-cancel">Cancel</button>
+    </div>
+  </form>
+</dialog>
+<div id="notice" class="sr" role="status"></div>
+<audio id="narrator" preload="none"></audio>
+<script src="/vendor/dialog-polyfill-0.5.6.js?v=7d5b4a5c45b6"></script>
+<script src="/legacy-dialogs.js?v=a6ac5d8b9c16"></script>
+<script src="/feedback.js?v=bedc75a6a173"></script>
+<script src="images.js?v=0e7021a9f768"></script>
+<script src="expansion-photos.js?v=282cb28aa7e3"></script>
+<script src="expansion.js?v=0b2023475961"></script>
+<script src="astro-data.js?v=338a78801d0c"></script>
+<script src="atlas-volume2.js?v=93af14e6ac61"></script>
+<script src="atlas-volume2-art.js?v=e6ce550b39e4"></script>
+<script src="immune-data.js?v=9de9517d3f20"></script>
+<script src="immune-art.js?v=e32b0558cbbe"></script>
+<script src="astro-photos.js?v=100cb88ac235"></script>
+<script src="quiz-art.js?v=7d96d8951044"></script>
+<script src="galaxy-map.js?v=c87db1e91ded"></script>
+<script src="atlas-content.js?v=fbcc48f67a89"></script>
+<script src="/core-data.js"></script>
+<script>
+const get = id => document.getElementById(id);
+const exhibit = get('exhibit');
+const audioPlayer = get('narrator');
+const catalog = [];
+for (const location of worlds) {
+  for (const [topic, entries] of Object.entries(location.groups)) {
+    for (const [i, item] of entries.entries()) {
+      item.track = catalog.length;
+      catalog.push({location,topic,i,item});
+    }
+  }
+}
+const images = window.atlasImages;
+for (const [offset, [worldId,topic,name,icon,description,fact,link]] of expandedEntries(sw,nasa,smith).entries()) {
+  const location = worlds.find(candidate => candidate.id === worldId);
+  const entries = location.groups[topic] ??= [];
+  const item = {...entry(name,icon,description,fact,link),track:catalog.length};
+  catalog.push({location,topic,i:entries.length,item});
+  entries.push(item);
+  imageIndexes.push(images.length + offset);
+}
+images.push(...window.expansionPhotos);
+const astroWorld = worlds.find(location => location.id==='bots');
+function addAstroEntries(rows) {
+  for (const [topic,name,icon,photoIndex,description,fact,source,narrationFile] of rows) {
+    const entries = astroWorld.groups[topic] ??= [];
+    const link = source ?? (topic==='Enemies' || topic==='Hazards' ? astroWiki+'Enemies' : topic==='Worlds' ? astroGuide : astroOfficial);
+    const item = {...entry(name,icon,description,fact,link),track:catalog.length,astroPicture:window.astroPhotos[photoIndex],narrationFile};
+    catalog.push({location:astroWorld,topic,i:entries.length,item});
+    entries.push(item);
+  }
+}
+addAstroEntries(astroAtlas);
+for (const added of addedAtlas) {
+  const location = worlds.find(candidate => candidate.id===added.world);
+  const entries = location.groups[added.topic] ??= [];
+  const artwork = atlasVolume2Art[added.art];
+  const item = {
+    name:added.name, description:added.description, fact:added.fact,
+    link:artwork?.page ?? added.link, track:catalog.length, artwork
+  };
+  catalog.push({location,topic:added.topic,i:entries.length,item});
+  entries.push(item);
+}
+const immuneWorld = {id:'immune', name:'Immune System', groups:{}};
+worlds.push(immuneWorld);
+for (const [topic,entries] of Object.entries(immuneGroups)) {
+  immuneWorld.groups[topic] = entries.map(([name,art,description,fact,link],i)=>{
+    const item = {name,description,fact,link:link ?? immuneSource,track:catalog.length,artwork:immuneArt[art]};
+    catalog.push({location:immuneWorld,topic,i,item});
+    return item;
+  });
+}
+addAstroEntries(astroAtlasAdditions);
+const managedWorlds = atlasContentSections.map(section=>{
+  const location = {id:section.id,name:section.title,groups:Object.create(null),section};
+  for (const shelf of section.shelves) {
+    location.groups[shelf.title] = shelf.cards.map((card,i)=>{
+      const item = {
+        id:card.id,name:card.title,description:card.description,fact:card.fact ?? '',
+        link:card.source,artwork:{...card.image,title:card.image.alt,page:card.image.source},
+        narrationFile:card.narrationFile,legacyJournalKey:card.legacyJournalKey,provenance:card.provenance,track:catalog.length
+      };
+      catalog.push({location,topic:shelf.title,i,item});
+      return item;
+    });
+  }
+  return location;
+});
+worlds.push(...managedWorlds);
+const photo = item => (item.id ? item.artwork : atlasPictureReplacements[item.track] ?? item.artwork) ??
+  (catalog[item.track].location.id==='knights' ? window.medievalArt[item.name] : null) ??
+  item.astroPicture ?? images[imageIndexes[item.track]];
+const esc = value => String(value ?? '').replaceAll('&','&amp;').replaceAll('"','&quot;').replaceAll('<','&lt;').replaceAll('>','&gt;');
+const picture = (asset,alt='',className='') => asset ? '<img src="'+esc(asset.file)+'" alt="'+esc(alt)+'" class="'+className+'" draggable="false">' : '';
+let world = worlds[0], group = 'Galaxy map', index = 0, lighting = false, showMap = true;
+let found = new Set();
+try { found = new Set(JSON.parse(localStorage.getItem('wonder-atlas-journal') || '[]')); } catch {}
+const ids = () => Object.keys(world.groups);
+const items = () => world.groups[group];
+const selected = () => items()[index];
+function discovery(item = selected()) {
+  if (item.id) return 'card:'+item.id;
+  return catalog[item.track].location.name+' · '+item.name;
+}
+let migratedJournal = false;
+for (const {item} of catalog) {
+  if (!item.legacyJournalKey || !found.delete(item.legacyJournalKey)) continue;
+  const key = discovery(item);
+  if (found.has(key)) found.delete(key); else found.add(key);
+  migratedJournal = true;
+}
+if (migratedJournal) {
+  try { localStorage.setItem('wonder-atlas-journal',JSON.stringify([...found])); } catch {}
+}
+function saveDiscovery(item) {
+  const key = discovery(item);
+  if (found.has(key)) found.delete(key); else found.add(key);
+  try { localStorage.setItem('wonder-atlas-journal',JSON.stringify([...found])); } catch {}
+  get('count').textContent = found.size;
+  get('notice').textContent = item.name+(found.has(key)?' bookmarked.':' removed from bookmarks.');
+}
+const pressed = value => 'aria-pressed="'+value+'"';
+const track = () => 'entry-'+selected().track;
+let activeTrack = '';
+function playerState() {
+  const isCurrent = activeTrack === track();
+  const playing = isCurrent && !audioPlayer.paused && !audioPlayer.ended;
+  const play = exhibit.querySelector('.player [data-action="read"]');
+  const seek = exhibit.querySelector('[data-seek]');
+  if (!play || !seek) return;
+  play.innerHTML = playing ? '❚❚ Pause' : '▶ Listen';
+  play.setAttribute('aria-label', playing ? 'Pause narration' : 'Listen to '+selected().name);
+  seek.disabled = !isCurrent || !Number.isFinite(audioPlayer.duration);
+  seek.value = seek.disabled ? 0 : 100*audioPlayer.currentTime/audioPlayer.duration;
+}
+for (const event of ['play','pause','ended','timeupdate','loadedmetadata','emptied']) audioPlayer.addEventListener(event,playerState);
+function playTrack(id, restart = false, quiet = false) {
+  const labelFile = id.startsWith('heading:') ? atlasHeadingNarration[id.slice(8)] : undefined;
+  const sectionFile = id.startsWith('section:') ? atlasSectionNarration[id.slice(8)] : undefined;
+  const titleFile = labelFile ?? sectionFile;
+  const titleSource = titleFile && titleAudioSource(titleFile);
+  if (activeTrack!==id || (titleSource && audioPlayer.paused && titleSource!==audioPlayer.getAttribute('src'))) {
+    activeTrack = id;
+    const item = id.startsWith('entry-') ? catalog[Number(id.slice(6))]?.item : null;
+    const updatedFile = typeof atlasSupplementalNarration==='undefined' ? undefined : atlasSupplementalNarration[id];
+    audioPlayer.src = titleSource || 'audio/'+(updatedFile ?? item?.narrationFile ?? id+'.mp3');
+  } else if (restart || audioPlayer.ended) {
+    audioPlayer.currentTime = 0;
+  }
+  return audioPlayer.play().catch(error=>{
+    if (error.name!=='NotSupportedError' || activeTrack!==id || !titleSource?.startsWith('blob:')) throw error;
+    discardPreloadedTitle(titleFile);
+    audioPlayer.src = 'audio/'+titleFile;
+    return audioPlayer.play();
+  }).then(()=>true,error=>{
+    if (!quiet && error.name!=='AbortError' && activeTrack===id) {
+      get('notice').textContent = 'Audio could not play. Tap the speaker to try again.';
+      playerState();
+    }
+    return false;
+  });
+}
+function toggleTrack() {
+  if (activeTrack===track() && !audioPlayer.paused) audioPlayer.pause();
+  else playTrack(track());
+}
+
+function showWorld(id, nextGroup, nextIndex, narrate=true) {
+  if (narrate && location.hash!=='#exhibit') {
+    history.pushState(null,'','#exhibit');
+    showAtlasView();
+  }
+  world = worlds.find(candidate=>candidate.id===id);
+  group = nextGroup ?? ids()[0];
+  index = nextIndex ?? 0;
+  lighting = false;
+  showMap = world.id==='galaxy' && group==='Galaxy map';
+  render();
+  if (narrate) playTrack(track(),true);
+  const destination = narrate ? exhibit.querySelector('.exhibit-body') : exhibit;
+  destination.focus({preventScroll:true});
+  destination.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
+}
+function stage() {
+  const item = selected();
+  if (world.id === 'earth' && group === 'Layers') {
+    return '<div class="stage earth">'+picture(images[47],'','main-picture')+'<div class="earth-shell" aria-label="Earth cutaway">'+items().map((layer,i)=>
+      '<button data-item="'+i+'" aria-label="'+layer.name+'" style="--stratum:'+layer.color+'" '+pressed(i===index)+'></button>'
+    ).join('')+'</div><span class="stage-caption">Tap a layer to hear about it</span></div>';
+  }
+  if (galaxyMapOpen()) return renderGalaxyMap();
+  const art = photo(item);
+  const shown = picture(art,art?.title ?? item.name,'main-picture'+(lighting?' light':''));
+  return '<div class="stage '+(world.id==='gems'?'gems':'')+'">'+shown+(art?.context?'<span class="stage-caption">'+esc(art.context)+'</span>':'')+
+    '<button class="photo-trigger" data-action="read" aria-label="Play or pause narration"><span aria-hidden="true">🔊</span></button></div>';
+}
+function tile(label,asset,attrs='',icon='') {
+  return '<button class="picture-button" '+attrs+'>'+picture(asset)+(icon?'<span class="picture-icon" aria-hidden="true">'+icon+'</span>':'')+'<strong>'+esc(label)+'</strong></button>';
+}
+function astroReference(item) {
+  if (world.id!=='bots') return '';
+  const levels = astroLevels[item.name];
+  if (levels) {
+    return '<details class="astro-reference"><summary>Places to visit</summary><button class="btn" data-action="astro-levels">🔊 Hear the level names</button><ul>'+
+      levels.map(level=>'<li>'+esc(level)+'</li>').join('')+'</ul></details>';
+  }
+  if (group!=='Enemies' && group!=='Hazards') return '';
+  return '<details class="astro-reference"><summary>More names from the compendium</summary>'+Object.entries(astroRoster).map(([title,entries])=>
+    '<h4>'+title+'</h4><ul>'+entries.map(name=>'<li>'+esc(name)+'</li>').join('')+'</ul>'
+  ).join('')+'</details>';
+}
+// Terse attribution: the model's exact name and the day it wrote the item.
+function itemProvenanceLabel(item) {
+  const {model,generatedAt} = item.provenance ?? {};
+  const day = generatedAt && !isNaN(Date.parse(generatedAt)) ?
+    new Date(generatedAt).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric',timeZone:'UTC'}) : '';
+  return [model ?? 'Model unknown',day].filter(Boolean).join(' · ');
+}
+function render() {
+  const item = selected();
+  get('exhibit-provenance').textContent = itemProvenanceLabel(item);
+  const image = photo(item);
+  const mapOpen = galaxyMapOpen();
+  const chartDetails = mapOpen ? '<p class="galaxy-coordinate">'+(galaxyLocations[item.name]?'Chart square '+galaxyLocations[item.name][2]:'Outside the published chart')+'</p>'+picture(image,item.name,'galaxy-current-photo') : '';
+  const onStarMap = location.hash==='#galaxy';
+  const headingRoute = onStarMap ? 'galaxy' : shelfRoute(world.id);
+  exhibit.innerHTML = '<div class="exhibit-head"><h2 id="exhibit-title" data-heading-route="'+headingRoute+'">'+esc(onStarMap?'Star Map':world.name)+'</h2>'+
+    '<div class="actions"><a class="btn" href="#'+shelfRoute(world.id)+'">'+(world.id==='galaxy'?'▦ '+esc(world.name)+' pictures':'▦ Picture shelves')+'</a></div>'+
+    (ids().length>1 ? '<div class="tabs" data-world="'+world.id+'" aria-label="Exhibit topics">'+ids().map(key=>
+      '<button data-group="'+esc(key)+'" '+pressed(key===group)+'>'+picture(photo(world.groups[key][0]))+esc(key)+'</button>'
+    ).join('')+'</div>' : '')+'</div><div tabindex="-1" class="exhibit-body '+(mapOpen?'galaxy-body':'')+'">'+stage()+
+    '<div class="details"><h3 aria-live="polite" data-heading-fallback="'+track()+'">'+esc(item.name)+'</h3>'+chartDetails+'<div class="player" aria-label="Narration player"><button class="btn primary" data-action="read">▶ Listen</button><button class="btn" data-action="replay" aria-label="Replay narration">↻</button><input data-seek type="range" min="0" max="100" step=".1" value="0" aria-label="Narration position" disabled></div>'+
+    '<div class="actions"><button class="btn" data-action="collect" aria-label="Toggle bookmark" title="Bookmark" '+pressed(found.has(discovery()))+'>'+(found.has(discovery())?'★':'☆')+'</button>'+
+    (world.id==='galaxy' && group==='Galaxy map'?'<button class="btn" data-action="map" '+pressed(showMap)+'>'+(showMap?'▣ Planet photo':'✦ Galaxy map')+'</button>':'')+
+    (['knights','immune'].includes(world.id)?'<button class="btn" data-action="next-picture"><span aria-hidden="true">›</span> Next picture</button>':'')+
+    (world.id==='immune'?'<a class="btn" href="#immune-quiz">🧩 Immune quiz</a>':'')+
+    (world.id==='gems'?'<button class="btn" data-action="light" '+pressed(lighting)+'>'+(lighting?'☀ Light off':'☀ Shine light')+'</button>':'')+
+    '</div><details><summary>Transcript & sources</summary><p>'+esc(item.description)+'</p><p class="fact">'+esc(item.fact)+'</p>'+
+    (item.link?'<a class="source" href="'+esc(item.link)+'" target="_blank" rel="noopener noreferrer">Learn more</a>':'')+
+    (world.id==='galaxy' && group==='Galaxy map' && images[49]?' · <a class="source" href="'+esc(officialGalaxyMap)+'" target="_blank" rel="noopener noreferrer">'+esc(mapAttribution)+'</a>':'')+'</details>'+astroReference(item)+'</div></div>'+
+    '<div class="gallery" aria-label="Choose a picture">'+items().map((option,i)=>
+      tile(option.name,photo(option),'data-item="'+i+'" '+pressed(index===i))
+    ).join('')+'</div>';
+  restoreMap();
+  const player = exhibit.querySelector('.player');
+  const photoAsset = exhibit.querySelector('img.galaxy-current-photo, img.main-picture');
+  for (const kind of ['photo','narration']) {
+    if (kind==='photo' && !photoAsset) continue;
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'btn feedback-flag';
+    button.textContent = '⚑';
+    const label = 'Flag '+kind;
+    button.title = label;
+    button.setAttribute('aria-label',label);
+    button.onclick = event => {
+      event.stopPropagation();
+      window.AtlasFeedback.card(kind,item,photoAsset?.getAttribute('src'),button);
+    };
+    player.appendChild(button);
+  }
+  get('count').textContent = found.size;
+  playerState();
+}
+exhibit.addEventListener('input', event => {
+  if (event.target.matches('[data-seek]') && Number.isFinite(audioPlayer.duration)) audioPlayer.currentTime = audioPlayer.duration*event.target.value/100;
+});
+exhibit.addEventListener('click',event=>{
+  const button = event.target.closest('button');
+  if(!button) return;
+  if (button.dataset.mapCommand) return;
+  rememberMap();
+  const {item,group:topic,action} = button.dataset;
+  let focus = '';
+  let narrate = false;
+  if(topic) {
+    group = topic;
+    index = 0;
+    lighting = false;
+    showMap = world.id==='galaxy' && topic==='Galaxy map';
+    focus = '[data-group="'+CSS.escape(topic)+'"]';
+    narrate = true;
+  } else if(item!==undefined) {
+    index = Number(item);
+    lighting = false;
+    focus = (button.closest('.stage')?'.stage ':'.gallery ')+'[data-item="'+item+'"]';
+    narrate = true;
+  } else if(action==='read') {
+    toggleTrack();
+    return;
+  } else if(action==='replay') {
+    playTrack(track(),true);
+    return;
+  } else if(action==='collect') {
+    saveDiscovery(selected());
+    focus = '[data-action="collect"]';
+  } else if(action==='astro-levels') {
+    playTrack('astro-levels-'+Object.keys(astroLevels).indexOf(selected().name),true);
+    return;
+  } else if(action==='next-picture') {
+    if (index + 1 < items().length) {
+      index += 1;
+    } else {
+      group = ids()[(ids().indexOf(group) + 1) % ids().length];
+      index = 0;
+    }
+    focus = '[data-action="next-picture"]';
+    narrate = true;
+  } else if(action==='map') {
+    showMap = !showMap;
+    focus = '[data-action="map"]';
+  } else if(action==='light') {
+    lighting = !lighting;
+    exhibit.querySelector('.main-picture')?.classList.toggle('light',lighting);
+    button.setAttribute('aria-pressed',lighting);
+    button.textContent = lighting?'☀ Light off':'☀ Shine light';
+    return;
+  }
+  render();
+  if (narrate) playTrack(track(),true);
+  if (item!==undefined && !button.closest('.stage')) {
+    const content = exhibit.querySelector('.exhibit-body');
+    content.focus({preventScroll:true});
+    content.scrollIntoView({block:'center',behavior:'instant'});
+  } else if (focus) exhibit.querySelector(focus)?.focus({preventScroll:true});
+});
+get('surprise').addEventListener('click',()=>{
+  const available = catalog.filter(choice=>choice.item!==selected());
+  const undiscovered = available.filter(choice=>!found.has(discovery(choice.item)));
+  const pool = undiscovered.length?undiscovered:available;
+  const choice = pool[Math.floor(Math.random()*pool.length)];
+  showWorld(choice.location.id,choice.topic,choice.i);
+});
+get('welcome-audio').addEventListener('click',()=>playTrack('intro',true));
+get('journal-open').addEventListener('click',()=>{
+  const content = get('journal-content');
+  const entries = catalog.filter(({item})=>found.has(discovery(item)));
+  content.innerHTML = entries.length ? '<ul class="journal-grid">'+entries.map(({item})=>'<li>'+tile(item.name,photo(item),'data-journal-track="'+item.track+'"').replace('<img ','<img loading="lazy" decoding="async" ')+'</li>').join('')+'</ul>' : '<p>Tap the star on any picture to save it here.</p>';
+  get('journal-title').textContent = entries.length ? 'Bookmarks ('+entries.length+')' : 'Bookmarks';
+  get('journal-content').scrollTop = 0;
+  get('journal').showModal();
+});
+// Clicking the dimmed area outside the popup closes it.
+get('journal').addEventListener('click', event=>{
+  if (event.target!==event.currentTarget) return;
+  const box = event.currentTarget.getBoundingClientRect();
+  if (event.clientX<box.left || event.clientX>box.right || event.clientY<box.top || event.clientY>box.bottom) event.currentTarget.close();
+});
+get('journal-content').addEventListener('click', event=>{
+  const pick = event.target.closest('[data-journal-track]');
+  if(!pick) return;
+  const choice = catalog[Number(pick.dataset.journalTrack)];
+  get('journal').close();
+  showWorld(choice.location.id,choice.topic,choice.i);
+});
+installGalaxyMap(exhibit);
+render();
+const heroImage = new Image();
+heroImage.onload = () => document.querySelector('.hero').classList.add('has-art');
+heroImage.src = 'hero.webp';
+</script>
+<script src="quiz-data.js?v=06ffb1ef1a98"></script>
+<script src="quiz-volume2.js?v=9b597b278c4c"></script>
+<script src="immune-quiz.js?v=0af1de020ef7"></script>
+<script src="touch.js?v=d3c0e3fcee09"></script>
+<script src="heading-audio.js?v=004e570e8f64"></script>
+<script src="photo-zoom.js?v=705ec7655edf"></script>
+<script src="offline.js?v=dd2a54f5cac3"></script>
+<script src="stories-data.js?v=5a423b59c29a"></script>
+<script src="story-timeline.js?v=657d58e325f5"></script>
+<script src="stories.js?v=fd3cade37889"></script>
+<script src="picture-shelves.js?v=0530b373562f"></script>
+<script src="reading-data.js"></script>
+<script src="reading.js"></script>
+<script src="quiz.js?v=33a474f898f0"></script>
+</body>
+</html>

@@ -1,0 +1,167 @@
+const headingSelector = 'h1,h2,h3,h4,h5,h6,[role="heading"]';
+const headingReaderSelector = '.heading-read';
+const swipeGuardSelector = headingReaderSelector+',.atlas-destination,.world-entrance,.collection-entrance,.shelf-shortcut';
+const headingIcon = '<span class="heading-audio-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M3 9h4l5-4v14l-5-4H3zM16 9a4 4 0 0 1 0 6m3-9a8 8 0 0 1 0 12"/></svg></span>';
+let recordedHeadingButton = null;
+let pressToRead = null;
+let pendingHeadingPlayback = null;
+const warmTitleAudio = new Map();
+
+function preloadTitleAudio(file) {
+  if (!file || warmTitleAudio.has(file)) return;
+  warmTitleAudio.set(file,null);
+  fetch('audio/'+file,{priority:'low'})
+    .then(response=>{
+      if (!response.ok) throw new Error('Title audio unavailable');
+      return response.blob();
+    })
+    .then(blob=>warmTitleAudio.set(file,URL.createObjectURL(blob.slice(0,blob.size,'audio/mpeg'))))
+    .catch(()=>warmTitleAudio.delete(file));
+}
+
+function titleAudioSource(file) {
+  return warmTitleAudio.get(file) || 'audio/'+file;
+}
+
+function discardPreloadedTitle(file) {
+  const url = warmTitleAudio.get(file);
+  if (url) URL.revokeObjectURL(url);
+  warmTitleAudio.delete(file);
+}
+
+function headingRecording(button,text) {
+  const route = button.parentElement.dataset.headingRoute;
+  if (route && Object.prototype.hasOwnProperty.call(atlasSectionNarration,route)) {
+    return {clip:'section:'+route,file:atlasSectionNarration[route]};
+  }
+  if (Object.prototype.hasOwnProperty.call(atlasHeadingNarration,text)) {
+    return {clip:'heading:'+text,file:atlasHeadingNarration[text]};
+  }
+  return null;
+}
+
+const preloadHeading = typeof IntersectionObserver==='function' ? new IntersectionObserver(entries=>{
+  for (const {target,isIntersecting} of entries) {
+    if (!isIntersecting) continue;
+    const text = target.querySelector('.heading-text').textContent.trim();
+    preloadTitleAudio(headingRecording(target,text)?.file);
+    preloadHeading.unobserve(target);
+  }
+},{rootMargin:'100px'}) : null;
+
+function enhanceHeading(heading) {
+  if (heading.firstElementChild?.matches(headingReaderSelector) ||
+      heading.closest('a,button,.story-player') || heading.querySelector('a,button') ||
+      !heading.textContent.trim()) return;
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'heading-read';
+  button.title = 'Read this heading aloud';
+  const label = document.createElement('span');
+  label.className = 'heading-text';
+  label.append(...heading.childNodes);
+  button.append(label);
+  button.insertAdjacentHTML('beforeend',headingIcon);
+  heading.append(button);
+  preloadHeading?.observe(button);
+}
+
+function setHeadingText(heading,text) {
+  const label = heading.querySelector('.heading-text');
+  if ((label ?? heading).textContent===text) return;
+  (label ?? heading).textContent = text;
+  if (label) preloadHeading?.observe(heading.firstElementChild);
+  else enhanceHeading(heading);
+}
+
+function enhanceContainedHeadings(element) {
+  if (!(element instanceof Element)) return;
+  if (element.matches(headingSelector)) enhanceHeading(element);
+  else element.querySelectorAll(headingSelector).forEach(enhanceHeading);
+}
+
+function headingClipInProgress(clip) {
+  return activeTrack===clip && (pendingHeadingPlayback?.clip===clip || (!audioPlayer.paused && !audioPlayer.ended));
+}
+
+function playHeadingAudio(button,clip) {
+  if (headingClipInProgress(clip)) return;
+  quizIntroTrack = '';
+  const request = {button,clip};
+  pendingHeadingPlayback = request;
+  playTrack(clip,true).then(played=>{
+    if (pendingHeadingPlayback!==request) return;
+    pendingHeadingPlayback = null;
+    if (!played || activeTrack!==clip || audioPlayer.paused || !button.isConnected) return;
+    clearRecordedHeading();
+    recordedHeadingButton = button;
+    button.classList.add('is-reading');
+  });
+}
+
+function readHeading(button) {
+  const text = button.querySelector('.heading-text').textContent.trim();
+  const clip = headingRecording(button,text)?.clip ?? button.parentElement.dataset.headingFallback;
+  if (clip) playHeadingAudio(button,clip);
+  else get('notice').textContent = 'This heading has no recording yet.';
+}
+
+function clearRecordedHeading() {
+  recordedHeadingButton?.classList.remove('is-reading');
+  recordedHeadingButton = null;
+}
+
+for (const event of ['ended','pause','emptied']) audioPlayer.addEventListener(event,clearRecordedHeading);
+
+enhanceContainedHeadings(document.body);
+new MutationObserver(records=>{
+  for (const record of records) {
+    const heading = record.target instanceof Element && record.target.closest(headingSelector);
+    if (heading) enhanceHeading(heading);
+    record.addedNodes.forEach(enhanceContainedHeadings);
+  }
+}).observe(document.body,{subtree:true,childList:true});
+
+// Section recordings are small and shared across the home tiles and navigation.
+document.addEventListener('DOMContentLoaded',()=>{
+  for (const file of Object.values(atlasSectionNarration)) preloadTitleAudio(file);
+},{once:true});
+
+document.addEventListener('pointerdown',event=>{
+  const control = event.target.closest(swipeGuardSelector);
+  if (!event.isPrimary) return;
+  if (!control || event.button!==0) {
+    pressToRead = null;
+    return;
+  }
+  pressToRead = {id:event.pointerId,x:event.clientX,y:event.clientY,blocked:false};
+},{capture:true,passive:true});
+
+function cancelSlidingTap(event) {
+  if (pressToRead?.id!==event.pointerId) return;
+  if (event.type==='pointercancel' || Math.hypot(event.clientX-pressToRead.x,event.clientY-pressToRead.y)>16) {
+    pressToRead.blocked = true;
+  }
+}
+for (const event of ['pointermove','pointerup','pointercancel']) {
+  document.addEventListener(event,cancelSlidingTap,{capture:true,passive:true});
+}
+
+document.addEventListener('click',event=>{
+  const control = event.target.closest(swipeGuardSelector);
+  const blocked = event.detail>0 && control && pressToRead?.blocked;
+  pressToRead = null;
+  if (blocked) {
+    event.preventDefault();
+    event.stopPropagation();
+    return;
+  }
+  if (control?.matches(headingReaderSelector)) readHeading(control);
+},true);
+
+document.addEventListener('close',event=>{
+  const dialog = event.target;
+  if (!dialog.contains(pendingHeadingPlayback?.button ?? recordedHeadingButton)) return;
+  pendingHeadingPlayback = null;
+  audioPlayer.pause();
+},true);

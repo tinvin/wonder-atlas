@@ -1,0 +1,14 @@
+node_modules/
+__pycache__/
+dist/.openai/
+dist/client/
+dist/server/
+dist/offline-manifest.json
+dist/media/
+dist/audio/
+dist/icons/
+dist/*.webp
+dist/core-data.js
+content/
+roadmap/
+briefs/

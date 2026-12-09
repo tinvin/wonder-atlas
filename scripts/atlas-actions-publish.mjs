@@ -1,0 +1,263 @@
+import {execFileSync} from 'node:child_process';
+import {copyFile, mkdir, mkdtemp, readFile, rm, writeFile} from 'node:fs/promises';
+import {tmpdir} from 'node:os';
+import {basename, dirname, join} from 'node:path';
+import {fileURLToPath} from 'node:url';
+import {createHash} from 'node:crypto';
+import {publishContent} from './atlas-publish-content.mjs';
+import {readPack, readStory} from './sources.mjs';
+import {cardSpeech, headingSpeech, sectionSpeech, recordingInput, speechHash, speechPlans, storySpeech} from './narration-text.mjs';
+import {storyFingerprint} from './story-review.mjs';
+import {checkStory} from './check-stories.mjs';
+import {validProvenance} from '../worker/index.mjs';
+
+const root = fileURLToPath(new URL('../',import.meta.url));
+const origin = 'https://dj-wonder-atlas.vinm286.chatgpt.site';
+const hash = bytes=>createHash('sha256').update(bytes).digest('hex');
+const slug = /^[a-z0-9-]{1,96}$/;
+const localImage = /^media\/(?:[a-z0-9_-]+\/)*[a-z0-9_-]+\.webp$/;
+const jsonHeaders = {'content-type':'application/json'};
+const license = (source,attribution,id='reviewed-source')=>({source,attribution,id});
+const fetchOptions = {redirect:'error',signal:AbortSignal.timeout(60000)};
+const run = (cwd,command,args,input)=>execFileSync(command,args,{cwd,input,stdio:['pipe','pipe','pipe'],
+  timeout:25*60*1000,maxBuffer:12*1024*1024});
+
+let identity, refreshAt = 0;
+function actionsRequest(job) {
+  return async (route,{method='GET',body,headers={},missing=false}={})=>{
+    if (Date.now()>=refreshAt) {
+      const url = new URL(process.env.ACTIONS_ID_TOKEN_REQUEST_URL);
+      url.searchParams.set('audience',origin+'/atlas-release');
+      const result = await fetch(url,{...fetchOptions,headers:{
+        authorization:'Bearer '+process.env.ACTIONS_ID_TOKEN_REQUEST_TOKEN
+      }});
+      if (!result.ok) throw new Error('Workflow identity unavailable.');
+      identity = (await result.json()).value;
+      refreshAt = Date.now()+3*60*1000;
+    }
+    const url = new URL('/api/atlas-actions/'+route,origin);
+    if (job) url.searchParams.set('job',job);
+    const response = await fetch(url,{...fetchOptions,method,body,headers:{...headers,authorization:'Bearer '+identity}});
+    if (missing && response.status===404) return null;
+    if (!response.ok) throw new Error('Publishing API returned HTTP '+response.status+'.');
+    return response;
+  };
+}
+
+function readBinding(script,name) {
+  const prefix = name+' = ';
+  const line = script.startsWith(prefix) ? 0 : script.indexOf('\n'+prefix)+1;
+  const end = script.indexOf(';\nconst ',line);
+  if (!script.startsWith(prefix,line)) throw new Error('Browser bundle is missing a binding.');
+  return JSON.parse(script.slice(line+prefix.length,end<0?script.lastIndexOf(';'):end));
+}
+
+async function writeAsset(dist,path,data) {
+  const file = join(dist,path);
+  await mkdir(dirname(file),{recursive:true});
+  await writeFile(file,data);
+}
+
+async function reuseAsset(request,dist,path) {
+  if (!localImage.test(path)) throw new Error('Invalid existing image.');
+  const response = await request('browser-preview?path='+encodeURIComponent('/'+path));
+  await writeAsset(dist,path,Buffer.from(await response.arrayBuffer()));
+}
+
+async function clips(request,folder,texts) {
+  const plans = speechPlans(texts);
+  const jobs = [];
+  const files = new Map();
+  for (const [text,plan] of plans) {
+    const digest = speechHash(plan);
+    const file = digest+'.mp3';
+    files.set(text,file);
+    const cached = await request('narration/'+digest,{missing:true});
+    if (cached) await writeFile(join(folder,file),Buffer.from(await cached.arrayBuffer()));
+    else jobs.push({id:digest,file,...recordingInput(text,plan)});
+  }
+  if (jobs.length) {
+    const model = process.env.ATLAS_KOKORO_DIR;
+    run(root,'bash',['scripts/setup-narration.sh']);
+    run(root,join(model,'venv','bin','python'),['scripts/narrate.py',model,folder],JSON.stringify(jobs));
+    for (const {id,file} of jobs) {
+      await request('narration/'+id,{method:'PUT',body:await readFile(join(folder,file))});
+    }
+  }
+  return files;
+}
+
+async function prepareCards(request,folder,dist,file,sections,taxonomy) {
+  const {pack,problems} = readPack(file);
+  if (problems.length || !validProvenance(pack.provenance) || pack.hubs?.length) throw new Error('Invalid card pack.');
+  const current = new Map(sections.map(section=>[section.id,section]));
+  const wanted = new Set();
+  for (const section of pack.sections) for (const shelf of section.shelves) for (const card of shelf.cards) {
+    if (!slug.test(card.id) || wanted.has(card.id) || !card.title?.trim() || !card.description?.trim() ||
+        !card.narration?.trim() || !/^https:\/\//.test(card.source ?? '') || card.status==='draft' ||
+        section.status==='draft') throw new Error('Invalid card.');
+    wanted.add(card.id);
+    if (!card.image) {
+      const prior = current.get(section.id)?.shelves.flatMap(s=>s.cards).find(c=>c.id===card.id);
+      if (!prior?.image?.file) throw new Error('Card needs an image.');
+      card.image = prior.image;
+    }
+    if (card.image.file) await reuseAsset(request,dist,card.image.file);
+  }
+  if (!wanted.size) throw new Error('No cards to publish.');
+  const packPath = join(folder,'pack.json');
+  const zip = join(folder,'pictures.zip');
+  await writeFile(packPath,JSON.stringify(pack));
+  run(root,'python3',['scripts/materialize-pack.py',packPath,zip,'--distribution',dist]);
+  // The ZIP is produced locally from validated IDs and converted image bytes.
+  const compiled = JSON.parse(run(root,'unzip',['-p',zip,'pack.json']));
+  const changes = [], assets = [], additions = [];
+  const cards = compiled.sections.flatMap(section=>section.shelves.flatMap(shelf=>shelf.cards));
+  if (cards.length!==wanted.size || cards.some(card=>!wanted.has(card.id))) {
+    throw new Error('Some submitted images could not be prepared.');
+  }
+  const headings = [...new Set(compiled.sections.flatMap(section=>section.shelves.flatMap(shelf=>
+    [shelf.title,...shelf.cards.map(card=>card.title)])))];
+  const added = compiled.sections.filter(section=>!current.has(section.id));
+  const projectedAssets = cards.length*2+headings.length+added.length+1;
+  if (projectedAssets>96) throw new Error('Split large jobs into smaller packs.');
+  const files = await clips(request,folder,[...cards.map(card=>cardSpeech(card.narration)),
+    ...headings.map(headingSpeech),...added.map(section=>sectionSpeech(section.title))]);
+  for (const section of compiled.sections) {
+    if (!current.has(section.id)) {
+      if (!slug.test(section.id) || !section.title || (section.parent && !Object.hasOwn(taxonomy.parents,section.parent))) {
+        throw new Error('Unknown section or parent.');
+      }
+      additions.push({id:section.id,title:section.title,parent:section.parent??null,
+        intro:section.intro??'',order:section.order??100});
+    }
+    for (const shelf of section.shelves) for (const card of shelf.cards) {
+      const {narration,image,id,title,description,fact,source,provenance} = card;
+      if (!localImage.test(image.file)) throw new Error('Invalid card image path.');
+      let picture = await readFile(join(dist,image.file)).catch(error=>{
+        if (error.code!=='ENOENT') throw error;
+        return null;
+      });
+      if (!picture) {
+        picture = run(root,'unzip',['-p',zip,image.file]);
+        await writeAsset(dist,image.file,picture);
+        assets.push({path:image.file,sha256:hash(picture),license:license(image.source,image.credit)});
+      }
+      const clip = await readFile(join(folder,files.get(cardSpeech(narration))));
+      const narrationFile = 'atlas-'+id+'-'+hash(clip).slice(0,12)+'.mp3';
+      const audio = 'audio/'+narrationFile;
+      await writeAsset(dist,audio,clip);
+      assets.push({path:audio,sha256:hash(clip),license:license(source,'Wonder Atlas narration','original')});
+      changes.push({id,section:section.id,shelf:shelf.title,createShelf:true,
+        item:{id,title,description,fact,source,provenance,image,narrationFile}});
+    }
+  }
+  async function titleClip(text) {
+    const file = files.get(text);
+    const path = 'audio/'+file;
+    if (!assets.some(asset=>asset.path===path)) {
+      const bytes = await readFile(join(folder,file));
+      await writeAsset(dist,path,bytes);
+      assets.push({path,sha256:hash(bytes),license:license(origin,'Wonder Atlas narration','original')});
+    }
+    return file;
+  }
+  const narration = {headings:{},sections:{}};
+  for (const title of headings) narration.headings[title] = await titleClip(headingSpeech(title));
+  for (const section of added) narration.sections[section.id] = await titleClip(sectionSpeech(section.title));
+  return {changes,assets,sections:additions,narration,provenance:pack.provenance};
+}
+
+async function prepareStory(request,folder,dist,file,taxonomy,review) {
+  const story = readStory(file);
+  const worlds = new Set(Object.keys({...taxonomy.parents,...taxonomy.aliases}));
+  if (story.draft || !validProvenance(story.provenance) || !slug.test(story.id) ||
+      review?.approved!==true || storyFingerprint(story)!==review.fingerprint ||
+      checkStory(story,worlds).errors.length) throw new Error('Invalid or unreviewed story.');
+  await mkdir(join(folder,'content/stories'),{recursive:true});
+  await copyFile(file,join(folder,'content/stories',basename(file)));
+  for (const {image} of story.scenes) {
+    if (image.localSource?.startsWith('dist/')) await reuseAsset(request,dist,image.localSource.slice(5));
+    else if (image.localSource) throw new Error('Use an existing browser asset or a remote source.');
+  }
+  run(folder,process.execPath,[join(root,'scripts/story-images.mjs'),story.id]);
+  const texts = storySpeech(story);
+  const files = await clips(request,folder,texts);
+  let duration = 0;
+  const pcm = [];
+  const assets = [];
+  for (const [index,scene] of story.scenes.entries()) {
+    const buffer = run(folder,'ffmpeg',['-v','error','-i',join(folder,files.get(texts[index])),
+      '-f','s16le','-ar','24000','-ac','1','-']);
+    pcm.push(buffer);
+    scene.start = duration;
+    duration += buffer.length/48000;
+    scene.end = duration;
+    const bytes = await readFile(join(dist,scene.image.file));
+    const [stem] = scene.image.file.split(/\.webp$/);
+    scene.image.file = stem+'-'+hash(bytes).slice(0,12)+'.webp';
+    await writeAsset(dist,scene.image.file,bytes);
+    assets.push({path:scene.image.file,sha256:hash(bytes),license:license(scene.image.source,scene.image.credit)});
+  }
+  if (duration<story.durationRange[0] || duration>story.durationRange[1] ||
+      duration/story.scenes.length>25) throw new Error('Recorded story is outside the approved pacing.');
+  for (const chapter of story.chapters) chapter.start = story.scenes.find(scene=>scene.chapter===chapter.id).start;
+  const input = join(folder,'story.pcm');
+  const audio = join(folder,'story.mp3');
+  await writeFile(input,Buffer.concat(pcm));
+  run(folder,'ffmpeg',['-v','error','-f','s16le','-ar','24000','-ac','1','-i',input,
+    '-codec:a','libmp3lame','-b:a','48k',audio]);
+  const bytes = await readFile(audio);
+  story.audio = 'audio/story-'+story.id+'-'+hash(bytes).slice(0,12)+'.mp3';
+  story.duration = duration;
+  await writeAsset(dist,story.audio,bytes);
+  assets.push({path:story.audio,sha256:hash(bytes),
+    license:license(story.sources[0].url,'Wonder Atlas narration','original')});
+  return {changes:[{id:story.id,item:story}],assets,provenance:story.provenance};
+}
+
+async function publishJob(id) {
+  const request = actionsRequest(id);
+  const folder = await mkdtemp(join(tmpdir(),'atlas-actions-'));
+  try {
+    const job = await (await request('queue/'+id)).json();
+    if (!/^[a-z0-9-]{1,96}\.(?:md|json)$/.test(job.name)) throw new Error('Invalid source filename.');
+    const active = await (await request('browser-release')).json();
+    if (!active?.enabled) throw new Error('Browser release is unavailable.');
+    const overrides = await request('pronunciation');
+    const dictionary = join(folder,'pronunciation.json');
+    await writeFile(dictionary,Buffer.from(await overrides.arrayBuffer()));
+    process.env.ATLAS_PRONUNCIATION_FILE = dictionary;
+    const file = join(folder,job.name);
+    const dist = join(folder,'dist');
+    await writeFile(file,job.source);
+    await mkdir(dist);
+    const base = await (await request('browser-preview?path=/atlas-content.js')).text();
+    const taxonomy = readBinding(base,'const atlasTaxonomy');
+    const edits = job.kind==='card' ? await prepareCards(request,folder,dist,file,
+      readBinding(base,'const atlasContentSections'),taxonomy)
+      : await prepareStory(request,folder,dist,file,taxonomy,job.review);
+    const result = await publishContent(request,{...edits,expected:active.id,kind:job.kind,source:id,
+      provenance:{...edits.provenance,source:id},bundleLicense:license(origin,'Wonder Atlas editorial compilation','original')},dist);
+    await request('queue/'+id,{method:'POST',body:JSON.stringify({release:result.release}),headers:jsonHeaders});
+    console.log(id,result.release);
+  } catch {
+    console.error(id);
+    process.exitCode = 1;
+  } finally {
+    delete process.env.ATLAS_PRONUNCIATION_FILE;
+    await rm(folder,{recursive:true,force:true});
+  }
+}
+
+try {
+  const id = process.argv[2];
+  if (id && !/^[a-f0-9]{64}$/.test(id)) throw new Error('Invalid job ID.');
+  const ids = id ? [id] : (await (await actionsRequest()('queue')).json()).ids;
+  for (const job of ids) {
+    if (!/^[a-f0-9]{64}$/.test(job)) throw new Error('Invalid queue response.');
+    await publishJob(job);
+  }
+} catch {
+  process.exitCode = 1;
+}

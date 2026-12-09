@@ -1,0 +1,46 @@
+[hidden]{display:none!important}
+.hero .wrap{padding:48px 0 55px}.hero h1{font-size:clamp(3.1rem,7vw,6rem)}.hero p{margin-bottom:18px}
+main{padding-top:34px}.section-head{margin-bottom:13px}.section-head p{display:none}
+.worlds{grid-template-columns:repeat(4,1fr);gap:12px}.world,.world:first-child{grid-column:auto;isolation:isolate;min-height:180px;background:#172736;padding:13px;display:flex;align-items:end}.world i{z-index:-2}
+.world::after,.picture-button::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(transparent 30%,#07101bcf 88%);pointer-events:none}
+.world img,.picture-button img{position:absolute;width:100%;height:100%;inset:0;object-fit:cover;z-index:-2}.world strong{font-size:clamp(1.15rem,2.4vw,1.55rem);text-shadow:0 2px 5px #000}
+.exhibit{margin-top:30px}.exhibit-head{padding-top:18px}.exhibit-head>p{display:none}.exhibit-head .actions{float:right}.tabs{margin-top:14px}.tabs button{display:inline-flex;align-items:center;gap:8px;padding:5px 11px 5px 5px}.tabs img{width:44px;height:32px;object-fit:cover;border-radius:6px}
+.exhibit-body{grid-template-columns:minmax(0,1.22fr) minmax(0,.78fr)}.stage{min-height:330px;display:grid;background:#0c1420}.stage .main-picture{width:100%;height:100%;position:absolute;inset:0;object-fit:contain}.stage .photo-trigger{width:100%;height:100%;position:absolute;inset:0;border:0;background:transparent;cursor:pointer}.stage .photo-trigger span{position:absolute;bottom:12px;right:12px;background:#111b28db;color:#fff;padding:6px 11px;border:1px solid #fff8;border-radius:20px;font-size:1.25rem}.stage .photo-trigger:focus-visible{outline-offset:-5px}
+.stage.gems .main-picture{transition:filter .25s,transform .25s}.stage.gems .main-picture.light{filter:brightness(1.32) saturate(1.15);transform:scale(1.1)}
+.stage.earth .main-picture{opacity:.38;object-fit:cover}.earth-shell{z-index:1}.stage.earth .stage-caption{z-index:1}
+.details{padding:21px 23px}.details .fact{margin-bottom:8px}.details .actions{margin-top:10px}.details details{margin-top:12px;color:var(--dim)}.details summary{cursor:pointer}.details details p{margin-top:7px}
+.player{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:13px 0 12px}.player .btn{min-height:52px}.player .primary{font-size:1.06rem}.player input{width:min(130px,30vw);accent-color:var(--gold);cursor:pointer}.player input:disabled{opacity:.4}
+.gallery{display:grid;grid-template-columns:repeat(auto-fit,minmax(95px,1fr));padding:13px;gap:8px;background:#101c2b;border-top:1px solid var(--line)}.picture-button{isolation:isolate;position:relative;overflow:hidden;display:flex;align-items:end;text-align:left;min-height:84px;border:1px solid var(--line);border-radius:12px;padding:8px;background:#142232;color:#fff;text-shadow:0 1px 4px #000;line-height:1.15}.picture-button:hover,.picture-button[aria-pressed=true]{border-color:var(--gold)}.picture-button[aria-pressed=true]{box-shadow:inset 0 0 0 2px var(--gold)}.picture-button strong{font-size:.88rem}.picture-button .picture-icon{position:absolute;top:4px;left:8px;font-size:1.8rem;letter-spacing:.08em}.answers .picture-button{min-width:115px;min-height:100px;align-items:end}.answers .picture-button.correct{border:2px solid #a9f2b4;background-color:#254f43;background-image:none}
+.journal-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:8px;padding:0;list-style:none}.journal-grid .picture-button{width:100%}
+.map-point{padding:6px 9px}
+@media(max-width:760px){.hero .wrap{padding:38px 0}.worlds{grid-template-columns:repeat(2,1fr)}.world,.world:first-child{min-height:117px}.exhibit-body{grid-template-columns:1fr}.stage{min-height:245px}.exhibit-head .actions .btn{min-height:39px;padding:5px 9px}.gallery{grid-template-columns:repeat(3,1fr)}.answers .picture-button{flex:1 1 90px;min-width:0}.player{margin-top:9px}.exhibit-head h2{font-size:1.85rem}.tabs img{width:32px;height:24px}}
+.stage.earth .gallery{position:relative}
+@media(max-width:380px){.hero .wrap .btn{padding:8px 11px}.world strong{font-size:1.05rem}}
+.astro-reference ul{columns:2;column-gap:1.5rem;padding-left:1.25rem}
+.astro-reference li{break-inside:avoid;padding-bottom:3px}
+.astro-reference h4{margin:10px 0 3px}
+.astro-reference .btn{margin-top:7px}
+@media(max-width:550px){.astro-reference ul{columns:1}}
+/* Keep the subject large and the topic strip short as the catalog grows. */
+.exhibit-body > .stage:not(.earth):not(.planet-map){min-height:clamp(260px,40vw,470px)}
+.exhibit-head .tabs{flex-wrap:nowrap;overflow-x:auto;padding:3px 4px 8px;scroll-padding:4px}
+.exhibit-head .tabs button{flex:0 0 auto;white-space:nowrap}
+.gallery{grid-template-columns:repeat(auto-fill,minmax(125px,1fr))}
+.gallery .picture-button{min-height:105px}
+.gallery .picture-button img{object-position:center}
+.gallery .picture-button strong{padding-top:17px}
+@media(max-width:550px){.gallery{grid-template-columns:repeat(3,minmax(0,1fr))}.gallery .picture-button{min-height:88px}.stage .stage-caption{font-size:.68rem;max-width:70%;left:5px;bottom:6px}}
+
+.journal-dialog{width:min(1000px,calc(100% - 24px));height:min(860px,calc(100dvh - 24px));max-height:none;padding:0;overflow:hidden}
+.journal-dialog[open]{display:block}
+.journal-panel{display:flex;flex-direction:column;height:100%}
+.journal-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex:none;padding:14px 16px 12px 22px;border-bottom:1px solid var(--line)}
+.journal-head h2{font-size:clamp(1.6rem,4vw,2.25rem)}
+.journal-dialog form{margin:0}
+.journal-close{min-width:48px;min-height:48px;font-size:1.2rem;line-height:1;border-color:#a2b3c7}
+.journal-close-text{font-size:1rem}
+.journal-body{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:16px 22px max(16px,env(safe-area-inset-bottom))}
+.journal-body p{margin:0}
+.journal-dialog .journal-grid{grid-template-columns:repeat(auto-fill,minmax(130px,1fr));margin:0}
+.journal-dialog .journal-grid li{content-visibility:auto;contain-intrinsic-size:auto 140px}
+@media(max-width:520px){.journal-close-text{display:none}.journal-dialog{width:calc(100% - 12px);height:calc(100dvh - 12px)}.journal-body{padding:12px}.journal-dialog .journal-grid{grid-template-columns:repeat(auto-fill,minmax(100px,1fr))}}

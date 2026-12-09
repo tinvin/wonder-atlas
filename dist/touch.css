@@ -1,0 +1,13 @@
+/* Keep native scrolling while reserving magnification for the picture controls. */
+html, body, body * { touch-action:pan-x pan-y; }
+body { -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; }
+:is(input,textarea,[contenteditable]:not([contenteditable="false"])),
+:is(input,textarea,[contenteditable]:not([contenteditable="false"])) * {
+  -webkit-user-select:text; user-select:text; -webkit-touch-callout:default;
+}
+#site-build { font-size:.76rem; font-variant-numeric:tabular-nums; }
+/* Photos that zoom (photo-zoom.js) take every touch: pinch, pan and swipe never become a page gesture. */
+.zoom-surface, .zoom-surface * { touch-action:none; }
+.zoom-surface { cursor:zoom-in; }
+.zoom-surface.is-zoomed { cursor:grab; }
+.zoom-surface.is-zoomed:active { cursor:grabbing; }
