@@ -2,7 +2,8 @@
 // Mirrors the rules enforced later by scripts/materialize-pack.py, scripts/import-content-pack.py,
 // scripts/content.mjs and scripts/check-roadmap-content.mjs so authors learn about problems before CI
 // spends time on images and narration. Packs may be JSON or Markdown; both are expanded by scripts/sources.mjs.
-// Usage: node scripts/check-packs.mjs [--strict] [--verbose] [pack.json|pack.md ...]
+// Usage: node scripts/check-packs.mjs [--strict] [--verbose] [--root <tree>] [pack.json|pack.md ...]
+// --root points at an exported authoring tree (scripts/export-authoring-tree.mjs) so a code-only checkout can validate.
 import { existsSync, readFileSync, readdirSync, realpathSync, openSync, readSync, closeSync, statSync } from 'node:fs';
 import { basename, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -295,10 +296,13 @@ function main() {
   const args = process.argv.slice(2);
   const strict = args.includes('--strict');
   const verbose = args.includes('--verbose');
+  const rootAt = args.indexOf('--root');
+  const root = rootAt < 0 ? defaultRoot : resolve(args[rootAt + 1] ?? '');
+  if (rootAt >= 0) args.splice(rootAt, 2);
   const named = args.filter(a => !a.startsWith('--')).map(a => resolve(a));
-  const files = named.length ? named : listPackFiles(defaultRoot);
+  const files = named.length ? named : listPackFiles(root);
   let errorCount = 0, warnCount = 0;
-  for (const result of checkAll(files)) {
+  for (const result of checkAll(files, root)) {
     errorCount += result.errors.length; warnCount += result.warnings.length;
     console.log(`${result.errors.length ? 'FAIL' : 'ok  '} ${result.file}: ${result.errors.length} error(s), ${result.warnings.length} warning(s)`);
     for (const e of result.errors) console.log(`  ERROR   ${e.where}: ${e.message}`);

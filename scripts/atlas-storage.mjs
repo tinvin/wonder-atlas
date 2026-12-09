@@ -83,7 +83,7 @@ export function client(origin, token) {
   const local = url.protocol === 'http:' && ['127.0.0.1', '[::1]'].includes(url.hostname);
   if ((!local && url.protocol !== 'https:') || url.username || url.password ||
       url.pathname !== '/' || url.search || url.hash) throw new Error('Supply an HTTPS origin.');
-  if (!/^[A-Za-z0-9_-]{43}$/.test(token ?? '')) throw new Error('Set ATLAS_CONTENT_TOKEN.');
+  if (!/^[A-Za-z0-9_-]{43}$/.test(token ?? '')) throw new Error('Set ATLAS_CONTENT_TOKEN to a 43-character base64url token (where a proxy injects the credential, any placeholder of that shape works).');
   return async (path, {method = 'GET', body, headers = {}, missing = false} = {}) => {
     const response = await fetch(new URL('/api/atlas-content/' + path, url), {
       method, body, redirect: 'error', headers: {...headers, authorization: 'Bearer ' + token}

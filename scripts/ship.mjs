@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import './use-proxy.mjs';
 import {readFile, stat} from 'node:fs/promises';
 import {basename, resolve} from 'node:path';
 import {parseArgs} from 'node:util';

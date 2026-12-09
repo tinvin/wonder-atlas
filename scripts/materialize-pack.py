@@ -139,9 +139,9 @@ def image_candidates(url, opener):
 
 def download_image(url, opener):
     check_image_url(url)
-    request = Request(url, headers={"User-Agent": USER_AGENT, "Accept": "image/jpeg,image/png,image/webp,image/avif"})
+    request = Request(url, headers={"User-Agent": USER_AGENT, "Accept": "image/jpeg,image/png,image/webp,image/avif,image/gif"})
     with opener.open(request, timeout=20) as response:
-        if response.headers.get_content_type() not in {"image/jpeg", "image/png", "image/webp", "image/avif"}:
+        if response.headers.get_content_type() not in {"image/jpeg", "image/png", "image/webp", "image/avif", "image/gif"}:
             raise ValueError("The download URL did not return a supported image.")
         raw = response.read(LIMIT + 1)
     if len(raw) > LIMIT:

@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import './use-proxy.mjs';
 import {resolve} from 'node:path';
 import {readFile} from 'node:fs/promises';
 import {client} from './atlas-storage.mjs';

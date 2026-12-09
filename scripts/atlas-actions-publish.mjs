@@ -76,6 +76,7 @@ async function clips(request,folder,texts) {
     else jobs.push({id:digest,file,...recordingInput(text,plan)});
   }
   if (jobs.length) {
+    stage = 'narration';
     const model = process.env.ATLAS_KOKORO_DIR;
     run(root,'bash',['scripts/setup-narration.sh']);
     run(root,join(model,'venv','bin','python'),['scripts/narrate.py',model,folder],JSON.stringify(jobs));
@@ -107,6 +108,7 @@ async function prepareCards(request,folder,dist,file,sections,taxonomy) {
   const packPath = join(folder,'pack.json');
   const zip = join(folder,'pictures.zip');
   await writeFile(packPath,JSON.stringify(pack));
+  stage = 'images';
   run(root,'python3',['scripts/materialize-pack.py',packPath,zip,'--distribution',dist]);
   // The ZIP is produced locally from validated IDs and converted image bytes.
   const compiled = JSON.parse(run(root,'unzip',['-p',zip,'pack.json']));
@@ -120,6 +122,7 @@ async function prepareCards(request,folder,dist,file,sections,taxonomy) {
   const added = compiled.sections.filter(section=>!current.has(section.id));
   const projectedAssets = cards.length*2+headings.length+added.length+1;
   if (projectedAssets>96) throw new Error('Split large jobs into smaller packs.');
+  stage = 'narration-cache';
   const files = await clips(request,folder,[...cards.map(card=>cardSpeech(card.narration)),
     ...headings.map(headingSpeech),...added.map(section=>sectionSpeech(section.title))]);
   for (const section of compiled.sections) {
@@ -223,12 +226,22 @@ function readStructure(source,active) {
   return {structure:value.structure,changes:[],assets:[],provenance:value.provenance};
 }
 
+let stage = 'start';
+// Public logs show only the failing stage and a fixed-vocabulary reason, never source text or paths.
+function reason(error) {
+  if ('stderr' in error || 'signal' in error) return 'command '+basename(String(error.path ?? 'failed'))+' exit '+(error.status ?? error.signal ?? '?');
+  return /^[A-Z][A-Za-z0-9 ,.'-]{0,80}$/.test(error.message) ? error.message : 'unexpected '+(error.name ?? 'Error');
+}
+
 async function publishJob(id) {
+  stage = 'start';
   const request = actionsRequest(id);
   const folder = await mkdtemp(join(tmpdir(),'atlas-actions-'));
   try {
+    stage = 'read-job';
     const job = await (await request('queue/'+id)).json();
     if (!/^[a-z0-9-]{1,96}\.(?:md|json)$/.test(job.name)) throw new Error('Invalid source filename.');
+    stage = 'read-release';
     const active = await (await request('browser-release')).json();
     if (!active?.enabled) throw new Error('Browser release is unavailable.');
     if (job.kind!=='structure') {
@@ -243,15 +256,18 @@ async function publishJob(id) {
     await mkdir(dist);
     const base = await (await request('browser-preview?path=/atlas-content.js')).text();
     const taxonomy = readBinding(base,'const atlasTaxonomy');
+    stage = 'prepare-'+job.kind;
     const edits = job.kind==='structure' ? readStructure(job.source,active.id) : job.kind==='card' ? await prepareCards(request,folder,dist,file,
       readBinding(base,'const atlasContentSections'),taxonomy)
       : await prepareStory(request,folder,dist,file,taxonomy,job.review);
+    stage = 'publish';
     const result = await publishContent(request,{...edits,expected:active.id,kind:job.kind,source:id,
       provenance:{...edits.provenance,source:id}},dist);
+    stage = 'complete-job';
     await request('queue/'+id,{method:'POST',body:JSON.stringify({release:result.release}),headers:jsonHeaders});
     console.log(id,result.release);
-  } catch {
-    console.error(id);
+  } catch (error) {
+    console.error(id,'failed at',stage+':',reason(error));
     process.exitCode = 1;
   } finally {
     delete process.env.ATLAS_PRONUNCIATION_FILE;
