@@ -63,7 +63,7 @@ async function reuseAsset(request,dist,path) {
   await writeAsset(dist,path,Buffer.from(await response.arrayBuffer()));
 }
 
-async function clips(request,folder,texts) {
+async function clips(request,folder,texts,shortTexts=new Set()) {
   const plans = speechPlans(texts);
   const jobs = [];
   const files = new Map();
@@ -73,15 +73,16 @@ async function clips(request,folder,texts) {
     files.set(text,file);
     const cached = await request('narration/'+digest,{missing:true});
     if (cached) await writeFile(join(folder,file),Buffer.from(await cached.arrayBuffer()));
-    else jobs.push({id:digest,file,...recordingInput(text,plan)});
+    else jobs.push({id:shortTexts.has(text)?'heading:'+digest:digest,file,...recordingInput(text,plan)});
   }
   if (jobs.length) {
-    stage = 'narration';
+    stage = 'narration-setup';
     const model = process.env.ATLAS_KOKORO_DIR;
     run(root,'bash',['scripts/setup-narration.sh']);
+    stage = 'narration';
     run(root,join(model,'venv','bin','python'),['scripts/narrate.py',model,folder],JSON.stringify(jobs));
     for (const {id,file} of jobs) {
-      await request('narration/'+id,{method:'PUT',body:await readFile(join(folder,file))});
+      await request('narration/'+id.replace(/^heading:/,''),{method:'PUT',body:await readFile(join(folder,file))});
     }
   }
   return files;
@@ -123,8 +124,8 @@ async function prepareCards(request,folder,dist,file,sections,taxonomy) {
   const projectedAssets = cards.length*2+headings.length+added.length+1;
   if (projectedAssets>96) throw new Error('Split large jobs into smaller packs.');
   stage = 'narration-cache';
-  const files = await clips(request,folder,[...cards.map(card=>cardSpeech(card.narration)),
-    ...headings.map(headingSpeech),...added.map(section=>sectionSpeech(section.title))]);
+  const shortTexts = new Set([...headings.map(headingSpeech),...added.map(section=>sectionSpeech(section.title))]);
+  const files = await clips(request,folder,[...cards.map(card=>cardSpeech(card.narration)),...shortTexts],shortTexts);
   for (const section of compiled.sections) {
     if (!current.has(section.id)) {
       if (!slug.test(section.id) || !section.title || (section.parent && !Object.hasOwn(taxonomy.parents,section.parent) && !pack.hubs?.some(h=>h.id===section.parent))) {
