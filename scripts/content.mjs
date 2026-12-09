@@ -1,6 +1,7 @@
 import { compileTaxonomy, legacyRoutes, loadTaxonomySource, organizeShelves, reservedRoutes } from './taxonomy.mjs';
 import { cardSpeech, digest, headingId, headingSpeech, keepsLegacyVoice, recordingInput, sectionSpeech, speechHashes, speechPlans } from './narration-text.mjs';
 import { supplementalNarration } from './supplemental-narration.mjs';
+import { bankScript, catalogFromSections, compileBank, loadQuizSources } from './quiz-bank.mjs';
 import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync, readdirSync, realpathSync, statSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
@@ -11,6 +12,7 @@ const root = fileURLToPath(new URL('..', import.meta.url));
 const source = join(root, 'content', 'sections');
 const distribution = join(root, 'dist');
 const bundle = join(distribution, 'atlas-content.js');
+const quizBundle = join(distribution, 'quiz-bank.js');
 const page = join(distribution, 'index.html');
 const lockPath = join(root, 'content', 'narration-lock.json');
 const indexPath = join(root, 'content', 'catalog-index.tsv');
@@ -101,14 +103,15 @@ function sectionTitles(sections,hubs) {
   return {...fixed,...managed,...readJson(join(root,'content','taxonomy.json')).titles};
 }
 
-function headingLabels(sections, quizPrompts) {
+// Quiz v2 lines (questions, hints, explanations) are spoken with the heading voice and lock.
+function headingLabels(sections, quizPrompts, quizLines = []) {
   const navigationLabels = Object.values(readJson(join(root,'content','taxonomy.json')).shelves ?? {}).flat().map(shelf=>shelf.title);
   const fixed = [...readJson(join(root, 'content', 'heading-labels.json')),...navigationLabels];
   const legacyCards = readJson(join(root, 'content', 'legacy-card-titles.json'));
   const shelfLabels = sections.flatMap(section=>section.shelves.flatMap(shelf=>[
     shelf.title,...shelf.cards.map(card=>card.title)
   ]));
-  return [...new Set([...fixed,...legacyCards,...quizPrompts,...shelfLabels])].sort();
+  return [...new Set([...fixed,...legacyCards,...quizPrompts,...shelfLabels,...quizLines])].sort();
 }
 
 function desiredNarration(sections,titles,headings,extras) {
@@ -191,7 +194,15 @@ try {
   const lock = readJson(lockPath);
   const titles = sectionTitles(sections,taxonomy.hubs);
   const {prompts,clips:extras} = supplementalNarration(distribution);
-  const headings = headingLabels(sections,prompts);
+  // Quiz v2 questions are optional authoring content (content/quizzes and card quiz lines, QUIZ.md).
+  // Without any, the browser bank is left alone: it is published separately from the code checkout.
+  const quizSources = loadQuizSources(root);
+  const hasQuiz = Boolean(quizSources.inline.length || quizSources.stats.length || quizSources.files.length);
+  const bank = hasQuiz ? compileBank({sources:quizSources,cards:catalogFromSections(sections),parents:taxonomy.parents}) : {items:[],stats:{},lines:[],errors:[],warnings:[]};
+  for (const warning of bank.warnings) console.log('Quiz warning: '+warning.where+': '+warning.message);
+  expect(!bank.errors.length,'Quiz problems (QUIZ.md):\n'+bank.errors.map(e=>'  '+e.where+': '+e.message).join('\n'));
+  const quizCompiled = bankScript(bank.items,bank.stats);
+  const headings = headingLabels(sections,prompts,bank.lines);
   const clips = desiredNarration(sections,titles,headings,extras);
   const jobs = clips.filter(({id,compatibleHashes})=>!compatibleHashes.includes(lock[id]?.scriptHash) || !validAsset(lock[id].file,'audio'));
   if (command==='narrate') renderNarration(jobs,lock);
@@ -206,13 +217,15 @@ try {
     expect(existsSync(bundle) && readFileSync(bundle,'utf8')===compiled && html===updatedHtml,
       'The browser content is stale. Run npm run content:build.');
     expect(existsSync(indexPath) && readFileSync(indexPath,'utf8')===index,'content/catalog-index.tsv is stale. Run npm run content:build.');
+    expect(!hasQuiz || existsSync(quizBundle) && readFileSync(quizBundle,'utf8')===quizCompiled,'dist/quiz-bank.js is stale. Run npm run content:build.');
   } else {
     writeFileSync(bundle,compiled);
     writeFileSync(indexPath,index);
+    if (hasQuiz) writeFileSync(quizBundle,quizCompiled);
     if (html!==updatedHtml) writeFileSync(page,updatedHtml);
   }
   const count = sections.flatMap(s=>s.shelves).flatMap(s=>s.cards).length;
-  console.log(sections.length+' published sections, '+count+' checked cards, '+Object.keys(titles).length+' section announcements, '+headings.length+' heading clips.');
+  console.log(sections.length+' published sections, '+count+' checked cards, '+Object.keys(titles).length+' section announcements, '+headings.length+' heading clips'+(hasQuiz ? ', '+bank.items.length+' quiz questions' : '')+'.');
 } catch (error) {
   console.error(error.message);
   process.exitCode = 1;
