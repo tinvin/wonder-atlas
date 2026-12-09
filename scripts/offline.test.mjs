@@ -184,3 +184,18 @@ test('stampServiceWorker rewrites only the generated block', () => {
     rmSync(scratch,{recursive:true,force:true});
   }
 });
+
+
+test('missing page timestamps are omitted without hiding known authorship', () => {
+  const html = readFileSync(join(dist,'index.html'),'utf8');
+  const helpers = html.slice(html.indexOf('function itemUpdateLabel('),html.indexOf('function render()',html.indexOf('function itemUpdateLabel(')));
+  const {itemUpdateLabel,itemProvenanceLabel} = new Function(helpers + 'return {itemUpdateLabel,itemProvenanceLabel};')();
+  assert.equal(itemUpdateLabel({}), '');
+  assert.equal(itemUpdateLabel({updatedAt:'invalid'}), '');
+  assert.equal(itemProvenanceLabel({}), '');
+  assert.equal(itemProvenanceLabel({provenance:{model:'Example'}}), 'Example');
+  assert.match(itemUpdateLabel({updatedAt:'2026-01-02T12:00:00Z'}), /^Updated Jan 2, 2026/);
+  assert.match(itemUpdateLabel({provenance:{generatedAt:'2026-01-01T12:00:00Z'}}), /^Created Jan 1, 2026/);
+  assert.match(html, /id="site-code" datetime=""><\/time>/);
+  assert.match(html, /id="site-content" datetime=""><\/time>/);
+});
