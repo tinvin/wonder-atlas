@@ -2,7 +2,8 @@
 // Mirrors the rules enforced later by scripts/materialize-pack.py, scripts/import-content-pack.py,
 // scripts/content.mjs and scripts/check-roadmap-content.mjs so authors learn about problems before CI
 // spends time on images and narration. Packs may be JSON or Markdown; both are expanded by scripts/sources.mjs.
-// Usage: node scripts/check-packs.mjs [--strict] [--verbose] [--root <tree>] [pack.json|pack.md ...]
+// Quiz files (content/quizzes/*.md) and cards' optional quiz lines are checked too (scripts/quiz-bank.mjs).
+// Usage: node scripts/check-packs.mjs [--strict] [--verbose] [--root <tree>] [pack.json|pack.md|content/quizzes/<file>.md ...]
 // --root points at an exported authoring tree (scripts/export-authoring-tree.mjs) so a code-only checkout can validate.
 import { existsSync, readFileSync, readdirSync, realpathSync, openSync, readSync, closeSync, statSync } from 'node:fs';
 import { basename, join, relative, resolve, sep } from 'node:path';
@@ -10,6 +11,7 @@ import { fileURLToPath } from 'node:url';
 import { reservedRoutes, legacyRoutes } from './taxonomy.mjs';
 import { listPackFiles, packCardSections, readPack, stemOf } from './sources.mjs';
 import { loadRoadmap, packPlans } from './roadmap.mjs';
+import { checkQuiz, quizFiles } from './quiz-bank.mjs';
 import { maxWordsPerPicture, STORY_ONLY_HUBS } from './picture-budget.mjs';
 
 const defaultRoot = fileURLToPath(new URL('..', import.meta.url));
@@ -110,6 +112,11 @@ export function checkPack(file, root = defaultRoot, repo = loadRepo(root), allPa
     const expanded = readPack(file);
     pack = expanded.pack;
     for (const p of expanded.problems) error(p.where, p.message);
+    if (expanded.quiz.length || expanded.stats.length) {
+      const quiz = checkQuiz({ root, files: [], packs: [file] });
+      for (const e of quiz.errors) error(e.where, 'quiz: ' + e.message);
+      for (const w of quiz.warnings) warn(w.where, 'quiz: ' + w.message);
+    }
   } catch (e) {
     error(name, (file.endsWith('.md') ? 'Markdown pack ' : 'Not valid JSON: ') + e.message);
     return { file: name, errors, warnings };
@@ -300,8 +307,17 @@ function main() {
   const root = rootAt < 0 ? defaultRoot : resolve(args[rootAt + 1] ?? '');
   if (rootAt >= 0) args.splice(rootAt, 2);
   const named = args.filter(a => !a.startsWith('--')).map(a => resolve(a));
-  const files = named.length ? named : listPackFiles(root);
+  const isQuiz = f => relative(root, f).split(sep).join('/').startsWith('content/quizzes/');
+  const files = named.length ? named.filter(f => !isQuiz(f)) : listPackFiles(root);
+  const quizzes = named.length ? named.filter(isQuiz) : quizFiles(root);
   let errorCount = 0, warnCount = 0;
+  if (quizzes.length) {
+    const quiz = checkQuiz({ root, files: quizzes });
+    errorCount += quiz.errors.length; warnCount += quiz.warnings.length;
+    console.log(`${quiz.errors.length ? 'FAIL' : 'ok  '} ${quizzes.length} quiz file(s): ${quiz.items.length} question(s), ${quiz.errors.length} error(s), ${quiz.warnings.length} warning(s)`);
+    for (const e of quiz.errors) console.log(`  ERROR   ${e.where}: ${e.message}`);
+    for (const w of quiz.warnings) console.log(`  warning ${w.where}: ${w.message}`);
+  }
   for (const result of checkAll(files, root)) {
     errorCount += result.errors.length; warnCount += result.warnings.length;
     console.log(`${result.errors.length ? 'FAIL' : 'ok  '} ${result.file}: ${result.errors.length} error(s), ${result.warnings.length} warning(s)`);
@@ -310,8 +326,8 @@ function main() {
     for (const w of result.warnings.filter(w => !w.group || verbose)) console.log(`  warning ${w.where}: ${w.message}`);
     if (grouped.length) console.log(`  warning ${grouped.length} card(s) have narration outside ${NARRATION.warnBelow}-${NARRATION.warnAbove} words (one picture's budget); first: ${grouped.slice(0, 3).map(w => w.where.replace('card ', '')).join(', ')}. Use --verbose to list all.`);
   }
-  console.log(`\nChecked ${files.length} pack(s): ${errorCount} error(s), ${warnCount} warning(s).`);
-  if (!files.length) console.log('No packs found.');
+  console.log(`\nChecked ${files.length} pack(s)${quizzes.length ? ` and ${quizzes.length} quiz file(s)` : ''}: ${errorCount} error(s), ${warnCount} warning(s).`);
+  if (!files.length && !quizzes.length) console.log('No packs found.');
   process.exitCode = errorCount || (strict && warnCount) ? 1 : 0;
 }
 
