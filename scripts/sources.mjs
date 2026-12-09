@@ -6,6 +6,10 @@
 //   - "featured" may list short IDs (without the section prefix).
 //   - "hubs" ([{id, title, cover?}]) declares new navigation hubs.
 //   - Markdown packs: see AGENT-BRIEF.md for the format.
+//   - Cards may carry optional quiz questions ("quiz:" lines in Markdown, a "quiz" array in JSON).
+//     expandPack moves them out of the card into "quiz", so the importer never sees them;
+//     scripts/quiz-bank.mjs compiles them (QUIZ.md). Cards may also carry "stats:" and "stats-source:"
+//     lines (sizes, weights, speeds for versus questions), handled the same way.
 // Stories (content/stories/*.json or *.md) expand to the schema in content/stories/schema.json.
 //
 // CLI: node scripts/sources.mjs pack <file>   prints the expanded pack JSON.
@@ -43,7 +47,7 @@ export function listPackFiles(root) {
 
 const FIELD = /^([a-z][a-zA-Z-]*):\s*(.*)$/;
 
-class SourceError extends Error {}
+export class SourceError extends Error {}
 const fail = (line, message) => { throw new SourceError(`line ${line}: ${message}`); };
 
 function frontMatter(lines) {
@@ -61,7 +65,7 @@ function frontMatter(lines) {
 }
 
 // Split markdown into heading blocks: {level, title, line, fields:[{key,value,line}], body}.
-function blocks(text) {
+export function blocks(text) {
   const lines = text.replace(/\r\n?/g, '\n').replace(/<!--[\s\S]*?-->/g, m => m.replace(/[^\n]/g, '')).split('\n');
   const { fields: front, start } = frontMatter(lines);
   const out = [];
@@ -110,7 +114,7 @@ function parseHub(value, line) {
   return cover ? { id, title, cover } : { id, title };
 }
 
-function readProvenanceFields(fields) {
+export function readProvenanceFields(fields) {
   if (fields.model === undefined && fields['generated-at'] === undefined) return undefined;
   return { model: fields.model, generatedAt: fields['generated-at'] };
 }
@@ -154,7 +158,7 @@ export function parsePackMarkdown(text) {
       section.shelves.push(shelf);
     } else {
       if (!shelf) fail(b.line, 'a card (###) needs a shelf (## Shelf title) above it.');
-      const f = takeFields(b.fields, ['id', 'description', 'fact', 'source', 'image', 'file', 'alt', 'credit', 'image-source', 'status', 'model', 'generated-at', 'local'], 'a card');
+      const f = takeFields(b.fields.filter(({key}) => !['quiz', 'stats', 'stats-source'].includes(key)), ['id', 'description', 'fact', 'source', 'image', 'file', 'alt', 'credit', 'image-source', 'status', 'model', 'generated-at', 'local'], 'a card');
       if (f.local !== undefined) { if (f.file !== undefined) fail(b.line, 'a card takes "file:" or "local:", not both.'); f.file = f.local.replace(/^dist\//, ''); }
       const card = { title: b.title };
       const provenance = readProvenanceFields(f);
@@ -162,6 +166,13 @@ export function parsePackMarkdown(text) {
       if (f.id) card.id = f.id;
       for (const key of ['description', 'fact', 'source', 'status']) if (f[key] !== undefined) card[key] = f[key];
       if (b.text) card.narration = b.text;
+      const quiz = b.fields.filter(({key}) => key === 'quiz').map(({value, line}) => ({ inline: value, line }));
+      if (quiz.length) card.quiz = quiz;
+      const stats = b.fields.find(({key}) => key === 'stats');
+      const statsSource = b.fields.find(({key}) => key === 'stats-source');
+      if (stats) card.stats = { inline: stats.value, line: stats.line };
+      else if (statsSource) fail(statsSource.line, '"stats-source:" needs a "stats:" line.');
+      if (statsSource) card.statsSource = statsSource.value;
       const image = {};
       if (f.image !== undefined) image.download = f.image;
       if (f.file !== undefined) image.file = f.file;
@@ -208,11 +219,13 @@ function pickDefaults(holder, problems, where) {
   return d;
 }
 
-// Returns {pack, problems, derivedIds}. problems are errors in the author-only features.
+// Returns {pack, problems, derivedIds, quiz}. problems are errors in the author-only features;
+// quiz lists the cards' optional questions: [{sectionId, cardId, shelf, entries}].
 export function expandPack(raw) {
   const problems = [];
   const derivedIds = new Set();
-  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return { pack: raw, problems, derivedIds };
+  const quiz = [], stats = [];
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return { pack: raw, problems, derivedIds, quiz, stats };
   const pack = structuredClone(raw);
   const packDefaults = pickDefaults(pack, problems, 'pack');
   delete pack.defaults;
@@ -231,6 +244,15 @@ export function expandPack(raw) {
           card.id = section.id + '-' + slugify(card.title);
           derivedIds.add(card.id);
         }
+        if (card.quiz !== undefined) {
+          quiz.push({ sectionId: section.id, cardId: card.id, shelf: shelf.title, entries: card.quiz });
+          delete card.quiz;
+        }
+        if (card.stats !== undefined) {
+          stats.push({ sectionId: section.id, cardId: card.id, value: card.stats?.inline ?? card.stats, source: card.statsSource ?? card.source ?? shelfDefaults.source });
+          delete card.stats;
+        }
+        delete card.statsSource;
         applyDefaults(card, shelfDefaults);
         fillPictureCredit(card.image);
         ids.add(card.id);
@@ -240,7 +262,7 @@ export function expandPack(raw) {
       section.featured = section.featured.map(id => (!ids.has(id) && ids.has(section.id + '-' + id) ? section.id + '-' + id : id));
     }
   }
-  return { pack, problems, derivedIds };
+  return { pack, problems, derivedIds, quiz, stats };
 }
 
 // Read a pack file (.json or .md). Throws SourceError/SyntaxError for unreadable files.

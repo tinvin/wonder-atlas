@@ -30,7 +30,20 @@ export function writeCache(cache) {
 // Changing any of these scripts changes what a pack imports to, so every pack is replayed once.
 const IMPORTERS = ['scripts/sources.mjs', 'scripts/materialize-pack.py', 'scripts/import-content-pack.py'];
 let importerKey;
+// Quiz questions and stats never reach the importer (sources.mjs moves them out), so adding or editing one
+// must not replay the pack and download its pictures again. Packs without questions hash as before.
+export function withoutQuiz(packFile) {
+  const bytes = readFileSync(packFile);
+  const text = bytes.toString('utf8');
+  if (packFile.endsWith('.md')) return /^(?:quiz|stats|stats-source):/m.test(text) ? text.replace(/^(?:quiz|stats|stats-source):.*(?:\r?\n|$)/gm, '') : bytes;
+  if (!/"(?:quiz|stats|statsSource)"/.test(text)) return bytes;
+  try {
+    const pack = JSON.parse(text);
+    for (const section of pack.sections ?? []) for (const shelf of section.shelves ?? []) for (const card of shelf.cards ?? []) { delete card.quiz; delete card.stats; delete card.statsSource; }
+    return JSON.stringify(pack);
+  } catch { return bytes; }
+}
 export function packKey(packFile) {
   importerKey ??= sha(IMPORTERS.map(p => existsSync(join(root, p)) ? readFileSync(join(root, p)) : '').join('\0'));
-  return sha(importerKey + '\0' + readFileSync(packFile)).slice(0, 24);
+  return sha(importerKey + '\0' + withoutQuiz(packFile)).slice(0, 24);
 }
