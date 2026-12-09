@@ -137,11 +137,17 @@ function storyShowcase(route,returnTo) {
 
 function renderShelfBreadcrumbs(route) {
   const items = ['<li><a href="#top">Atlas</a></li>'];
-  for (const part of routeTrail(route)) {
+  const trail = routeTrail(route);
+  const parent = trail.length>1 ? trail[trail.length-2] : 'top';
+  const parentName = parent==='top' ? 'Atlas' : shelfWorlds.get(parent).name;
+  for (const part of trail) {
     const label = esc(shelfWorlds.get(part).name);
     items.push(part===route ? '<li aria-current="page">'+label+'</li>' : '<li><a href="#'+part+'">'+label+'</a></li>');
   }
   get('shelf-breadcrumbs').innerHTML = items.join('');
+  const back = get('shelf-up');
+  back.href = '#'+parent;
+  back.setAttribute('aria-label','Back to '+parentName);
 }
 
 const atlasDestinations = get('atlas-destinations');
