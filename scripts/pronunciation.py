@@ -17,7 +17,7 @@ ENTRIES = (
     ("Enceladus", "ɛnˈsɛlədəs", True),
     ("Cassiopeia", "ˌkæsiəˈpiə", True),
     ("Sirius", "ˈsɪɹiəs", True),
-    ("Etna", "ˈɛtnə", True),
+    ("Etna", "ˈɛtnə", False),
     ("Masada", "məˈsɑdə", True),
     ("Guelph", "ɡwɛlf", True),
     ("Kenilworth", "ˈkɛnɪlwɚθ", True),
