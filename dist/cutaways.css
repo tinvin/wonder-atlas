@@ -1,0 +1,57 @@
+/* Interactive cutaways (cutaways.js). Large touch targets for small hands on an iPad. */
+#cutaways{margin-top:0;padding:clamp(14px,4vw,30px);background:#182638;border:1px solid var(--line);border-radius:var(--radius);display:grid;gap:14px}
+#cutaways[hidden]{display:none}
+#cutaways .btn{min-height:48px}
+.cutaway-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.cutaway-h{margin:0;font:700 clamp(2rem,6vw,3rem)/1.15 Georgia,serif}
+.cutaway-h:focus{outline:none}
+.cutaway-lead{margin:0;color:var(--dim);font-size:1.15rem;max-width:60ch}
+.cutaway-kicker{display:block;color:var(--gold);font-size:.85rem;font-weight:800;letter-spacing:.12em;text-transform:uppercase}
+.cutaway-crumbs .btn{display:inline-flex;align-items:center;gap:6px}
+
+.cutaway-hub{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:16px}
+.cutaway-tile{display:grid;overflow:hidden;border:2px solid var(--line);border-radius:18px;background:#0d1929;color:var(--paper);text-decoration:none;height:100%}
+.cutaway-tile:hover,.cutaway-tile:focus-visible{border-color:var(--gold)}
+.cutaway-tile .cutaway-art{display:block;width:100%;height:auto}
+.cutaway-tile-text{padding:10px 14px 14px}
+.cutaway-tile-title{display:block;font-size:1.35rem;font-weight:800}
+
+.cutaway-layers{display:flex;flex-wrap:wrap;gap:10px}
+.cutaway-layer{display:inline-flex;align-items:center;gap:10px;font-weight:700}
+.cutaway-check{width:22px;height:22px;border-radius:6px;border:2px solid currentColor;display:inline-grid;place-items:center}
+.cutaway-layer[aria-pressed=true] .cutaway-check{background:#83d6a8;border-color:#83d6a8}
+.cutaway-layer[aria-pressed=true] .cutaway-check::after{content:'✓';color:#10261b;font-weight:900;font-size:.9rem;line-height:1}
+
+.cutaway-stage{position:relative;margin:0;border-radius:16px;overflow:hidden;border:2px solid var(--line);background:#0d1929}
+.cutaway-frame .cutaway-art{display:block;width:100%;height:auto}
+.cutaway-leaders{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.cutaway-leaders line{stroke:#fff8e9;stroke-width:4;stroke-dasharray:10 8}
+.cutaway-leaders circle{fill:#ffd183;stroke:#1b2433;stroke-width:3}
+.cutaway-leaders .is-selected line{stroke:#ffd183;stroke-dasharray:none;stroke-width:6}
+.cutaway-dots{position:absolute;inset:0}
+.cutaway-dot{position:absolute;width:48px;height:48px;margin:-24px 0 0 -24px;padding:0;border-radius:50%;border:3px solid #1b2433;background:#ffd183;color:#1b2433;font:900 1.25rem/1 system-ui,sans-serif;box-shadow:0 0 0 3px #fff8e9,0 4px 10px rgba(0,0,0,.35);cursor:pointer;-webkit-tap-highlight-color:transparent}
+.cutaway-dot[hidden]{display:none}
+.cutaway-dot.is-selected{background:#83d6a8;transform:scale(1.15)}
+.cutaway-dot:focus-visible{outline:4px solid #fff;outline-offset:3px}
+@media(max-width:640px){.cutaway-dot{width:40px;height:40px;margin:-20px 0 0 -20px;font-size:1.05rem}}
+@media(prefers-reduced-motion:no-preference){
+  .cutaway-dot{transition:transform .15s,background-color .15s}
+  .cutaway-dot:not(.is-selected)::after{content:'';position:absolute;inset:-6px;border-radius:50%;border:3px solid #ffd183;opacity:0;animation:cutaway-ping 2.4s ease-out infinite}
+}
+@keyframes cutaway-ping{0%{transform:scale(.8);opacity:.8}70%,100%{transform:scale(1.35);opacity:0}}
+
+.cutaway-body{display:grid;gap:14px;align-items:start}
+@media(min-width:900px){.cutaway-body{grid-template-columns:minmax(0,2.3fr) minmax(250px,1fr)}.cutaway-detail{position:sticky;top:12px;min-height:300px}}
+.cutaway-detail{padding:14px 18px;background:#0d1929;border:1px solid var(--line);border-radius:16px;display:grid;gap:8px;min-height:150px;align-content:start}
+.cutaway-detail-title{margin:0;font-size:clamp(1.4rem,4vw,1.9rem);color:var(--gold)}
+.cutaway-detail-text{margin:0;font-size:clamp(1.1rem,3vw,1.3rem);line-height:1.5;max-width:65ch}
+.cutaway-actions{display:flex;flex-wrap:wrap;gap:10px}
+.cutaway-parts-title{margin:4px 0 0;font-size:1.2rem}
+.cutaway-parts{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px}
+.cutaway-parts li[hidden]{display:none}
+.cutaway-part{display:inline-flex;align-items:center;gap:8px;font-weight:700}
+.cutaway-part[aria-pressed=true]{background:#254f43;border-color:#83d6a8}
+.cutaway-part-number{display:inline-grid;place-items:center;min-width:28px;height:28px;border-radius:50%;background:#ffd183;color:#1b2433;font-weight:900}
+.cutaway-sources{color:var(--dim)}
+.cutaway-sources summary{cursor:pointer;min-height:44px;display:flex;align-items:center}
+.cutaway-sources a{color:var(--paper)}

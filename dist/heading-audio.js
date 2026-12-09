@@ -51,7 +51,7 @@ const preloadHeading = typeof IntersectionObserver==='function' ? new Intersecti
 
 function enhanceHeading(heading) {
   if (heading.firstElementChild?.matches(headingReaderSelector) ||
-      heading.closest('a,button,.story-player') || heading.querySelector('a,button') ||
+      heading.closest('a,button,.story-player,[data-heading-audio="off"]') || heading.querySelector('a,button') ||
       !heading.textContent.trim()) return;
   const button = document.createElement('button');
   button.type = 'button';
