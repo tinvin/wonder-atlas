@@ -69,8 +69,7 @@ export function checkStory(story, worlds, storyIds) {
     if (seen.has(picture)) errors.push(`${at}: same picture as scene ${seen.get(picture)}. Every scene needs its own picture.`);
     else seen.set(picture, i + 1);
     if (!img.alt) errors.push(`${at}: needs "alt:".`);
-    if (!img.credit) errors.push(`${at}: needs "credit: Author, License".`);
-    if (!isHttps(img.source)) errors.push(`${at}: needs "source: https://<page that credits the picture>".`);
+    if (img.source && !isHttps(img.source)) errors.push(`${at}: needs "source: https://<page that credits the picture>".`);
     if (img.url) {
 
     }

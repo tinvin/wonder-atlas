@@ -1,3 +1,3 @@
 # Wonder Atlas
 
-Follow [AGENTS.md](AGENTS.md) and [CONTENT.md](CONTENT.md).
+Follow [AGENTS.md](AGENTS.md) and the [agent guide](AGENT-BRIEF.md).

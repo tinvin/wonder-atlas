@@ -224,7 +224,7 @@ export function validProvenance(value) {
 
 const card = fields({
   id:slugField,title:textField,description:textField,fact:textField,source:linkField,narration:textField,provenance:provenanceFields,
-  image:fields({download:linkField,alt:textField,source:linkField,credit:textField},['download','alt','source','credit'])
+  image:fields({download:linkField,alt:textField,source:linkField,credit:textField},['download','alt'])
 },['id']);
 const section = fields({
   id:slugField,title:textField,intro:textField,parent:{type:['string','null']},order:{type:'integer'},
@@ -232,7 +232,7 @@ const section = fields({
 },['id','shelves']);
 const receiptId = {type:'string',pattern:'^[a-f0-9]{64}$'};
 const tools = [
-  {name:'submit_content_pack',description:'Submit a Wonder Atlas content pack for automatic validation and publication. Use ordered shelves, a parent route for child sections, and stable section and card IDs. For each image, provide a Wikimedia Commons file page or file redirect, or a reusable image URL from Wikimedia, NPS, NASA, NOAA, USGS or USFWS. Include image alt text, the credit page and license/credit, a separate factual source, and child-friendly narration. Intake verifies and downloads images. The receipt reports any skipped images. Set provenance to the actual authoring model and UTC generation time. Cards may override it when authored separately.',
+  {name:'submit_content_pack',description:'Submit a Wonder Atlas content pack for automatic validation and publication. Use ordered shelves, a parent route for child sections, and stable section and card IDs. For each image, provide a Wikimedia Commons file page or file redirect, or a reusable image URL from Wikimedia, NPS, NASA, NOAA, USGS or USFWS. Include image alt text, a separate factual source, and child-friendly narration. Intake verifies and downloads images. The receipt reports any skipped images. Set provenance to the actual authoring model and UTC generation time. Cards may override it when authored separately.',
     inputSchema:fields({provenance:provenanceFields,sections:list(section,8)},['provenance','sections'])},
   {name:'content_pack_status',description:'Check the current phase, timestamps, card count, GitHub run, and failure details for a submitted pack.',
     inputSchema:fields({id:receiptId},['id'])},

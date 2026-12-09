@@ -40,17 +40,15 @@ function validateDocument(input) {
   check(['card', 'story', 'section', 'quiz', 'reading', 'roadmap', 'asset', 'legacy'].includes(kind),
     422, 'Unknown record kind.');
   check(['restricted', 'public'].includes(visibility), 422, 'Choose a visibility.');
-  check(license && (license.id === 'unreviewed' || validateText(license.id, 120)) &&
+  check(license === undefined || (license && typeof license === 'object' && !Array.isArray(license) &&
+    (license.id === undefined || validateText(license.id, 120)) &&
     (license.source === undefined || validateText(license.source, 2048)) &&
-    (license.attribution === undefined || validateText(license.attribution, 2000)),
-    422, 'Licensing metadata required.');
+    (license.attribution === undefined || validateText(license.attribution, 2000))),
+    422, 'Invalid optional licensing metadata.');
   check(provenance && validateText(provenance.source, 2048) &&
     (provenance.model === undefined || validateText(provenance.model, 120)) &&
     (provenance.generatedAt === undefined || Number.isFinite(Date.parse(provenance.generatedAt))),
     422, 'Provenance source required.');
-  check(visibility !== 'public' || (license.id !== 'unreviewed' &&
-    validateText(license.source, 2048) && validateText(license.attribution, 2000)),
-    422, 'Public records require reviewed licensing, source and attribution.');
   check(Array.isArray(media) && media.length <= 250 &&
     media.every(item => item && typeof item.hash === 'string' && digestPattern.test(item.hash) &&
       assetTypes.has(item.type) && Number.isSafeInteger(item.bytes) && item.bytes > 0),

@@ -44,7 +44,7 @@ Grant `read` only to agents entitled to restricted content. The Site's owner can
 | `GET /backups/{id}` | Fetch a snapshot manifest |
 | `GET or POST /gc` | Preview collection or apply it with JSON containing `"confirm":"delete-unreachable"` |
 
-Use stable identifiers. Record payloads contain `kind`, `visibility`, `license`, `provenance`, `data` and `media`. A media reference contains `hash`, `type` and `bytes`. Use `unreviewed` with restricted visibility for material whose rights are uncertain. Catalog writes reuse unchanged blobs, return a precondition failure on stale edits and retry catalog pointer contention when independent records change. Historical revisions and snapshot manifests retain the media they reference. Collection considers unreachable objects only after 24 hours and holds a catalog lock during deletion.
+Use stable identifiers. Record payloads contain `kind`, `visibility`, `license`, `provenance`, `data` and `media`. A media reference contains `hash`, `type` and `bytes`. Licensing metadata is optional. Existing source and credit fields are preserved. Catalog writes reuse unchanged blobs, return a precondition failure on stale edits and retry catalog pointer contention when independent records change. Historical revisions and snapshot manifests retain the media they reference. Collection considers unreachable objects only after 24 hours and holds a catalog lock during deletion.
 
 The catalog currently uses one conditional head document. Statistics and collection perform paginated inventory scans. For a large inventory, run collection in preview first and measure runtime before enabling deletion. Export to a separately backed-up destination to protect against loss of the bucket itself.
 
@@ -73,7 +73,7 @@ npm run test:storage
 
 Supply `ATLAS_CONTENT_TOKEN` through the runtime secret store. Use a credential with `read` and `maintain` for backups. The export verifies historical revisions and media digests and writes the snapshot manifest after verification. `verify-export` repeats those checks offline. `restore` also verifies the export before recovering legacy files. It includes restricted material, so keep the destination access-controlled. A portable S3 implementation must implement conditional create and replacement using the storage adapter contract in `worker/content-store/r2.mjs`.
 
-`audit` enumerates the browser data scripts and offline inventory from a pinned `index.html`, `sw.js` and `offline-manifest.json`. `stage` imports separately reviewed assets and updates a staged browser projection in batches of 24. The draft projection remains inactive until a reviewer promotes it. After activation, each batch changes only the selected paths. Promote with `POST /browser-release` using the current release ID as `expected`, an empty `changes` list and `promote: true`. Promotion requires `ATLAS_BROWSER_CATALOG=1` and checks the active HTML and service-worker templates for missing data files.
+`audit` enumerates the browser data scripts and offline inventory from a pinned `index.html`, `sw.js` and `offline-manifest.json`. `stage` imports reviewed assets and updates a staged browser projection in batches of 24. The draft projection remains inactive until a reviewer promotes it. After activation, each batch changes only the selected paths. Promote with `POST /browser-release` using the current release ID as `expected`, an empty `changes` list and `promote: true`. Promotion requires `ATLAS_BROWSER_CATALOG=1` and checks the active HTML and service-worker templates for missing data files.
 
 Use `node scripts/atlas-license-index.mjs <atlas-content.js> <stories-data.js> <offline-manifest.json> <output>` to preserve the existing card and story image credit and source associations. The index leaves their review status unreviewed.
 
@@ -106,9 +106,9 @@ npm run ship -- <pack-or-story> --r2 <reviewed-delta.json> --assets <prepared-as
 
 Set `ATLAS_SITE_ORIGIN` and inject `ATLAS_CONTENT_TOKEN` through the agent's secret configuration. The publishing credential needs `read`, `upload`, `write`, `review` and `preview`. Owners may issue a short-lived publisher by setting the Sites secret `ATLAS_CONTENT_PUBLISHER` to JSON containing `hash` (the SHA-256 of the 32-byte base64url token) and `expires` (the UTC Unix time in milliseconds).
 
-The reviewed delta contains `kind` (`card` or `story`), `source`, `expected` (the active browser release ID), `bundleLicense` (ID, source, and attribution), `changes` (stable IDs and full browser-ready items), and `assets` (new or changed files with relative paths, full SHA-256 hashes and reviewed licensing). Cards require `section` and `shelf` on each change. Existing media can be reused by path. A current Worker publishes the data bundle and up to 95 referenced media files with one release pointer update. Older Workers advertise no limit and the client keeps their 23-file media limit. To add a shelf in an existing section, set `createShelf: true` on its first card change. To add a section, declare it once in `sections` with `id`, `title`, and optional `parent`, `intro`, and `order`, then include its cards in `changes`. The publisher adds the section to the browser taxonomy.
+The reviewed delta contains `kind` (`card` or `story`), `source`, `expected` (the active browser release ID), optional `bundleLicense`, `changes` (stable IDs and full browser-ready items), and `assets` (new or changed files with relative paths, full SHA-256 hashes and optional licensing metadata). Cards require `section` and `shelf` on each change. Existing media can be reused by path. A current Worker publishes the data bundle and up to 95 referenced media files with one release pointer update. Older Workers advertise no limit and the client keeps their 23-file media limit. To add a shelf in an existing section, set `createShelf: true` on its first card change. To add a section, declare it once in `sections` with `id`, `title`, and optional `parent`, `intro`, and `order`, then include its cards in `changes`. The publisher adds the section to the browser taxonomy.
 
-With a local compiler output, set `fromBuild: true` in the reviewed delta and list the stable IDs in `changes`. Point `--assets` at the prepared build folder containing `atlas-content.js` or `stories-data.js` and its media. The publisher reads the selected items from that bundle, checks any supplied shelf and section against the build, and merges only those items into the active release. Keep the expected release, asset checksums, and reviewed licenses in the delta.
+With a local compiler output, set `fromBuild: true` in the reviewed delta and list the stable IDs in `changes`. Point `--assets` at the prepared build folder containing `atlas-content.js` or `stories-data.js` and its media. The publisher reads the selected items from that bundle, checks any supplied shelf and section against the build, and merges only those items into the active release. Keep the expected release and asset checksums in the delta.
 
 Card deltas also carry the short spoken labels in `narration`: `headings` maps a card or shelf title to its `heading-*.mp3` clip, and `sections` maps a section ID to its `section-*.mp3` intro. Only the titles of the changed cards and their shelves, and the sections they touch, are accepted. With `fromBuild: true` and no `narration`, the publisher takes the titles of the selected cards and shelves, and the intros of new sections, from the build. Every referenced clip must be in `assets` or already in the active release; the publisher names any that is missing.
 
@@ -147,3 +147,10 @@ environment in the new repo. Once a live smoke test passes, set
 disable the legacy release path and enable the queue publisher. Source and
 narration revisions remain in R2. Public workflow output identifies jobs and
 releases by hash.
+
+## R2 roadmap
+
+Import once with `npm run next -- seed /path/to/private-archive-checkout` using
+a credential with maintenance scope. The import retains archived and open items
+and refuses to overwrite an initialized roadmap. Use the [agent guide](../AGENT-BRIEF.md)
+for the commands that agents use after initialization.

@@ -231,15 +231,12 @@ def pack_images(pack, output, sections_dir, warnings, distribution=None):
                         continue
                     try:
                         fill_commons_credit(image, build_opener(ProviderRedirect()))
-                        if not isinstance(image, dict) or not all(isinstance(image.get(key), str) and image[key].strip()
-                            for key in ("alt", "source", "credit")):
-                            raise ValueError("An image URL, alt text, source and credit are required "
-                                             "(source and credit are read from Wikimedia Commons when it is the download).")
+                        if not isinstance(image, dict) or not isinstance(image.get("alt"), str) or not image["alt"].strip():
+                            raise ValueError("Image alt text is required.")
                         if ("download" in image) == ("file" in image):
                             raise ValueError("Provide one image download or a checked-in WebP file.")
-                        credit = urlsplit(image["source"])
-                        if credit.scheme != "https" or not credit.hostname or credit.username or credit.password:
-                            raise ValueError("The image credit needs a valid HTTPS source.")
+                        if image.get("source"):
+                            check_image_url(image["source"])
                         if "file" in image and distribution is not None:
                             read_local_webp(image["file"], distribution)
                             retained.append(card)

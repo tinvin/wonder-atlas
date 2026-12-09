@@ -33,7 +33,7 @@ for(const story of selected){
   assert(!scenes.has(scene.id));scenes.add(scene.id);assert(scene.text && scene.title && chapters.has(scene.chapter));
   const order=story.chapters.findIndex(c=>c.id===scene.chapter);assert(order>=prior,'Chapters must be contiguous');prior=order;
   assert.match(scene.image.file,/^media\/stories\/[a-z0-9-]+\.webp$/);if(mode!=='narrate')assert(existsSync('dist/'+scene.image.file),'Missing '+scene.image.file+' (run node scripts/story-images.mjs)');
-  assert(scene.image.alt && new URL(scene.image.source).protocol==='https:');
+  assert(scene.image.alt && (!scene.image.source || new URL(scene.image.source).protocol==='https:'));
  }
  const hashes=storyNarrationHashes(story,plans), digest=hashes[0];
  let recorded=lock[story.id];

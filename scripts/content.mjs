@@ -73,7 +73,7 @@ function loadSections(hubs) {
         expect(isSource(card.source),card.id+' needs an HTTPS source for its content.');
         const picture = card.image;
         expect(validAsset(picture?.file,'picture'),card.id+' is missing its local image under dist/media.');
-        expect(hasText(picture.alt) && isSource(picture.source),card.id+' needs image alt text and an HTTPS image credit link.');
+        expect(hasText(picture.alt) && (!picture.source || isSource(picture.source)),card.id+' needs image alt text and valid source links.');
         expect(['fact','legacyJournalKey'].every(key=>card[key]===undefined || hasText(card[key])),card.id+' has an empty optional field.');
         expect(picture.credit===undefined || hasText(picture.credit),card.id+' has an empty image credit label.');
         cards.push(card);

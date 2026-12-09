@@ -9,7 +9,7 @@ import {maxBrowserChanges} from '../worker/content-store/browser.mjs';
 
 const digest = buffer => createHash('sha256').update(buffer).digest('hex');
 const assetPath = /^(?:media|audio)\/(?:[A-Za-z0-9_-]+\/)*[A-Za-z0-9_.-]+$/;
-const bundles = new Map([['card', 'atlas-content.js'], ['story', 'stories-data.js']]);
+const bundles = new Map([['card', 'atlas-content.js'], ['story', 'stories-data.js'], ['structure','atlas-content.js']]);
 
 function itemAssets(input) {
   const paths = new Set();
@@ -34,8 +34,9 @@ function itemAssets(input) {
 
 export async function publishContent(request, input, assetsDir, sources = []) {
   const bundle = bundles.get(input?.kind);
+  input = {...input, changes:input?.changes ?? [], assets:input?.assets ?? []};
   if (!bundle || typeof input.source !== 'string' || !input.source || !Array.isArray(input.assets)) {
-    throw new Error('Supply a card or story delta, source, bundle license, and prepared assets.');
+    throw new Error('Supply a card or story delta, source, and prepared assets.');
   }
   if (input.fromBuild === true) {
     const compiled = await readFile(join(assetsDir, bundle), 'utf8');

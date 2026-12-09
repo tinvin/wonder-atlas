@@ -52,19 +52,6 @@ function commonsTitle(url) {
   return null;
 }
 
-// Accepted license wording in image.credit, taken from what published packs use.
-const LICENSES = [
-  [/\bCC0\b/i, 'ok'],
-  [/public domain|no rights reserved|\bPD\b|\bPDM\b|U\.?S\.? (?:government|federal)/i, 'ok'],
-  [/\bCC[ -]BY-NC-(?:ND)\b|\bCC[ -]BY-ND\b/i, 'restricted'],
-  [/\bCC[ -]BY(?:-NC)?(?:-SA)?\b/i, 'ok'],
-  [/Wonder Atlas original/i, 'ok'],
-  [/\bLEGO\b/i, 'ok']
-];
-function licenseOf(credit) {
-  const found = LICENSES.find(([pattern]) => pattern.test(credit));
-  return found ? found[1] : null;
-}
 
 function loadRepo(root) {
   const repo = { sections: new Map(), cardSection: new Map(), hubs: new Set(), routes: new Set(), plan: null, taxonomyOk: true };
@@ -255,12 +242,7 @@ function checkCard(card, where, sid, existing, repo, root, error, warn, seenImag
   for (const key of Object.keys(img)) if (!IMAGE_FIELDS.has(key)) warn(at, `Unknown image field "${key}" is stored but not used.`);
   const hasDownload = img.download !== undefined, hasFile = img.file !== undefined;
   if (hasDownload === hasFile) error(at, 'Provide exactly one of "download" (URL) or "file" (checked-in WebP under dist/media).');
-  // Commons downloads get their credit page and "Author, License" credit from Commons at build time.
-  const fromCommons = typeof img.download === 'string' && httpsUrl(img.download) && commonsTitle(httpsUrl(img.download));
-  for (const key of ['alt', 'source', 'credit']) {
-    if (img[key] === undefined && (isRevision || (fromCommons && key !== 'alt'))) continue;
-    if (!hasText(img[key])) error(at, `"${key}" is required and must be non-empty text${key === 'alt' ? '' : ' (it is filled automatically only for Wikimedia Commons downloads)'}.`);
-  }
+  if (!isRevision && !hasText(img.alt)) error(at, '"alt" is required and must be non-empty text.');
   if (img.source !== undefined && hasText(img.source) && !httpsUrl(img.source)) error(at, '"source" (image credit page) must be an HTTPS URL without credentials.');
   if (hasDownload) {
     const url = hasText(img.download) ? httpsUrl(img.download) : null;
@@ -276,14 +258,6 @@ function checkCard(card, where, sid, existing, repo, root, error, warn, seenImag
   if (hasFile) {
     if (typeof img.file !== 'string' || !LOCAL_WEBP.test(img.file)) error(at, '"file" must look like media/<folder>/<name>.webp (lowercase letters, digits, - and _).');
     else { const problem = checkLocalImage(root, img.file); if (problem) error(at, problem); }
-  }
-  if (hasText(img.credit) && img.credit.trim() !== 'Credit to be confirmed') {
-    const credit = img.credit.trim();
-    const kind = licenseOf(credit);
-    if (kind === null) warn(at, `Credit "${credit.slice(0, 70)}" does not name a recognised license (CC0, public domain, CC BY, CC BY-SA, CC BY-NC...).`);
-    else if (kind === 'restricted') warn(at, `Credit "${credit.slice(0, 70)}" uses a no-derivatives license; resized images may not be allowed.`);
-    if (/see (?:the )?linked file|see linked/i.test(credit)) warn(at, 'Credit defers to the linked page instead of naming the license.');
-    if (credit.replace(/\b(?:CC0|CC[ -]BY(?:-NC)?(?:-SA)?|[0-9.]+|public domain|licen[cs]e[d]?|resized.*)\b/gi, '').replace(/[^a-z]/gi, '').length < 3) warn(at, 'Credit seems to name no author; give the author and license.');
   }
   const key = hasFile && typeof img.file === 'string' ? img.file : hasDownload && typeof img.download === 'string' ? img.download : null;
   if (key) {

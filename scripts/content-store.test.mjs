@@ -681,3 +681,47 @@ test('the queued publisher pins the replacement repo ID and keeps authoring data
   assert.ok(bucket.objects.has('publisher/v1/sources/'+id));
   assert.ok(bucket.objects.has('publisher/v1/receipts/'+id));
 });
+
+test('roadmap claims are atomic, private to the holder, and reusable on release', async ()=>{
+  const {request,writer,reader,bucket} = await fixture();
+  const post = (operation,value,token)=>request('roadmap/'+operation,{
+    method:'POST',body:JSON.stringify(value),token
+  });
+  const tasks = {items:[{kind:'story',id:'rainfall',title:'Rainfall',status:'planned'}],notes:{}};
+  assert.equal((await post('seed',tasks)).status,200);
+  assert.equal((await post('seed',tasks)).status,409);
+  const selection = {kind:'story',id:'rainfall'};
+  assert.equal((await post('claim',selection,reader)).status,403);
+  const race = await Promise.all([post('claim',selection),post('claim',selection,writer)]);
+  assert.deepEqual(race.map(result=>result.status).sort(),[200,409]);
+  const winner = race[0].ok ? undefined : writer;
+  const loser = race[0].ok ? writer : undefined;
+  const {lease} = await race.find(result=>result.ok).json();
+  const {items} = await (await request('roadmap')).json();
+  assert.equal(items[0].lease.id,undefined);
+  assert.equal((await post('renew',{...selection,lease:lease.id},loser)).status,409);
+  assert.equal((await post('renew',{...selection,lease:lease.id},winner)).status,200);
+  assert.equal((await post('release',{...selection,lease:lease.id},winner)).status,200);
+  const next = await (await post('claim',selection,loser)).json();
+  const release = '2'.repeat(64);
+  await bucket.put('browser/v1/releases/'+release,'{}');
+  assert.equal((await post('complete',{...selection,lease:next.lease.id,release},loser)).status,200);
+  assert.equal((await post('claim',selection,winner)).status,409);
+});
+
+test('structure-only changes add hubs, move sections, and retain stable links',()=>{
+  const section = {id:'water',parent:null,title:'Water',shelves:[{title:'Basics',cards:[{id:'humidity'}]}]};
+  const taxonomy = {roots:['water'],children:{},hubs:[],parents:{water:null},aliases:{previous:'water'}};
+  const bundle = 'const atlasContentSections = '+JSON.stringify([section],null,2)+';\n' +
+    'const atlasTaxonomy = '+JSON.stringify(taxonomy,null,2)+';\n';
+  const input = {kind:'structure',structure:{
+    hubs:[{id:'science',title:'Science',cover:'water'}],routes:[{id:'water',parent:'science'}],
+    shelves:[{section:'water',name:'Basics',title:'Start here'}],aliases:{'water-cycle':'water'}
+  }};
+  const result = new Function(updateContent(bundle,input)+'return {atlasTaxonomy, atlasContentSections};')();
+  assert.equal(result.atlasTaxonomy.parents.water,'science');
+  assert.equal(result.atlasTaxonomy.aliases.previous,'water');
+  assert.equal(result.atlasTaxonomy.aliases['water-cycle'],'water');
+  assert.equal(result.atlasContentSections[0].shelves[0].cards[0].id,'humidity');
+  assert.equal(result.atlasContentSections[0].shelves[0].title,'Start here');
+});

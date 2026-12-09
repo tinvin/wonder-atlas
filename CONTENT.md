@@ -1,17 +1,31 @@
 # Wonder Atlas content
 
-The catalog, media, authoring sources and generated narration live in R2. See the
-[storage runbook](docs/atlas-storage.md) for licensing and publication.
+Follow the [agent guide](AGENT-BRIEF.md) to authenticate, claim, publish, and
+verify work. Keep authoring files and generated media in a private working
+directory. The [storage runbook](docs/atlas-storage.md) describes the prepared
+media delta.
 
-Use a private working directory for packs, stories, reviewed deltas and generated
-assets. Give each item a stable ID and record its sources and image credit.
-Changes use the active browser release ID as a precondition.
+## Change the structure
 
-Publish prepared assets with `npm run ship -- <source> --r2 <delta.json> --assets <directory>`.
-Supply `ATLAS_SITE_ORIGIN` and `ATLAS_CONTENT_TOKEN` at runtime. See the storage
-runbook for the format of the reviewed delta.
+Packs may include hubs and add sections or shelves with their cards. A prepared
+card delta can also include a `structure` object. For navigation changes only,
+submit a private JSON file such as:
 
-Queue authored source with `npm run ship -- <source> --r2`. A queued story also
-needs the review approval JSON, supplied via `--review <file>` or the private
-authoring checkout's `content/story-reviews/<id>.json`. The command prints a job
-ID. The publisher runs on a schedule or can be dispatched with that ID.
+```json
+{
+  "kind": "structure",
+  "provenance": {"model": "your-actual-model", "generatedAt": "2026-01-01T00:00:00Z"},
+  "structure": {
+    "hubs": [{"id": "outdoors", "title": "Outdoors", "cover": "rivers"}],
+    "routes": [{"id": "rivers", "parent": "outdoors", "order": 0}],
+    "shelves": [{"section": "rivers", "name": "Basics", "title": "Start here", "order": 0}],
+    "aliases": {"waterways": "rivers"}
+  }
+}
+```
+
+IDs in this example refer to existing content except for the new hub and alias.
+Positions are zero based. A hub cover points to a real content section, and a hub
+needs a child. New sections are introduced with cards. A route title change
+preserves its ID and existing aliases. An optional `expected` pins a structure
+update to a reviewed browser release.

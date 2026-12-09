@@ -25,13 +25,13 @@ test('a story far too short for its durationRange fails before narration', () =>
   assert.match(errors.join('\n'), /durationRange is 300-420s/);
 });
 
-test('unknown relatedWorlds and missing credits are errors', () => {
+test('unknown relatedWorlds fail and picture credits are optional', () => {
   const s = story(Array.from({ length: 16 }, (_, i) => scene(i + 1)));
   s.relatedWorlds = ['human-body'];
   delete s.scenes[0].image.credit;
   const { errors } = checkStory(s, worlds);
   assert.match(errors.join('\n'), /"human-body" is not a section/);
-  assert.match(errors.join('\n'), /needs "credit:/);
+  assert.doesNotMatch(errors.join('\n'), /needs "credit:/);
 });
 
 test('a short story with a few pictures needs no durationRange and no minimum length', () => {

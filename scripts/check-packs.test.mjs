@@ -81,7 +81,7 @@ test('narration length: empty is an error; one picture holds about 25 seconds (6
   assert.ok(!r.warnings.some(w => w.where === 'card pond-d' && /Narration/.test(w.message)), 'a 40-word card is fine');
 });
 
-test('image rules: source, license, local files, duplicates', () => {
+test('image rules: optional credit, local files, duplicates', () => {
   const r = run('images', pack([
     card('pond-a', { image: image({ download: 'https://images.example.org/a.jpg' }) }),
     card('pond-b', { image: image({ download: 'https://www.nps.gov/chat/learn/frog.htm' }) }),
@@ -96,9 +96,9 @@ test('image rules: source, license, local files, duplicates', () => {
   assert.ok(has(r.errors, 'card pond-b image: "download" looks like a web page'));
   assert.ok(has(r.errors, 'card pond-c image: image.file media/pond/missing.webp does not exist'));
   assert.ok(has(r.errors, 'card pond-d image: dist/media/pond/bad.webp is not a WebP'));
-  assert.ok(has(r.errors, 'card pond-e image: "credit" is required'));
+  assert.ok(!has(r.errors, 'card pond-e image:'));
   assert.ok(has(r.errors, 'card pond-g image: Provide exactly one'));
-  assert.ok(has(r.warnings, 'card pond-f image: Credit'));
+  assert.ok(!has(r.warnings, 'card pond-f image: Credit'));
   assert.ok(has(r.warnings, 'card pond-i image: Same image is already used by card'));
 });
 

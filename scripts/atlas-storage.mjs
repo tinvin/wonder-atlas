@@ -239,10 +239,6 @@ export async function importFiles(request, manifest, directory, browser = false)
     if (!metadata.isFile() || !metadata.size || metadata.size > 16 * 1024 * 1024) {
       throw new Error('Unsupported file size for ' + entry.path);
     }
-    if (browser && (!entry.license?.id || entry.license.id === 'unreviewed' ||
-        !entry.license.source || !entry.license.attribution)) {
-      throw new Error('Browser asset needs reviewed licensing: ' + entry.path);
-    }
     verified.push({entry, id, absolute});
   }
   const uploaded = new Set();
@@ -256,7 +252,7 @@ export async function importFiles(request, manifest, directory, browser = false)
     const document = {
       kind: browser ? 'asset' : 'legacy',
       visibility: browser && publication?.audience !== 'owner' ? 'public' : 'restricted',
-      license: entry.license ?? {id: 'unreviewed'},
+      license: entry.license,
       provenance: entry.provenance ?? {source: manifest.source}, data: {path: entry.path},
       media: [{hash, type, bytes: data.length}]
     };

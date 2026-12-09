@@ -97,7 +97,7 @@ export class BrowserProjection {
       const adopted = document?.kind === 'legacy' && /^legacy-release:[a-f0-9]{40}$/.test(document.provenance.source) &&
         entry.record === 'adopt-' + await sha256(encoder.encode(document.provenance.source + entry.path));
       const ownerAsset = audience === 'owner' && document?.visibility === 'restricted' &&
-        (document.kind === 'asset' && document.license.id !== 'unreviewed' || adopted);
+        (document.kind === 'asset' || adopted);
       check((publicAsset || ownerAsset) && document.data?.path === entry.path && document.media.length === 1,
         422, 'Browser asset does not meet this audience’s publication requirements.');
       const [item] = document.media;

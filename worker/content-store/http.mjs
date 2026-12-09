@@ -1,3 +1,4 @@
+import {roadmapOperation} from './roadmap.mjs';
 import {Catalog, ContentError, check, digestPattern, idPattern, sha256} from './catalog.mjs';
 import {r2Store} from './r2.mjs';
 import {BrowserProjection} from './browser.mjs';
@@ -138,12 +139,18 @@ export async function contentApi(request, env, readShell, trustedAgent) {
       check(html.ok && source.ok, 503, 'Current browser shell unavailable.');
       new BrowserProjection(storage,catalog).verifyShell(await html.text(),await source.text(),files);
     };
+    if (resource === 'roadmap' && segments.length <= 2 &&
+      (method === 'GET' && !id || method === 'POST' && id)) {
+      const limit = id==='seed' ? 6*1024*1024 : 512*1024;
+      const data = method==='POST' ? JSON.parse(new TextDecoder().decode(await bytes(request,limit))) : undefined;
+      return json(await roadmapOperation(storage,credential,id ?? 'list',data));
+    }
     if (resource === 'publish-queue' && segments.length === 1 && method === 'POST') {
       allow(credential, 'write');
       allow(credential, 'review');
       const source = await bytes(request, 512 * 1024);
       const entry = JSON.parse(new TextDecoder().decode(source));
-      check(entry && ['card','story'].includes(entry.kind) && typeof entry.name === 'string' &&
+      check(entry && ['card','story','structure'].includes(entry.kind) && typeof entry.name === 'string' &&
         /^[a-z0-9-]{1,96}\.(md|json)$/.test(entry.name) && typeof entry.source === 'string',
         422, 'Invalid publishing job.');
       const id = await sha256(source);

@@ -1,7 +1,8 @@
 import {readFile, writeFile} from 'node:fs/promises';
 import {fileURLToPath} from 'node:url';
 import {resolve} from 'node:path';
-import {compileTaxonomy, reservedRoutes} from './taxonomy.mjs';
+import {reservedRoutes} from './taxonomy.mjs';
+import {updateStructure} from './atlas-structure.mjs';
 import {maxBrowserChanges} from '../worker/content-store/browser.mjs';
 
 const itemId = /^[a-z0-9][a-z0-9-]{0,95}$/;
@@ -54,8 +55,8 @@ export function changesFromBuild(source, kind, changes) {
 }
 
 export function updateContent(source, input) {
-  const {kind, changes} = input;
-  if (!Array.isArray(changes) || !changes.length || changes.length > maxBrowserChanges ||
+  const {kind, changes = []} = input;
+  if (!Array.isArray(changes) || (!changes.length && !input.structure) || changes.length > maxBrowserChanges ||
       new Set(changes.map(change => change.id)).size !== changes.length) {
     throw new Error('Supply between 1 and ' + maxBrowserChanges + ' distinct changes.');
   }
@@ -66,23 +67,17 @@ export function updateContent(source, input) {
       typeof item.audio === 'string' && Array.isArray(item.scenes) && item.scenes.length > 0);
     return binding.format();
   }
-  if (kind !== 'card') throw new Error('Choose card or story.');
+  if (kind !== 'card' && kind !== 'structure') throw new Error('Choose card, story, or structure.');
   const binding = dataBinding(source, 'const atlasContentSections');
   const declarations = input.sections ?? [];
   if (!Array.isArray(declarations)) throw new Error('Invalid new sections.');
-  let roots, hubs, parents, layout, legacy;
-  if (declarations.length) {
-    const {items} = dataBinding(source, 'const atlasTaxonomy', 'object');
-    ({roots, hubs, parents, ...layout} = items);
-    const existing = new Set(binding.items.map(section => section.id));
-    const hubIds = new Set(hubs.map(hub => hub.id));
-    legacy = Object.keys(parents).filter(id => !existing.has(id) && !hubIds.has(id));
-  }
+  const taxonomy = declarations.length || input.structure
+    ? dataBinding(source, 'const atlasTaxonomy', 'object').items : null;
   const newSections = new Set();
   const affected = new Set();
   for (const section of declarations) {
     const {id, title, parent = null, intro = '', order = 100} = section ?? {};
-    if (typeof id !== 'string' || !itemId.test(id) || reservedRoutes.has(id) || Object.hasOwn(parents,id) ||
+    if (typeof id !== 'string' || !itemId.test(id) || reservedRoutes.has(id) || Object.hasOwn(taxonomy.parents,id) ||
         binding.items.some(current => current.id === id) ||
         typeof title !== 'string' || !title.trim() || typeof intro !== 'string' || !Number.isSafeInteger(order)) {
       throw new Error('Invalid or existing section: ' + id);
@@ -112,11 +107,9 @@ export function updateContent(source, input) {
     const retained = (section.featured ?? []).filter(id => ids.includes(id));
     section.featured = retained.length ? retained : ids.slice(0, 3);
   }
+  const next = taxonomy && updateStructure(taxonomy,binding.items,input.structure,newSections);
   let updated = binding.format();
-  if (newSections.size) {
-    updated = dataBinding(updated, 'const atlasTaxonomy', 'object').format(
-      compileTaxonomy({...layout, hubs, legacy, rootOrder: roots}, binding.items));
-  }
+  if (next) updated = dataBinding(updated, 'const atlasTaxonomy', 'object').format(next);
   return mergeNarration(updated, input.narration, narrationScope(changes, [...affected].map(section => section.id)));
 }
 
