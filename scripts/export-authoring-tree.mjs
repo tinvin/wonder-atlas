@@ -10,7 +10,7 @@ import {dirname, join, resolve} from 'node:path';
 import {client} from './atlas-storage.mjs';
 
 const dataFiles = ['images.js','expansion-photos.js','expansion.js','astro-data.js','atlas-volume2.js','atlas-volume2-art.js',
-  'immune-data.js','immune-art.js','astro-photos.js','quiz-data.js','quiz-volume2.js','immune-quiz.js','quiz-art.js','core-data.js','atlas-content.js'];
+  'immune-data.js','immune-art.js','astro-photos.js','quiz-data.js','quiz-volume2.js','immune-quiz.js','quiz-art.js','quiz-bank.js','core-data.js','atlas-content.js'];
 
 export function assignment(code, name) {
   const marker = 'const ' + name + ' = ', start = code.indexOf(marker);

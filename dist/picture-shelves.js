@@ -42,6 +42,8 @@ function renderPictureShelves(location) {
   const shortcut = shelfShortcuts[location.id];
   get('shelf-shortcuts').innerHTML = shortcut ?
     '<a class="shelf-shortcut" href="#'+shortcut[0]+'">'+picture(shortcut[2])+esc(shortcut[1])+'</a>' : '';
+  const quizCount = typeof atlasQuizBank==='undefined' ? 0 : atlasQuizBank.items.filter(q=>q.root===route || q.section===location.id || q.section===route).length;
+  if (quizCount>=5) get('shelf-shortcuts').innerHTML += '<a class="shelf-shortcut quiz-me" href="#quiz/'+route+'" aria-label="Quiz me"><span aria-hidden="true">🧩 🦉</span> Quiz me</a>';
   const feature = get('shelf-feature');
   const children = atlasTaxonomy.children[route] ?? [];
   const hasMap = location.id==='galaxy';
@@ -106,7 +108,8 @@ function shelfPicture(item) {
 }
 
 function shelfCard(item,attributes='') {
-  return '<button type="button" class="shelf-card" data-shelf-item="'+item.track+'"'+attributes+'>'+shelfPicture(item)+
+  const foil = item.id && typeof quizStore!=='undefined' && QuizLogic.isFoil(quizStore.state,item.id) ? ' foil' : '';
+  return '<button type="button" class="shelf-card'+foil+'" data-shelf-item="'+item.track+'"'+attributes+'>'+shelfPicture(item)+
     '<span class="shelf-card-label">'+esc(item.name)+'<span class="shelf-speaker" aria-hidden="true">▶</span></span></button>';
 }
 
