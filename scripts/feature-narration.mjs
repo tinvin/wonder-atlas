@@ -135,7 +135,8 @@ export function featureLines({passportStore, taxonomy, sections = [], data = {}}
 // {supplemental, headings, sections} (atlasSupplementalNarration, atlasHeadingNarration,
 // atlasSectionNarration); plans maps each text to its pronunciation plan (speechPlans). A supplemental
 // clip matches when its file name carries one of the line's compatible script hashes; a heading or
-// section clip matches when the label has one at all (titles are recorded by the card pipeline too).
+// section clip matches when the label has one at all (titles are recorded by the card pipeline too),
+// unless the pronunciation dictionary changes how it is said: then its file name must carry the hash.
 export function narrationPlan(lines, index, plans) {
   const keep = {}, record = [];
   for (const [id, text] of Object.entries(lines)) {
@@ -144,8 +145,12 @@ export function narrationPlan(lines, index, plans) {
     const hashes = speechHashes(plan);
     const map = index?.[kind];
     const file = map && Object.hasOwn(map, key) ? map[key] : null;
+    // A title said through the pronunciation dictionary (plan is not plain text) must have been recorded
+    // with that same plan: every recorder names the file after the speech hash, in full or its first 12
+    // characters. A clip from before an entry was added or changed is recorded again.
     const current = typeof file === 'string' && clipName.test(file) &&
-      (kind !== 'supplemental' || hashes.some(hash => file === id + '-' + hash.slice(0, 12) + '.mp3'));
+      (kind === 'supplemental' ? hashes.some(hash => file === id + '-' + hash.slice(0, 12) + '.mp3')
+        : typeof plan === 'string' || hashes.some(hash => file.includes(hash.slice(0, 12))));
     if (current) keep[id] = file;
     else record.push({id, kind, key, text, plan, scriptHash: hashes[0], file: recordingName(id, hashes[0])});
   }

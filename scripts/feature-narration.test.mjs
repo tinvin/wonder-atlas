@@ -111,6 +111,31 @@ test('published clips are reused; new and changed lines are recorded under their
   assert.deepEqual(missingClips(lines, index, plans), record.map(({id}) => id));
 });
 
+test('a title said through the pronunciation dictionary is recorded again after the entry changes', async () => {
+  const {mkdtempSync, writeFileSync} = await import('node:fs');
+  const {join} = await import('node:path');
+  const {tmpdir} = await import('node:os');
+  const file = join(mkdtempSync(join(tmpdir(), 'atlas-dictionary-')), 'pronunciation.json');
+  writeFileSync(file, JSON.stringify([['Zorblat', 'ˈzɔɹblæt', true]]));
+  const saved = process.env.ATLAS_PRONUNCIATION_FILE;
+  process.env.ATLAS_PRONUNCIATION_FILE = file;
+  try {
+    const lines = {'heading:Zorblat City': 'Zorblat City.', 'section:zorblat': 'Zorblat.', 'heading:Newt': 'Newt.'};
+    const plans = speechPlans(Object.values(lines));
+    assert.notEqual(typeof plans.get('Zorblat City.'), 'string', 'the entry applies');
+    const short = id => speechHashes(plans.get(lines[id]))[0].slice(0, 12);
+    // Recorded before the entry existed: any other name. Newt has no entry, so any clip counts.
+    const old = {headings: {'Zorblat City': 'heading-aaaaaaaaaaaa.mp3', Newt: 'heading-bbbbbbbbbbbb.mp3'}, sections: {zorblat: 'section-zorblat-cccccccccccc.mp3'}};
+    assert.deepEqual(narrationPlan(lines, old, plans).record.map(({id}) => id), ['heading:Zorblat City', 'section:zorblat']);
+    // Recorded with the entry, by this publisher (12 characters) or the card publisher (the full hash).
+    const fresh = {headings: {'Zorblat City': 'heading-' + short('heading:Zorblat City') + '.mp3', Newt: 'heading-bbbbbbbbbbbb.mp3'},
+      sections: {zorblat: speechHashes(plans.get('Zorblat.'))[0] + '.mp3'}};
+    assert.deepEqual(narrationPlan(lines, fresh, plans).record, []);
+  } finally {
+    if (saved === undefined) delete process.env.ATLAS_PRONUNCIATION_FILE; else process.env.ATLAS_PRONUNCIATION_FILE = saved;
+  }
+});
+
 function releaseRequest(files) {
   const calls = [];
   const request = async (route, {missing = false} = {}) => {
