@@ -473,7 +473,11 @@ function check(strict) {
   const src = loadSources();
   const { errors, warnings } = validate(src, { strict });
   if (warnings.length && process.env.READING_VERBOSE) console.warn(warnings.join('\n'));
-  if (!errors.length) {
+  // The outputs (dist/reading-data.js, dist/media/reading/) are ignored build files. A fresh
+  // checkout such as CI has none, so only the sources are checked there; once built, they must match.
+  const built = existsSync(OUT) || existsSync(MEDIA);
+  if (!errors.length && !built) console.log('Not built here: checked the sources only (run node scripts/reading.mjs build to check the outputs too).');
+  if (!errors.length && built) {
     const { js, full } = compile(src);
     const current = existsSync(OUT) ? readFileSync(OUT, 'utf8') : '';
     if (current !== js) errors.push('dist/reading-data.js is out of date: run node scripts/reading.mjs build');
