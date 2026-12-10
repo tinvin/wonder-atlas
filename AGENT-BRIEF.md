@@ -156,7 +156,7 @@ release and recheck the delta before retrying.
 
 For normal Worker changes, submit a GitHub PR, wait for the Worker classifier
 to apply `worker-deploy`, and merge after CI passes. This wakes production
-delivery; direct pushes are picked up by the daily fallback. No manual
+delivery; direct pushes are picked up by the four-hour fallback. No manual
 deployment is normally needed. See the
 [Worker delivery procedure](docs/atlas-storage.md#worker-delivery-procedure).
 If a task is blocked on an action that needs Sites or GitHub credentials (a

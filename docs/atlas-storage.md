@@ -172,7 +172,7 @@ A local compile (`content.mjs`, narration) needs the browser data files, `core-d
 ## Separate deployment lanes
 
 - Frontend: [atlas-frontend.yml](../.github/workflows/atlas-frontend.yml) builds the code-only shell on main pushes that touch frontend inputs, then publishes the checked shell to R2 through the dedicated production OIDC route. The content pointer is unchanged. Set Sites variable `ATLAS_FRONTEND_CD=1` after deploying and verifying the Worker; disabling it restores the bundled shell. The live release endpoint includes the frontend revision independently of content.
-- Content: [atlas-content.yml](../.github/workflows/atlas-content.yml) runs every five minutes (GitHub schedules are best effort) or on dispatch and updates the reviewed browser release only.
+- Content: [atlas-content.yml](../.github/workflows/atlas-content.yml) runs hourly at minute 2 (GitHub schedules are best effort) or on dispatch and updates the reviewed browser release only.
 - Worker: contributor changes go through GitHub code CI, then the owner-authorized Sites reconciler publishes the tested main revision with its existing binding and secrets. Never deploy a Worker through the frontend route. Keep the previous version for rollback. See the Worker delivery procedure below.
 - Queue: `npm run queue -- cancel JOB_HASH "reason"` requires maintenance scope; the source remains private and the receipt is terminal. If a job is finalizing, wait and inspect status before retrying cancellation.
 
@@ -220,7 +220,7 @@ the PR's runtime fingerprint with its merge base and applies the
 reads PR Git objects as data, without executing them. Wait for the classifier
 before merging a Worker PR. Only merges with this label wake the Sites
 controller. Routine frontend, content, and documentation PRs do not wake it.
-The daily Sites reconciliation is a low-frequency fallback for direct pushes,
+The four-hour Sites reconciliation is a low-frequency fallback for direct pushes,
 delayed CI, or missed events; use a labeled PR for prompt deployment.
 GitHub Actions does not hold Sites credentials and does not upload executable
 Worker code through an application endpoint. Content releases remain independent.
