@@ -116,6 +116,14 @@ Card deltas also carry the short spoken labels in `narration`: `headings` maps a
 
 The command verifies referenced media, archives the validated authoring source in restricted storage, and reports the new release ID after reading the updated bundle back. The lower-level `npm run publish:content -- <origin> <reviewed-delta.json> <prepared-assets-directory>` publishes an already validated delta. Use the output release ID to confirm publication before moving the roadmap entry.
 
+## Reader picture flags
+
+The picture reader lets anyone hold a button for one second, choose a reason and send a report. `POST /api/atlas-flags` accepts it from the site's own origin only, as JSON up to 4 KiB, and stores one object per browser, card and day under `flags/<day>/` in the same bucket (create-only, through the storage adapter). It keeps the stable card ID, a random per-browser ID, the reason, the picture path, the card text and an optional note of 300 characters. It does not keep an IP address, user agent or account. Each browser is limited to 10 flags a day and the site to 250, after which the endpoint returns 429. Flags are separate from catalog records, so snapshots and collection ignore them.
+
+`GET /api/atlas-flags?cursor=...` pages through flags and `DELETE /api/atlas-flags?key=...` clears one. Both use the content API's agent credentials and need the `review` scope. The existing editor flags in the picture reader (`/api/atlas-feedback`) are unchanged.
+
+`npm run flags:review` is a maintainer tool that shows each flagged picture and its card text to a Claude model and writes a verdict (`ok`, `replace`, `remove` or `human`) to the gitignored `flag-reviews/` directory. It never edits content. Supply `ATLAS_SITE_ORIGIN` and `ATLAS_CONTENT_TOKEN` to read flags, `ANTHROPIC_API_KEY` to call the model, and `--media <directory>` (or `ATLAS_MEDIA_DIR`) for a private directory that holds the pictures, such as an exported tree. `--dry-run` lists work without calling anything, and `--ack` deletes a flag from the site after it has a verdict. These values belong in the session's secret store, not in the repository. A Worker deployment is needed before the endpoint is live.
+
 ## Production cutover
 
 1. Confirm the deployment's actual audience and intended use satisfy [ChatGPT Sites Terms](https://openai.com/policies/chatgpt-sites-terms/) and review which material can be hosted and shared. Plus includes Sites hosting. The public [Sites limits documentation](https://help.openai.com/en/articles/20001339-creating-and-using-chatgpt-sites) does not publish a numeric managed R2 quota or an independent S3 endpoint entitlement. Use the supported Worker binding and measure storage and runtime in the target account.
