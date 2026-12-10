@@ -351,6 +351,38 @@ pictureReader.addEventListener('close',()=>{
   readerOrigin = null;
 });
 for (const event of ['play','pause','ended','error']) audioPlayer.addEventListener(event,updateReaderAudio);
+
+// Wonder Passport: a card is heard once its narration has really played through 80 percent
+// (seeking or merely opening a card never counts). Saved on the device only; no network.
+const passportListen = window.WonderPassport.createListenMeter();
+const passportCardId = item => item.id ?? discovery(item);
+function recordPassportListening(event) {
+  if (event.type==='seeking') { passportListen.skip(); return; }
+  if (!activeTrack.startsWith('entry-')) return;
+  const item = catalog[Number(activeTrack.slice(6))]?.item;
+  const playing = !audioPlayer.paused || event.type==='ended';
+  if (!item || !passportListen.update(activeTrack,audioPlayer.currentTime,audioPlayer.duration,playing)) return;
+  const cardId = passportCardId(item);
+  if (window.WonderPassport.store.markHeard(cardId)) {
+    window.dispatchEvent(new CustomEvent('wonder-passport:heard',{detail:{cardId}}));
+  }
+}
+for (const event of ['timeupdate','ended','seeking']) audioPlayer.addEventListener(event,recordPassportListening);
+
+// Every shelf of a section with its live card list and heard progress. A shelf is finished
+// when each card on it has been heard; newly published cards simply reopen it.
+function passportShelves(route) {
+  const location = shelfWorlds.get(route);
+  if (!location) return [];
+  const heard = window.WonderPassport.store.state.heardCards;
+  return groupsForWorld(location).map(shelf=>{
+    const cardIds = shelf.items.map(passportCardId);
+    return {id:window.WonderPassport.shelfId(route,shelf.label),route,title:shelf.label,cardIds,
+      ...window.WonderPassport.shelfProgress(cardIds,heard)};
+  });
+}
+window.WonderPassport.shelves = passportShelves;
+window.WonderPassport.shelfRoutes = () => [...shelfWorlds.keys()].filter(route=>passportShelves(route).length);
 for (const kind of ['photo','narration']) {
   get('shelf-flag-'+kind).addEventListener('click',event=>{
     window.AtlasFeedback.card(kind,readerItem(),shelfReaderImage.querySelector('img')?.getAttribute('src'),event.currentTarget);
