@@ -1,4 +1,4 @@
-/* Scale explorer UI. Needs scale-data.js. Plain ES2017 for Safari 15.
+/* Scale explorer UI. Needs scale-core.js and its data, scale-data.js. Plain ES2017 for Safari 15.
    A large log-scale slider, a ruler of powers of ten, and tap navigation (smaller / bigger / ÷10 / ×10 / any checkpoint).
    Pictures are fixed-size symbols on purpose; real size is shown only by numbers and by position on the ruler.
    Narration uses the checkpoint's recorded clip when it has an `audio` path, else the device's speech voice.
@@ -7,7 +7,8 @@
   'use strict';
   var core = window.ScaleCore;
   var host = document.getElementById('scale-explorer');
-  if (!core || !host) return;
+  // The code ships with the shell; without its data (an older release or a rollback) there is nothing to show.
+  if (!core || !host || !core.checkpoints || !core.checkpoints.length) return;
 
   var cps = core.checkpoints;
   var progress, built = false;

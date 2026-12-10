@@ -13,6 +13,7 @@ import {tmpdir} from 'node:os';
 import {join, resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {runInNewContext} from 'node:vm';
+import {readFileSync} from 'node:fs';
 import {speechHashes, speechPlans} from './narration-text.mjs';
 
 // Explorer datasets in the browser release that carry spoken lines. All are optional: a release without
@@ -21,9 +22,12 @@ export const featureDataScripts = ['cutaway-data.js', 'how-it-works-data.js', 's
 export const featureClip = /^(?:passport|cutaway|scale)-[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const clipName = /^[a-z0-9][a-z0-9_-]*\.mp3$/;
 
-function sandbox() {
+// The explorers' code ships in the shell (dist/*-core.js); their datasets only call into it.
+const coreSource = file => readFileSync(new URL('../dist/' + file, import.meta.url), 'utf8');
+function sandbox(core) {
   const context = {};
   context.globalThis = context;
+  if (core) runInNewContext(coreSource(core), context);
   return context;
 }
 
@@ -48,7 +52,7 @@ export function featureLines({passportStore, taxonomy, data = {}}) {
   if (typeof module.exports.stampNarration !== 'function') throw new Error('passport-store.js has no stampNarration.');
   addLines(lines, module.exports.stampNarration(taxonomy), 'Wonder Passport');
   if (data['cutaway-data.js']) {
-    const context = sandbox();
+    const context = sandbox('cutaway-core.js');
     runInNewContext(data['cutaway-data.js'], context);
     if (data['how-it-works-data.js']) runInNewContext(data['how-it-works-data.js'], context);
     if (typeof context.CutawayCore?.narration !== 'function') throw new Error('cutaway-data.js has no CutawayCore.narration.');
@@ -57,7 +61,7 @@ export function featureLines({passportStore, taxonomy, data = {}}) {
     throw new Error('how-it-works-data.js needs cutaway-data.js.');
   }
   if (data['scale-data.js']) {
-    const context = sandbox();
+    const context = sandbox('scale-core.js');
     runInNewContext(data['scale-data.js'], context);
     // Scale Explorer narration arrives with its recorded-clip port (ScaleCore.narration); an older
     // dataset without it has no recorded lines and plays nothing.

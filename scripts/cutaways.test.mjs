@@ -7,15 +7,19 @@ import { runInNewContext } from 'node:vm';
 
 const dist = new URL('../dist/', import.meta.url);
 const read = file => readFileSync(new URL(file, dist), 'utf8');
+// The code is public (dist/cutaway-core.js, tested with neutral fixtures in explorer-core.test.mjs);
+// these content checks run when the private pilots are hydrated into dist/cutaway-data.js and
+// dist/how-it-works-data.js.
 const sandbox = {};
 sandbox.globalThis = sandbox;
+runInNewContext(read('cutaway-core.js'), sandbox);
 const hydrated = ['cutaway-data.js','how-it-works-data.js'].every(file=>existsSync(new URL(file,dist)));
 if (hydrated) {
   runInNewContext(read('cutaway-data.js'), sandbox);
   runInNewContext(read('how-it-works-data.js'), sandbox);
-  assert.ok(sandbox.CutawayCore, 'Hydrated data must expose CutawayCore');
+  assert.ok(sandbox.CutawayCore.pilots.length, 'Hydrated data must add pilots');
 }
-const core = sandbox.CutawayCore;
+const core = hydrated ? sandbox.CutawayCore : undefined;
 const machines = core?.pilots.filter(p => core.isMechanism(p));
 const dataTest = (name, fn) => test(name, {skip: !hydrated && 'hydrate private R2 data for content validation'}, fn);
 
@@ -108,13 +112,13 @@ test('the page loads the cutaways before the router and routes to them', () => {
   const at = src => html.indexOf('<script src="' + src);
   assert.ok(html.includes('<section id="cutaways"'));
   assert.ok(html.includes('href="cutaways.css'));
-  assert.ok(at('cutaway-data.js') > 0 && at('cutaway-data.js') < at('how-it-works-data.js') && at('how-it-works-data.js') < at('cutaways.js') && at('cutaways.js') < at('quiz.js'));
+  assert.ok(at('cutaway-core.js') > 0 && at('cutaway-core.js') < at('cutaway-data.js') && at('cutaway-data.js') < at('how-it-works-data.js') && at('how-it-works-data.js') < at('cutaways.js') && at('cutaways.js') < at('quiz.js'));
   assert.match(read('quiz.js'), /WonderCutaways\?\.route\(route\)/);
   assert.match(read('picture-shelves.js'), /\['cutaways','Cutaways'/);
 });
 
 test('browser scripts avoid syntax newer than Safari 15', () => {
-  for (const file of hydrated ? ['cutaway-data.js', 'how-it-works-data.js', 'cutaways.js'] : ['cutaways.js']) {
+  for (const file of hydrated ? ['cutaway-core.js', 'cutaway-data.js', 'how-it-works-data.js', 'cutaways.js'] : ['cutaway-core.js', 'cutaways.js']) {
     const source = read(file);
     assert.ok(!/\?\?=|\|\|=|&&=|\bstatic\s*\{|this\.#/i.test(source), file);
     assert.ok(!/\.at\(|structuredClone|replaceAll\(/.test(source), file);

@@ -1,4 +1,5 @@
-/* Interactive cutaways: a reusable hotspot and layered-diagram viewer. Needs cutaway-data.js.
+/* Interactive cutaways: a reusable hotspot and layered-diagram viewer. Needs cutaway-core.js and its
+   data, cutaway-data.js.
    Routes: #cutaways (choose a picture) and #cutaways/<id> (explore one).
    Plain ES2017 for Safari 15. Hotspots are real buttons placed with percentages of the picture,
    so they stay on their part at any size; the same parts are also listed as buttons under the
@@ -12,7 +13,8 @@
   'use strict';
   var core = window.CutawayCore;
   var host = document.getElementById('cutaways');
-  if (!core || !host) return;
+  // The code ships with the shell; without its data (an older release or a rollback) there is nothing to show.
+  if (!core || !host || !core.pilots || !core.pilots.length) return;
 
   var player = document.getElementById('narrator');
   var pilot = null;

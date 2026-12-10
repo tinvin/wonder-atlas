@@ -5,14 +5,18 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 
+// The code is public (dist/scale-core.js, tested with neutral fixtures in explorer-core.test.mjs);
+// these content checks run when the private checkpoints are hydrated into dist/scale-data.js.
 const sandbox = {};
 sandbox.globalThis = sandbox;
+runInNewContext(readFileSync(new URL('../dist/scale-core.js', import.meta.url), 'utf8'), sandbox);
 const file = new URL('../dist/scale-data.js', import.meta.url);
-if (existsSync(file)) {
+const hydrated = existsSync(file);
+if (hydrated) {
   runInNewContext(readFileSync(file, 'utf8'), sandbox);
-  assert.ok(sandbox.ScaleCore, 'Hydrated data must expose ScaleCore');
+  assert.ok(sandbox.ScaleCore.checkpoints.length, 'Hydrated data must fill ScaleCore');
 }
-const core = sandbox.ScaleCore;
+const core = hydrated ? sandbox.ScaleCore : undefined;
 const cps = core?.checkpoints;
 const dataTest = (name, fn) => test(name, {skip: !core && 'hydrate private R2 data for content validation'}, fn);
 
@@ -92,7 +96,8 @@ dataTest('progress migrates safely from bad or partial storage', () => {
 test('the page wires the explorer into the router, navigation and the offline shell', () => {
   const html = readFileSync(new URL('../dist/index.html', import.meta.url), 'utf8');
   assert.match(html, /id="scale-explorer"/);
-  assert.match(html, /scale-data\.js/);
+  assert.ok(html.indexOf('<script src="scale-core.js') > 0 && html.indexOf('<script src="scale-core.js') < html.indexOf('<script src="scale-data.js') &&
+    html.indexOf('<script src="scale-data.js') < html.indexOf('<script src="scale.js'));
   assert.match(html, /scale\.css/);
   assert.match(readFileSync(new URL('../dist/quiz.js', import.meta.url), 'utf8'), /#scale-explorer/);
   assert.match(readFileSync(new URL('../dist/picture-shelves.js', import.meta.url), 'utf8'), /scale-explorer/);

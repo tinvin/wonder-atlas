@@ -176,6 +176,12 @@ A local compile (`content.mjs`, narration) needs the browser data files, `core-d
 
 ## Visual explorer data
 All top-level `*-data.js` scripts, including the three visual explorer bundles, are R2 browser assets, not frontend code.
+The explorers' code is frontend code in Git: `scale-core.js` defines `ScaleCore` and
+`cutaway-core.js` defines `CutawayCore`, and the page loads each before its data. The
+data files only call into them (`ScaleCore.use(checkpoints)`, `CutawayCore.add(pilots)`,
+drawing with `CutawayCore.draw`), and `scripts/explorer-core.test.mjs` tests the code
+with invented fixtures in CI. An older combined data file that defines the whole object
+itself still works, because it replaces the core when it loads.
 They retain their original browser URLs; the shell and offline cache receive
 content-versioned URLs from the active release. The features are additive so
 a missing dataset during a rollback does not break the rest of the shell.
