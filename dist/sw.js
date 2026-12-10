@@ -129,20 +129,26 @@ function isAsset(pathname) {
   return pathname.indexOf('/media/') === 0 || pathname.indexOf('/audio/') === 0;
 }
 
+// Learn to Read essentials (lesson word/sentence clips, book art) are small and needed offline first.
+function isPriority(pathname) {
+  return pathname.indexOf('/audio/reading/') === 0 || pathname.indexOf('/media/reading/') === 0;
+}
+
 // offline-manifest.json → { files: Map(path → {path, bytes, hash}), order: [...] } in build order
-// (pictures before narration).
+// (pictures before narration), with Learn to Read essentials moved to the front, keeping their order.
 function parseManifest(data) {
   var files = new Map();
-  var order = [];
+  var first = [];
+  var rest = [];
   var rows = data && Array.isArray(data.files) ? data.files : [];
   for (var i = 0; i < rows.length; i++) {
     var row = rows[i];
     if (!Array.isArray(row) || typeof row[0] !== 'string' || !isAsset(row[0])) continue;
     var file = { path: row[0], bytes: Number(row[1]) || 0, hash: String(row[2]) };
     files.set(file.path, file);
-    order.push(file);
+    (isPriority(file.path) ? first : rest).push(file);
   }
-  return { files: files, order: order };
+  return { files: files, order: first.concat(rest) };
 }
 
 // What a deploy means for the cached copies: keep matching files, replace changed ones, drop the rest.
@@ -196,7 +202,7 @@ function isQuotaError(error) {
 }
 
 var AtlasOfflineSW = { parseRange: parseRange, rangeResponse: rangeResponse, isAsset: isAsset,
-  parseManifest: parseManifest, planDeploy: planDeploy, missingFiles: missingFiles,
+  isPriority: isPriority, parseManifest: parseManifest, planDeploy: planDeploy, missingFiles: missingFiles,
   pickEvictions: pickEvictions, capBudget: capBudget, DEFAULT_BUDGET: DEFAULT_BUDGET };
 
 /* ---------- service worker ---------- */
@@ -682,6 +688,21 @@ function sync() {
   return syncing;
 }
 
+// The page names files it is about to need (the active and next reading lesson): fetch the ones
+// not cached yet now, like files the reader asked for (so they may evict least recently used ones).
+var PREFETCH_MAX = 400;
+function prefetch(paths) {
+  return Promise.all([ledger(), manifest()]).then(function (found) {
+    var book = found[0], current = found[1];
+    var wanted = (Array.isArray(paths) ? paths : []).slice(0, PREFETCH_MAX).map(function (path) {
+      return current.files.get(String(path).split('?')[0]);
+    }).filter(Boolean);
+    return inParallel(missingFiles(wanted, book.entries), PREFETCH_WORKERS, Date.now() + SYNC_SLICE, function (file) {
+      return fill(file.path, { evict: true, expect: file.hash }).catch(function () { return 'stop'; });
+    });
+  }).then(status);
+}
+
 function setBudget(bytes) {
   return ledger().then(function (book) {
     book.settings.budget = Math.max(MIN_BUDGET, Math.floor(Number(bytes) || DEFAULT_BUDGET));
@@ -708,6 +729,7 @@ function onMessage(event) {
   if (data.type === 'offline-status') action = status;
   else if (data.type === 'offline-sync') action = sync;
   else if (data.type === 'offline-budget') action = function () { return setBudget(data.bytes); };
+  else if (data.type === 'offline-prefetch') action = function () { return prefetch(data.paths); };
   else return;
   // Messages, unlike fetches, reach a worker that is still activating: wait for the swap.
   var work = activated.then(action).then(reply, function () { reply({ type: 'offline-status', error: true }); });

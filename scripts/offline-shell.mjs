@@ -46,10 +46,25 @@ export function shellList(dist,{shellOnly=false,html=readFileSync(join(dist,'ind
 const assetFolders = ['media','audio'];
 export const contentHash = bytes => createHash('sha256').update(bytes).digest('hex').slice(0,12);
 
+// Learn to Read priority: reading/audio-lock.json gives each clip the first lesson that needs it, so
+// within the reading audio the earliest lessons (a new reader's active and next lessons) come first.
+const readingLock = fileURLToPath(new URL('../reading/audio-lock.json',import.meta.url));
+export function readingOrder(lockFile = readingLock) {
+  const order = new Map();
+  if (!statSync(lockFile,{throwIfNoEntry:false})?.isFile()) return order;
+  for (const entry of Object.values(JSON.parse(readFileSync(lockFile,'utf8')))) {
+    if (entry && typeof entry.file === 'string') order.set('/'+entry.file,Number.isFinite(entry.lesson) ? entry.lesson : 1e6);
+  }
+  return order;
+}
+const isReading = path => /^\/(?:media|audio)\/reading\//.test(path);
+
 // Every picture and narration file with its size and content hash: [[path, bytes, hash], ...].
 // Pictures come first so a fresh device shows shelves offline before it fetches long recordings.
+// Within each, Learn to Read essentials come first (reading audio in lesson order); the service
+// worker additionally moves all of them ahead of Atlas pictures when it fills its cache.
 // Deterministic (no build stamp), so an unchanged media set leaves the file byte-identical.
-export function assetManifest(dist) {
+export function assetManifest(dist, order = readingOrder()) {
   const files = [];
   const walk = (folder) => {
     for (const entry of readdirSync(join(dist,folder),{withFileTypes:true}).sort((a,b)=>a.name<b.name?-1:a.name>b.name?1:0)) {
@@ -65,7 +80,11 @@ export function assetManifest(dist) {
   for (const folder of assetFolders) {
     if (statSync(join(dist,folder),{throwIfNoEntry:false})?.isDirectory()) walk(folder);
   }
-  return { version: 1, files };
+  const rank = ([path]) => (path.startsWith('/audio/') ? 2 : 0) + (isReading(path) ? 0 : 1);
+  const lesson = ([path]) => order.get(path) ?? 1e6;
+  files.forEach((file,index)=>{ file.index = index; });
+  files.sort((a,b)=>rank(a)-rank(b) || (rank(a)===2 ? lesson(a)-lesson(b) : 0) || a.index-b.index);
+  return { version: 1, files: files.map(([path,bytes,hash])=>[path,bytes,hash]) };
 }
 
 export function writeAssetManifest(dist) {
