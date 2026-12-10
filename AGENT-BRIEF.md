@@ -112,7 +112,10 @@ official or press pages, game artwork collections and so on. `npm run images:fin
 | Openverse | `--openverse` | Flickr and museum photos |
 | Already on the site | `--local` | Reuse a card picture (`local:` in a story) |
 
-`--site` leaves out files its host refuses to serve to the build. Wikimedia and
+A roadmap item may list `imageSites` (wiki hosts known to work for its subject);
+search those first with `--site`. Subject-specific hosts live on roadmap items in
+R2, never in Git: add or correct them with `npm run next -- put` (send the whole
+item; `put` replaces it). `--site` leaves out files its host refuses to serve to the build. Wikimedia and
 Openverse often answer 429 to shared cloud IPs: switch source rather than loop.
 If a story needs more distinct pictures than search finds, look for a fan wiki or
 official gallery for that subject before giving up, and shorten the story to the
