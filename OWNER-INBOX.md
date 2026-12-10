@@ -18,6 +18,32 @@ files or docs involved, say what is blocked until it's done, and end with
 
 ## Open
 
+### 2026-12-10 — Verify the Wonder Passport on a physical iPad Air 2
+
+Roadmap milestone `passport-8-device-verification` needs a real iPad Air 2 on
+Safari 15 and the live content release, which agents cannot reach. Passport
+milestones 1–7 are merged (`dist/passport-store.js`, `dist/passport.js`,
+`dist/passport-moment.js`, `dist/passport.css`) and were checked only in
+Chromium with neutral fake fixtures at 768×1024 and 1024×768. Please check, in
+portrait and landscape:
+
+- Earn a shelf stamp (hear every card on one shelf), a quiz stamp (finish each
+  level of one section) and a story stamp (play one story to the end); reload
+  and confirm all three persist on `#passport`.
+- The stamp moment appears over the reader, the story player and fullscreen;
+  ✕ and Escape close it and return focus; with Reduce Motion on, nothing
+  animates. With VoiceOver, the stamp is announced once.
+- Settings → Safari → Clear History and Website Data, and Private Browsing
+  (storage unavailable): the passport opens empty without errors, and cards,
+  stories and quiz still load.
+- Regressions: journal collect, story resume and Quiz v2 progress behave as
+  before.
+
+Record the outcome here and on the roadmap milestone's delivery note, stating
+whether physical-device testing was done. Nothing else is blocked on this.
+
+Status: open
+
 ### 2026-12-10 — Record and publish the Wonder Passport stamp narration
 
 The stamp moment (`dist/passport-moment.js`, commit "Add the narrated Wonder
