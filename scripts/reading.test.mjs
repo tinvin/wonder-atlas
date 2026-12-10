@@ -70,7 +70,7 @@ test('progress migration: corrupt, foreign and version-1 data', () => {
   assert.equal(v1.completed.L001, 5);
   assert.equal(v1.current, 2);
 });
-test('mastery: receptive and assisted answers never make a skill secure; varied delayed evidence does', needs, () => {
+test('mastery: receptive and assisted answers never make a skill secure; varied delayed evidence does', () => {
   const p = E.freshProgress();
   const id = 'L001:s:s', DAY = 86400000;
   let t = Date.UTC(2026, 0, 1);
@@ -85,7 +85,7 @@ test('mastery: receptive and assisted answers never make a skill secure; varied 
   E.record(p, { item: 'spat', skills: [id], mode: 'encoding', correct: true }, t += 3 * DAY);
   assert.match(E.skillState(p.skills[id], t).state, /^secure/);
 });
-test('scheduler: a miss brings a skill back for review without erasing evidence', needs, () => {
+test('scheduler: a miss brings a skill back for review without erasing evidence', () => {
   const p = E.freshProgress(), id = 'L002:i:ih';
   let t = Date.UTC(2026, 0, 1);
   E.record(p, { item: 'sit', skills: [id], mode: 'decoding', correct: true }, t);
