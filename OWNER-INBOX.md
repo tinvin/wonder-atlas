@@ -1,8 +1,8 @@
 # Owner inbox
 
-Requests for the Site owner or infrastructure agent: Worker deployments, Sites
-settings, secrets and cutover steps that content and code agents cannot do
-themselves. Pick up open items, use your own judgment about order and approach,
+Actions for someone with Sites and GitHub credentials: Worker deployments, Sites
+settings, secrets, Actions settings and publish or cutover steps that content and
+code agents cannot do themselves. Not for decisions. Pick up open items, use your own judgment about order and approach,
 and update each item's status here when it changes. Move finished items to
 **Done** with a date and a one-line note. Never put secret values, tokens or
 franchise material in this file.
@@ -12,13 +12,17 @@ franchise material in this file.
 Any agent that needs owner or infrastructure action adds an item under
 **Open** and commits it with the change that needs it, or on its own if no
 change goes with it. Use a heading of the form `### YYYY-MM-DD — short title`
-and describe the need and the reason, not a step-by-step fix. Link the commits,
+and describe the need and the reason, not a step-by-step fix. Only file
+actions that someone with Sites and GitHub credentials can carry out, such as a
+deploy, a setting, a secret, a scope or a publish. Don't file decisions,
+questions, reviews or device testing here; put those in your report or on the
+roadmap. Link the commits,
 files or docs involved, say what is blocked until it's done, and end with
 `Status: open`. Add to an existing open item instead of duplicating it.
 
 ## Open
 
-### 2026-12-10 — Learn to Read sources, audition and publish
+### 2026-12-10 — Put the Learn to Read sources in R2 and publish
 
 The ported Learn to Read app expects `window.ReadingData` built by
 `node scripts/reading.mjs build` from the private sources (curriculum, lexicon,
@@ -27,42 +31,11 @@ branch agents can reach, and the live `/reading-data.js` is still the older
 two-lesson pilot, which the current app does not read, so `#learn-to-read`
 shows "Reading missions are on the way". Roadmap milestone
 `reading-foundations` added stages, reference mapping, irregular segments and
-an audition gate (see [docs/learn-to-read.md](docs/learn-to-read.md)); to finish
-it someone with the sources needs to:
+an audition gate (see [docs/learn-to-read.md](docs/learn-to-read.md)); the credential steps are:
 
-- put the sources where agents can read them (R2 or a private store) and
-  record where;
-- add `stage` and `ref` (and `deviation` where needed) to each curriculum lesson
-  and review `node scripts/reading.mjs sequence` against the reference;
-- record and audition the pilot clips listed by `node scripts/reading.mjs audio`
-  (a person must listen; no unaudited isolated phoneme speech is published);
-- build and queue `reading-data.js` as a `reading` job, with clips first.
-
-Status: open
-
-### 2026-12-10 — Verify the Wonder Passport on a physical iPad Air 2
-
-Roadmap milestone `passport-8-device-verification` needs a real iPad Air 2 on
-Safari 15 and the live content release, which agents cannot reach. Passport
-milestones 1–7 are merged (`dist/passport-store.js`, `dist/passport.js`,
-`dist/passport-moment.js`, `dist/passport.css`) and were checked only in
-Chromium with neutral fake fixtures at 768×1024 and 1024×768. Please check, in
-portrait and landscape:
-
-- Earn a shelf stamp (hear every card on one shelf), a quiz stamp (finish each
-  level of one section) and a story stamp (play one story to the end); reload
-  and confirm all three persist on `#passport`.
-- The stamp moment appears over the reader, the story player and fullscreen;
-  ✕ and Escape close it and return focus; with Reduce Motion on, nothing
-  animates. With VoiceOver, the stamp is announced once.
-- Settings → Safari → Clear History and Website Data, and Private Browsing
-  (storage unavailable): the passport opens empty without errors, and cards,
-  stories and quiz still load.
-- Regressions: journal collect, story resume and Quiz v2 progress behave as
-  before.
-
-Record the outcome here and on the roadmap milestone's delivery note, stating
-whether physical-device testing was done. Nothing else is blocked on this.
+- put the private sources in R2 and record where, so agents can build from them;
+- once the roadmap milestone's sequence review and clip audition are done,
+  build `reading-data.js` and queue it as a `reading` job, with clips first.
 
 Status: open
 
@@ -78,30 +51,15 @@ is needed for the live release to carry them.
 
 Status: open
 
-### 2026-12-10 — Review the four cutaway pilots and record their narration
+### 2026-12-10 — Record and publish cutaway and how-it-works narration
 
-Roadmap milestone `visual-cutaways` asks for at least four reviewed pilots. The
-volcano, castle, moon rocket and human body cutaways in the R2 browser asset `/cutaway-data.js` (hydrate into an ignored private authoring checkout)
-are AI-written text and original SVG drawings with sources listed per pilot; an
-agent fact-check corrected one detail, but every pilot is still
-`review: {status: 'pending'}`. A person should check each part's label, detail
-and dot or leader position against the sources, then set
-`review: {status: 'approved', by, at}` (validation requires both). The viewer
-then shows "Facts checked <date>" under Sources.
-
-The narration build now records the `cutaway-*` lines (`cutawayNarration` in
-`scripts/supplemental-narration.mjs`) like the passport clips, but none are
-recorded yet, so the viewer uses the device voice. Run the content narration
-build in the private content checkout after the review (so the approved words
-are recorded) and publish. The milestone stays unfinished until both are done.
-
-The same applies to `visual-how-it-works`: the jet engine, lock and rocket in
-`dist/how-it-works-data.js` (shown under "How it works" on `#cutaways`) are also
-AI-written, original SVG and `pending`. Check each component's label, detail and
-dot, each numbered step's order and wording (`steps`), and the pulled-apart view,
-then approve them the same way. Their part and step lines
-(`cutaway-<pilot>-step-<step>`) are in the same narration build. The milestone
-needs at least three approved machines and their clips.
+The narration build records the `cutaway-*` lines (`cutawayNarration` in
+`scripts/supplemental-narration.mjs`), including the how-it-works step lines
+(`cutaway-<pilot>-step-<step>`), but none are recorded yet, so the viewer uses
+the device voice. Once the pilots are approved in the R2 `/cutaway-data.js`
+and `/how-it-works-data.js` (tracked on the roadmap milestones
+`visual-cutaways` and `visual-how-it-works`), run the narration build in the
+private content checkout and publish it.
 
 Status: open
 
@@ -159,36 +117,6 @@ the runner. Failed commands now log the scene and HTTP status, so the next run
 shows which picture.
 
 Update 2026-12-10: authenticated retry now persists dispatch status. A production retry returned github_dispatch_unconfirmed; an older manual run was active and another was waiting. Scheduling and dispatch connectivity still need investigation. GitHub reports the workflow active but zero schedule runs; manual dispatches are still pending/in progress. Five-minute schedule and runtime release gate are committed. Neither the workflow active state nor a successful manual run establishes that cron actually executes. At the last check the public Actions API still returned zero schedule runs; older manually dispatched runs were in progress/pending. The available GitHub connector has no workflow scheduling/settings mutation or fresh workflow dispatch operation; the owner should inspect Actions scheduling and the dispatch credential.
-
-Status: open
-
-### 2026-12-10 — Catalog term in one public `main` commit
-
-Commit `1e22bdc` predates the public-content guard and carries a known catalog
-term in its message and in two script diffs. The current tree is clean, and CI
-now checks only a branch's own commits, so nothing is blocked. Removing it from
-history needs a force-push of `main`, which the repository rules forbid, so it
-is the owner's call whether to leave it.
-
-Update 2026-12-10: three visual explorer datasets were also present in older
-public commits. They have been removed from the current tree and the guard now
-rejects any top-level data-script path. Historical copies remain subject to the
-same no-force-push rule.
-
-Status: open
-
-### 2026-12-10 — Explorer logic now lives only in private data files
-
-Commit `2e78c36` moved `scale-data.js`, `cutaway-data.js` and
-`how-it-works-data.js` to R2. Those files also hold the explorers' code
-(unit and ratio wording, slider maths, nearest/neighbour stepping, progress
-migration, layer and pull-apart state), not just data. That code is no longer
-reviewed in Git, and 22 tests in `scale.test.mjs` and `cutaways.test.mjs`
-now skip in CI, including pure logic tests. Decide whether to split the helpers
-into public shell scripts (for example `scale-core.js`, like
-`discovery-core.js`) with the data-only file in R2, or let CI hydrate the
-private files through the Actions identity. Until then, a change to that logic
-is checked only when someone runs the tests in a hydrated checkout.
 
 Status: open
 

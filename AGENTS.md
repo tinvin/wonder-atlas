@@ -6,11 +6,12 @@ use normal non-force Git updates.
 
 ## Owner inbox
 
-When your work needs something you cannot do yourself, such as a Worker
-deployment, a Sites setting or secret, a credential scope, an approval or a
-cutover step, add a request to [OWNER-INBOX.md](OWNER-INBOX.md) and commit it
+When your work needs an action you cannot do yourself that someone with Sites
+and GitHub credentials can, such as a Worker deployment, a Sites setting or
+secret, an Actions setting, a credential scope or a cutover step, add a request to [OWNER-INBOX.md](OWNER-INBOX.md) and commit it
 with the change that needs it. Don't stop to wait for it, and don't work around
-it. Agents with Worker or Sites access should check the inbox at the start of a
+it. Decisions, questions and reviews don't go in the inbox: put them in your
+report or on the roadmap. Agents with Worker or Sites access should check the inbox at the start of a
 session and work through open items.
 
 Start content work with the [agent guide](AGENT-BRIEF.md). Store content, media, authoring sources

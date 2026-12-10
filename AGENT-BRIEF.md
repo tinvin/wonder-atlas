@@ -153,8 +153,9 @@ Check the live collection or authenticated browser preview before completing the
 roadmap claim. If the release changes while preparing a delta, read the current
 release and recheck the delta before retrying.
 
-If a task is blocked on the Site owner or on infrastructure (a Worker deploy,
-a Sites secret or variable, a missing scope or an approval), add a request to
+If a task is blocked on an action that needs Sites or GitHub credentials (a
+Worker deploy, a Sites secret or variable, an Actions setting or a missing
+scope), add a request to
 [OWNER-INBOX.md](OWNER-INBOX.md) and mention it when you report back.
 
 See [CONTENT.md](CONTENT.md) for the structure format and the
