@@ -291,7 +291,7 @@ function reason(error) {
   return 'unexpected';
 }
 
-async function publishJob(id) {
+export async function publishJob(id) {
   let stage='start';
   const request=actionsRequest(id);
   const progress=async (status,reason)=>{
@@ -335,7 +335,10 @@ async function publishJob(id) {
       let release = active.id, index = edits.index;
       if (edits.supplemental) {
         await report('publish');
-        release = (await publishContent(request,{kind:'narration',source:id,expected:active.id,changes:[],
+        // The clips only set their own narration entries, so they go onto whatever release is live by
+        // now: recording takes minutes, and other publishers put releases live meanwhile.
+        const latest = await (await request('browser-release')).json();
+        release = (await publishContent(request,{kind:'narration',source:id,expected:latest?.id,changes:[],
           assets:edits.assets,supplemental:edits.supplemental,narration:edits.narration,provenance:{...edits.provenance,source:id}},dist)).release;
         index = narrationIndex(await (await request('browser-preview?path=/atlas-content.js')).text());
       }

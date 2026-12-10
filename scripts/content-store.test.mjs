@@ -934,3 +934,107 @@ test('visual explorer scripts are versioned with their R2 release in HTML and of
   }
   assert.equal((await projection.fetch(new Request(origin+'/'), '/', async()=>new Response(html))).status,403);
 });
+
+// Regression: the narration step failed at publish (HTTP 412) whenever another publisher put a release
+// live while its clips uploaded, which takes minutes for a release's worth of clips. This drives the
+// real publisher job against the real Worker routes and catalog, with a competing publication landing
+// during every upload, and checks every feature line ends up recorded without losing that publication.
+test('feature narration publishes through the Worker while other releases go live', async t => {
+  const {env, bucket} = await fixture();
+  const {BrowserProjection} = await import('../worker/content-store/browser.mjs');
+  const {publishJob, narrateFeatures} = await import('./atlas-actions-publish.mjs');
+  env.ATLAS_ACTIONS_REPOSITORY_ID = '9999999999';
+  const shell = new Map([
+    ['/__atlas_baseline/', '<time id="site-build" datetime="2026-01-01T00:00:00.000Z"></time>'],
+    ['/__atlas_baseline/sw.js', 'var ATLAS_BUILD = "2026-01-01T00:00:00.000Z";\n' +
+      'var ATLAS_MANIFEST = "/offline-manifest.json?v=old";\nvar ATLAS_SHELL = ["/"];']
+  ]);
+  env.ASSETS = {fetch: async request => {
+    const value = shell.get(new URL(request.url).pathname);
+    return new Response(value ?? null, {status: value ? 200 : 404});
+  }};
+  const storage = r2Store(bucket), catalog = new Catalog(storage), projection = new BrowserProjection(storage, catalog);
+  await catalog.mutate('publisher-pronunciation', null, 'fixture', {document: {kind: 'asset', visibility: 'restricted',
+    provenance: {source: 'fixture'}, data: {entries: []}, media: []}});
+  const taxonomy = {roots: ['hub-meadow'], parents: {'shelf-route': 'hub-meadow'}, aliases: {}, titles: {'hub-meadow': 'Meadow'}, hubs: []};
+  const sections = [{id: 'shelf-route', title: 'Pond Life', shelves: [{title: 'Little Swimmers', cards: [{id: 'card-newt', title: 'Newt'}]}]}];
+  const content = 'const atlasSectionNarration = {};\nconst atlasHeadingNarration = {};\nconst atlasSupplementalNarration = {};\n' +
+    'const atlasContentSections = ' + JSON.stringify(sections) + ';\nconst atlasTaxonomy = ' + JSON.stringify(taxonomy) + ';\n';
+  const files = {};
+  for (const [path, text] of [['/atlas-content.js', content], ['/stories-data.js', 'window.WonderStoryData = [\n];\n']]) {
+    const bytes = encode(text), hash = await sha256(bytes);
+    await catalog.upload(hash, bytes);
+    files[path] = {hash, bytes: bytes.length, type: 'text/plain'};
+  }
+  await projection.save(null, {files, actor: 'fixture', enabled: true, audience: 'public'});
+
+  // Another publisher (Learn to Read clips, a content agent) puts a release live during each upload.
+  const competing = [];
+  async function competingRelease() {
+    const path = '/audio/other-' + competing.length + '.mp3', bytes = encode(path), hash = await sha256(bytes);
+    const record = 'browser-' + await sha256(encode(path.slice(1)));
+    await catalog.upload(hash, bytes);
+    await catalog.mutate(record, null, 'other', {document: {kind: 'asset', visibility: 'public', provenance: {source: 'other'},
+      data: {path}, media: [{hash, type: 'audio/mpeg', bytes: bytes.length}]}});
+    await projection.publish((await projection.active()).id, [{path, record}], 'other', false);
+    competing.push(path);
+  }
+
+  const algorithm = {name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256', modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1])};
+  const {publicKey, privateKey} = await crypto.subtle.generateKey(algorithm, true, ['sign', 'verify']);
+  const jwk = {...await crypto.subtle.exportKey('jwk', publicKey), kid: 'fixture'};
+  const base64 = object => Buffer.from(JSON.stringify(object)).toString('base64url');
+  async function identity() {
+    const now = Math.floor(Date.now() / 1000);
+    const value = base64({alg: 'RS256', kid: 'fixture'}) + '.' + base64({iss: 'https://token.actions.githubusercontent.com',
+      aud: 'https://dj-wonder-atlas.vinm286.chatgpt.site/atlas-release', repository: 'tinvin/wonder-atlas',
+      repository_id: env.ATLAS_ACTIONS_REPOSITORY_ID, workflow_ref: 'tinvin/wonder-atlas/.github/workflows/atlas-content.yml@refs/heads/main',
+      ref: 'refs/heads/main', event_name: 'workflow_dispatch', runner_environment: 'github-hosted',
+      environment: 'wonder-atlas-production', sha: 'a'.repeat(40), run_id: '987', run_number: 1, run_attempt: 1,
+      nbf: now - 1, iat: now - 1, exp: now + 300});
+    return value + '.' + Buffer.from(await crypto.subtle.sign(algorithm.name, privateKey, encode(value))).toString('base64url');
+  }
+  const site = 'https://dj-wonder-atlas.vinm286.chatgpt.site/';
+  let audioRecords = 0, cached = 0;
+  t.mock.method(globalThis, 'fetch', async (url, {signal, redirect, ...init} = {}) => {
+    url = String(url);
+    if (url.startsWith('https://token.invalid/')) return Response.json({value: await identity()});
+    if (url === 'https://token.actions.githubusercontent.com/.well-known/jwks') return Response.json({keys: [jwk]});
+    assert.ok(url.startsWith(site + 'api/atlas-actions/'), 'unexpected request');
+    const {pathname} = new URL(url);
+    // Every clip is in the narration cache, so nothing is synthesized here.
+    if (/\/narration\/[a-f0-9]{64}$/.test(pathname) && (init.method ?? 'GET') === 'GET') {
+      // Recording takes minutes too: another release goes live before the first job publishes.
+      if (++cached === 1) await competingRelease();
+      return new Response('clip ' + pathname);
+    }
+    if (init.method === 'PUT' && /\/records\/browser-/.test(pathname) && JSON.parse(init.body).data.path.startsWith('/audio/') &&
+        ++audioRecords % 10 === 0) await competingRelease();
+    return worker.fetch(new Request(url, init), env);
+  });
+  t.mock.method(console, 'log', () => {});
+  t.mock.method(console, 'warn', () => {});
+  const failures = [];
+  t.mock.method(console, 'error', (...parts) => failures.push(parts.join(' ')));
+  process.env.ACTIONS_ID_TOKEN_REQUEST_URL = 'https://token.invalid/request';
+  process.env.ACTIONS_ID_TOKEN_REQUEST_TOKEN = 'fixture';
+  t.after(() => {
+    delete process.env.ACTIONS_ID_TOKEN_REQUEST_URL;
+    delete process.env.ACTIONS_ID_TOKEN_REQUEST_TOKEN;
+  });
+  const queue = async () => (await fetch(site + 'api/atlas-actions/queue', {method: 'POST', body: JSON.stringify({kind: 'narration'}),
+    headers: {authorization: 'Bearer ' + await identity(), 'content-type': 'application/json'}})).json();
+  let jobs = 0;
+  const done = await narrateFeatures({queue, run: async id => { jobs++; return publishJob(id); }, log: {log() {}, error: message => failures.push(message)}});
+  if (!done) process.exitCode = undefined;
+  assert.deepEqual(failures, []);
+  assert.equal(done, true);
+  assert.ok(jobs >= 2 && competing.length >= 2, 'more than one release of clips, each racing another publication');
+  const active = await projection.active();
+  for (const path of competing) assert.ok(active.files[path], 'a concurrent publication is kept');
+  const live = new TextDecoder().decode(await new Response((await catalog.openBlob(active.files['/atlas-content.js'].hash)).body).arrayBuffer());
+  const published = JSON.parse(live.slice(live.indexOf('const atlasSupplementalNarration = ') + 35, live.indexOf(';\nconst atlasContentSections')));
+  for (const file of Object.values(published)) assert.ok(active.files['/audio/' + file], 'every clip is in the release');
+  assert.match(live, /"Little Swimmers": "heading-[a-f0-9]{12}\.mp3"/);
+  assert.match(live, /"hub-meadow": "section-[a-f0-9]{12}\.mp3"/);
+});

@@ -9,6 +9,8 @@ import {maxBrowserChanges} from '../worker/content-store/browser.mjs';
 
 const digest = buffer => createHash('sha256').update(buffer).digest('hex');
 const assetPath = /^(?:media|audio)\/(?:[A-Za-z0-9_-]+\/)*[A-Za-z0-9_.-]+$/;
+// Release updates tried when other publications keep winning the race for the release pointer.
+export const publishAttempts = 5;
 const bundles = new Map([['card', 'atlas-content.js'], ['story', 'stories-data.js'], ['structure','atlas-content.js'], ['narration','atlas-content.js']]);
 
 function itemAssets(input) {
@@ -52,8 +54,8 @@ export async function publishContent(request, input, assetsDir, sources = []) {
     throw new Error('Use the release ID you reviewed as expected. The active release changed or is unavailable.');
   }
   const preview = (path, options) => request('browser-preview?path='+encodeURIComponent('/'+path),options);
-  const base = await (await preview(bundle)).text();
-  const merged = updateContent(base,input,new Date().toISOString());
+  // Checks the delta against the reviewed release before anything is uploaded.
+  updateContent(await (await preview(bundle)).text(),input,new Date().toISOString());
   const paths = itemAssets(input);
   const supplied = new Set();
   const mediaLimit = Math.min(current.maxChanges ?? 24, maxBrowserChanges) - 1;
@@ -64,12 +66,15 @@ export async function publishContent(request, input, assetsDir, sources = []) {
     if (!paths.has(asset?.path) || supplied.has(asset.path)) throw new Error('Only media referenced by this update may be uploaded.');
     supplied.add(asset.path);
   }
-  for (const path of paths) {
-    if (supplied.has(path)) continue;
-    const response = await preview(path,{headers:{range:'bytes=0-0'},missing:true});
-    if (!response) throw new Error('Add ' + path + ' to assets: the active release does not have it.');
-    await response.body?.cancel();
-  }
+  const reused = async () => {
+    for (const path of paths) {
+      if (supplied.has(path)) continue;
+      const response = await preview(path,{headers:{range:'bytes=0-0'},missing:true});
+      if (!response) throw new Error('Add ' + path + ' to assets: the active release does not have it.');
+      await response.body?.cancel();
+    }
+  };
+  await reused();
   const scratch = await mkdtemp(join(tmpdir(),'atlas-content-publish-'));
   try {
     const sourceFiles = [];
@@ -87,23 +92,46 @@ export async function publishContent(request, input, assetsDir, sources = []) {
       sourceFiles.push({path,sha256,provenance:{source:input.source}});
     }
     if (sourceFiles.length) await importFiles(request,{source:input.source,files:sourceFiles},scratch);
-    const files = [{path:bundle,sha256:digest(merged),license:input.bundleLicense,provenance:input.provenance}];
-    await writeFile(join(scratch,bundle),merged);
     for (const asset of input.assets) {
       const source = resolve(assetsDir,asset.path);
       if (!source.startsWith(assetsDir+sep)) throw new Error('Asset escapes its source directory.');
       const destination = join(scratch,asset.path);
       await mkdir(dirname(destination),{recursive:true});
       await cp(source,destination);
-      files.push(asset);
     }
-    const publish = await importFiles(request,{source:input.source,expected:current.id,files},scratch,true);
-    const result = await preview(bundle);
-    if (digest(Buffer.from(await result.arrayBuffer())) !== files[0].sha256) {
-      throw new Error('The release changed before the published bundle could be verified.');
+    // Media first: uploading up to a release's worth of files takes minutes, and other publishers (queued
+    // jobs, Learn to Read clips, agents) put new releases live meanwhile. Staged records do not depend on
+    // the active release, so only the bundle merge and the release update below race with them.
+    const media = input.assets.length ? (await importFiles(request,{source:input.source,files:input.assets},
+      scratch,true,{post:false})).changes : [];
+    // The bundle is merged onto the release that is live now and published with the media in one update.
+    // When another publication wins between the two, the delta is merged again onto that one: the
+    // release pointer check keeps any concurrent change from being overwritten.
+    for (let attempt = 1; ; attempt++) {
+      const active = await (await request('browser-release')).json();
+      if (!active?.enabled || active.audience !== current.audience) throw new Error('The active release changed or is unavailable.');
+      if (attempt > 1) await reused();
+      const merged = updateContent(await (await preview(bundle)).text(),input,new Date().toISOString());
+      const sha256 = digest(merged);
+      await writeFile(join(scratch,bundle),merged);
+      const {changes} = await importFiles(request,{source:input.source,files:[{path:bundle,sha256,
+        license:input.bundleLicense,provenance:input.provenance}]},scratch,true,{post:false});
+      let published;
+      try {
+        published = await (await request('browser-release',{method:'POST',headers:{'content-type':'application/json'},
+          body:JSON.stringify({expected:active.id,changes:[...changes,...media]})})).json();
+      } catch (error) {
+        const now = await request('browser-release').then(response => response.json()).catch(() => null);
+        if (now?.id === active.id || attempt >= publishAttempts) throw error;
+        continue;
+      }
+      const result = await preview(bundle);
+      if (digest(Buffer.from(await result.arrayBuffer())) !== sha256) {
+        throw new Error('The release changed before the published bundle could be verified.');
+      }
+      return {release:published.id, updatedItems:input.changes.length, reusedOrUploadedMedia:paths.size,
+        uploadedMedia:input.assets.length};
     }
-    return {release:publish.publication.id, updatedItems:input.changes.length, reusedOrUploadedMedia:paths.size,
-      uploadedMedia:input.assets.length};
   } finally {
     await rm(scratch,{recursive:true,force:true});
   }
