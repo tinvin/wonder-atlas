@@ -150,7 +150,7 @@ export async function contentApi(request, env, readShell, trustedAgent) {
       allow(credential, 'review');
       const source = await bytes(request, 512 * 1024);
       const entry = JSON.parse(new TextDecoder().decode(source));
-      check(entry && ['card','story','structure','quiz'].includes(entry.kind) && typeof entry.name === 'string' &&
+      check(entry && ['card','story','structure','quiz','reading'].includes(entry.kind) && typeof entry.name === 'string' &&
         /^[a-z0-9-]{1,96}\.(md|json)$/.test(entry.name) && typeof entry.source === 'string',
         422, 'Invalid publishing job.');
       const id = await sha256(source);
