@@ -1,6 +1,7 @@
 /* Scale explorer UI. Needs scale-core.js and its data, scale-data.js. Plain ES2017 for Safari 15.
-   A large log-scale slider, a ruler of powers of ten, and tap navigation (smaller / bigger / ÷10 / ×10 / any checkpoint).
-   Pictures are fixed-size symbols on purpose; real size is shown only by numbers and by position on the ruler.
+   For children who cannot read yet: a stage with the current thing as a big picture and the one before it drawn
+   to scale beside it, big picture buttons for the smaller and bigger neighbours, and a row of every picture.
+   Grown-ups open 'Numbers' for the log-scale slider, the ruler of powers of ten, sizes and sources.
    Narration plays recorded clips only (dist/feature-voice.js): 'scale-<id>' for each checkpoint, recorded by the
    publisher from the checkpoint's name and words, and the page's own lines. The page says what it is when it opens
    and every move says where it landed. There is no device voice: a missing clip is a release error, reported in the
@@ -43,10 +44,29 @@
 
   function build() {
     var max = core.SLIDER_MAX;
+    // Children first: a stage with the thing as a big picture and the one before it drawn to scale beside
+    // it, two big picture buttons (the smaller and the bigger neighbour), a row of every picture, and
+    // Listen / Me. Nothing on it needs reading. Numbers, ruler, slider and sources are under 'Numbers'.
     host.innerHTML =
       '<div class="scale-head"><h2 id="scale-title" tabindex="-1">Scale Explorer</h2>' +
-      '<button type="button" class="btn primary scale-hear" id="scale-intro" aria-label="Hear how to play"><span aria-hidden="true">🔊</span></button>' +
-      '<p class="scale-lead">Slide from the smallest thing we can measure to the whole universe. Every step to the right is bigger.</p></div>' +
+      '<button type="button" class="btn primary scale-hear" id="scale-intro" aria-label="Hear how to play"><span aria-hidden="true">🔊</span></button></div>' +
+      '<div class="scale-kid">' +
+        '<button type="button" class="scale-go scale-go-down" id="scale-go-down"><span class="scale-go-arrow" aria-hidden="true">◀</span><span class="scale-go-pic" id="scale-go-down-pic" aria-hidden="true"></span></button>' +
+        '<div class="scale-stage" id="scale-stage" aria-hidden="true">' +
+          '<span class="scale-stage-small" id="scale-stage-small"></span>' +
+          '<span class="scale-stage-big" id="scale-stage-big"></span>' +
+        '</div>' +
+        '<button type="button" class="scale-go scale-go-up" id="scale-go-up"><span class="scale-go-pic" id="scale-go-up-pic" aria-hidden="true"></span><span class="scale-go-arrow" aria-hidden="true">▶</span></button>' +
+      '</div>' +
+      '<p class="scale-kid-name" id="scale-kid-name"></p>' +
+      '<div class="scale-kid-tools">' +
+        '<button type="button" class="btn primary scale-kid-listen" id="scale-kid-listen"><span aria-hidden="true">🔊</span></button>' +
+        '<button type="button" class="btn scale-kid-me" id="scale-kid-me" aria-label="Back to a person"><span aria-hidden="true">🧍</span></button>' +
+      '</div>' +
+      '<ol class="scale-trail" id="scale-trail" aria-label="Everything, from the smallest to the biggest"></ol>' +
+      '<details class="scale-grownup"><summary><span aria-hidden="true">🔢</span> Numbers</summary>' +
+      '<p class="scale-lead">Slide from the smallest thing we can measure to the whole universe. Every step to the right is bigger. ' +
+        'The small picture beside the big one is drawn to scale; when it is too small to see, a ring shows where it is.</p>' +
       '<div class="scale-card" id="scale-card" aria-live="off">' +
         '<div class="scale-icon" id="scale-icon" aria-hidden="true"></div>' +
         '<div class="scale-card-text">' +
@@ -57,7 +77,6 @@
         '</div>' +
       '</div>' +
       '<p class="scale-compare" id="scale-prev"></p><p class="scale-compare" id="scale-person"></p>' +
-      '<p class="scale-honest">Pictures are all drawn the same size on purpose. Only the numbers and the ruler show real size.</p>' +
       '<div class="scale-ruler" id="scale-ruler" aria-hidden="true"><div class="scale-axis"></div><div id="scale-ticks"></div><div id="scale-marks"></div><div class="scale-needle"></div></div>' +
       '<div class="scale-reading"><span id="scale-here"></span></div>' +
       '<div class="scale-controls">' +
@@ -71,19 +90,37 @@
         '<div class="scale-slider-ends" aria-hidden="true"><span>Smallest</span><span>Biggest</span></div></div>' +
       '<div class="scale-tools"><button type="button" class="btn primary scale-listen" id="scale-listen"><span aria-hidden="true">🔊</span> Listen</button>' +
         '<button type="button" class="btn" id="scale-person-go">🧍 Back to me</button></div>' +
-      '<details class="scale-source"><summary>About this measurement</summary><p id="scale-note"></p><p id="scale-source"></p><p id="scale-say"></p>' +
-        (checked ? '<p class="scale-checked">' + escape(checked) + '</p>' : '') + '</details>' +
+      '<div class="scale-source"><p id="scale-note"></p><p id="scale-source"></p><p id="scale-say"></p>' +
+        (checked ? '<p class="scale-checked">' + escape(checked) + '</p>' : '') + '</div>' +
       '<h3 class="scale-list-title" id="scale-list-title">All the checkpoints, smallest to biggest</h3>' +
       '<ol class="scale-list" id="scale-list" aria-labelledby="scale-list-title"></ol>' +
+      '</details>' +
       '<div id="scale-status" class="sr" role="status"></div>';
     ['intro','card','icon','measure','name','size','alt','prev','person','ruler','ticks','marks','here','slider','listen','note','source','say','list','status',
-     'smaller','bigger','down10','up10','person-go'].forEach(function (id) { nodes[id] = document.getElementById('scale-' + id); });
+     'smaller','bigger','down10','up10','person-go','go-down','go-up','go-down-pic','go-up-pic','stage','stage-small','stage-big','kid-name',
+     'kid-listen','kid-me','trail'].forEach(function (id) { nodes[id] = document.getElementById('scale-' + id); });
     nodes.list.innerHTML = cps.map(function (c, i) {
       return '<li><button type="button" class="scale-item" data-i="' + i + '"><span class="scale-item-icon" aria-hidden="true">' + c.icon + '</span>' +
         '<span class="scale-item-name">' + escape(c.name) + '</span><span class="scale-item-size">' + escape(core.sizeText(c)) + '</span>' +
         '<span class="scale-seen" aria-hidden="true"></span></button></li>';
     }).join('');
 
+    nodes.trail.innerHTML = cps.map(function (c, i) {
+      return '<li><button type="button" class="scale-trail-item" data-i="' + i + '" aria-label="' + escape(c.name) + '">' +
+        '<span class="scale-trail-pic" aria-hidden="true">' + c.icon + '</span><span class="scale-trail-seen" aria-hidden="true"></span></button></li>';
+    }).join('');
+    var jump = function (i) { setLog(core.logOf(cps[i].meters), true, true); };
+    nodes['go-down'].addEventListener('click', function () { if (current > 0) { motion = 'shrink'; jump(current - 1); } });
+    nodes['go-up'].addEventListener('click', function () { if (current < cps.length - 1) { motion = 'grow'; jump(current + 1); } });
+    nodes['kid-listen'].addEventListener('click', function () { say(clipOf(cps[current])); });
+    nodes['kid-me'].addEventListener('click', function () { setLog(core.logOf(core.PERSON), true, true); });
+    nodes.trail.addEventListener('click', function (event) {
+      var b = event.target.closest('.scale-trail-item');
+      if (!b) return;
+      var i = Number(b.getAttribute('data-i'));
+      motion = i > current ? 'grow' : i < current ? 'shrink' : '';
+      jump(i);
+    });
     nodes.slider.addEventListener('input', function () { setLog(core.sliderToLog(Number(nodes.slider.value)), false); });
     // Only a finger or mouse release snaps to a close checkpoint. Arrow keys (and VoiceOver swipes) also
     // fire 'change' after every small step, and snapping those back would trap them on a checkpoint.
@@ -152,6 +189,47 @@
     });
   }
 
+  // The stage: the thing big, and the one before it at its true size next to it. Anything drawn
+  // smaller than SPECK px gets a ring so a child can find it; below DOT px it is a dot.
+  var BIG = 1, SPECK = 26, DOT = 5, motion = '';
+  function bigPx() { return nodes.stage.clientHeight ? Math.min(nodes.stage.clientHeight * 0.66, 200) : 160; }
+  function renderStage() {
+    var c = cps[current], p = current > 0 ? cps[current - 1] : null, n = current < cps.length - 1 ? cps[current + 1] : null;
+    var big = bigPx() * BIG;
+    nodes['stage-big'].textContent = c.icon;
+    nodes['stage-big'].style.fontSize = Math.round(big) + 'px';
+    var small = nodes['stage-small'];
+    if (p) {
+      var px = big / (c.meters / p.meters);
+      small.className = 'scale-stage-small' + (px < SPECK ? ' is-speck' : '') + (px < DOT ? ' is-dot' : '');
+      small.innerHTML = px < DOT ? '<i></i>' : '<b style="font-size:' + px.toFixed(2) + 'px">' + p.icon + '</b>';
+      small.hidden = false;
+    } else small.hidden = true;
+    nodes['go-down'].disabled = !p;
+    nodes['go-up'].disabled = !n;
+    nodes['go-down-pic'].textContent = p ? p.icon : '';
+    nodes['go-up-pic'].textContent = n ? n.icon : '';
+    nodes['go-down'].setAttribute('aria-label', p ? 'Smaller: ' + p.name : 'This is the smallest');
+    nodes['go-up'].setAttribute('aria-label', n ? 'Bigger: ' + n.name : 'This is the biggest');
+    nodes['kid-name'].textContent = c.name;
+    nodes['kid-listen'].setAttribute('aria-label', 'Listen to ' + c.name);
+    var items = nodes.trail.querySelectorAll('.scale-trail-item');
+    Array.prototype.forEach.call(items, function (b, i) {
+      b.classList.toggle('is-current', i === current);
+      if (i === current) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current');
+      b.querySelector('.scale-trail-seen').textContent = progress.seen.indexOf(cps[i].id) >= 0 ? '⭐' : '';
+    });
+    var on = items[current];
+    if (on) nodes.trail.scrollLeft = on.parentNode.offsetLeft - (nodes.trail.clientWidth - on.parentNode.offsetWidth) / 2;
+    if (motion) {
+      var stage = nodes.stage, kind = motion;
+      stage.classList.remove('is-grow', 'is-shrink');
+      void stage.offsetWidth; // restart the animation
+      stage.classList.add('is-' + kind);
+      motion = '';
+    }
+  }
+
   // "between Honeybee and A person", or '' beyond the ends.
   function between() {
     var lo = core.neighbour(log, -1), hi = core.neighbour(log, 1);
@@ -174,7 +252,7 @@
     if (changed) quiet();
     if (speak) say(exact ? clipOf(cps[i]) : typeof speak === 'string' ? speak : 'scale-ui-between');
     nodes.slider.setAttribute('aria-valuetext', here + (where ? ', ' + where : ''));
-    if (changed || settle) renderCard();
+    if (changed || settle) { renderCard(); renderStage(); }
     nodes.measure.textContent = (exact ? '' : 'Closest checkpoint · ') + cps[i].measure;
     nodes.card.classList.toggle('is-between', !exact);
     renderRuler();
@@ -184,7 +262,7 @@
     nodes.up10.disabled = log >= core.LOG_MAX - 0.001;
     if (settle && exact) {
       nodes.status.textContent = cps[i].name + ', ' + core.sizeText(cps[i]) + '.';
-      if (progress.seen.indexOf(cps[i].id) < 0) { progress.seen.push(cps[i].id); renderCard(); }
+      if (progress.seen.indexOf(cps[i].id) < 0) { progress.seen.push(cps[i].id); renderCard(); renderStage(); }
     }
     progress.log = log;
     save();
@@ -198,10 +276,11 @@
     if (!open) { if (was) quiet(); return; }
     if (!built) build();
     setLog(progress.log, false);
+    renderStage(); // the stage's size is known only once the explorer is shown
     // Opening the explorer (a tap on its link) says how to play.
     say('scale-ui-intro');
     window.scrollTo(0, 0);
-    nodes.card.parentNode.querySelector('#scale-title').focus({ preventScroll: true });
+    document.getElementById('scale-title').focus({ preventScroll: true });
   }
   window.WonderScale = { route: route, progress: function () { return progress; } };
 })();

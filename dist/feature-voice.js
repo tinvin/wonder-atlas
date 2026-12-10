@@ -45,7 +45,7 @@
     'cutaway-ui-reset': 'Back to the start.',
 
     // Scale Explorer (dist/scale.js). Checkpoint lines come from its data.
-    'scale-ui-intro': 'Slide to go from tiny things to giant things. Tap the speaker to hear about each one.',
+    'scale-ui-intro': 'Tap the big picture to grow. Tap the small picture to shrink. How big can you go?',
     'scale-ui-bigger': 'Ten times bigger!',
     'scale-ui-smaller': 'Ten times smaller!',
     'scale-ui-between': 'Keep going to find the next thing.',
