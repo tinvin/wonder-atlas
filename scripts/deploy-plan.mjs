@@ -31,7 +31,7 @@ export const isSource = file => !GENERATED.some(p => p.test(file)) && !DOCS.test
 //   changed   (from, to) => file names that differ, or null when GitHub cannot compare them
 //   runs      { active: build runs queued or in progress, lastFinished: { sha, conclusion } | null }
 export function plan({ live, head, changed, runs }) {
-  if (!live) return { due: false, reason: 'The live release is unknown; not deploying blind.' };
+  if (!live) return { due: false, reason: 'Frontend release is unknown; dispatch atlas-frontend.yml directly for first deployment.' };
   if (live === head) return { due: false, reason: 'The live release is already main.' };
   if (runs.active) return { due: false, reason: 'A deploy is already running; the next tick picks up what lands meanwhile.' };
   const files = changed(live, head);
@@ -53,10 +53,10 @@ const json = (...a) => { const r = gh(...a); return r.status === 0 ? JSON.parse(
 
 async function main() {
   const repo = process.env.GITHUB_REPOSITORY || json('repos/{owner}/{repo}')?.full_name || 'tinvin/wonder-atlas';
-  const live = await fetch(LIVE_RELEASE).then(r => r.ok ? r.json() : null).then(j => j?.source ?? null).catch(() => null);
+  const live = await fetch(LIVE_RELEASE).then(r => r.ok ? r.json() : null).then(j => j?.frontend?.sha ?? null).catch(() => null);
   const head = json(`repos/${repo}/commits/main`)?.sha;
   if (!head) { console.log('Could not read main; skipping.'); return; }
-  const workflow = `repos/${repo}/actions/workflows/atlas-content.yml/runs`;
+  const workflow = `repos/${repo}/actions/workflows/atlas-frontend.yml/runs`;
   const count = status => json(`${workflow}?status=${status}&event=workflow_dispatch&per_page=1`)?.total_count ?? 0;
   const finished = json(`${workflow}?status=completed&event=workflow_dispatch&per_page=20`)?.workflow_runs
     ?.find(r => r.conclusion === 'success' || r.conclusion === 'failure');
@@ -74,7 +74,7 @@ async function main() {
   console.log(`${decision.due ? 'DEPLOY DUE' : 'No deploy'}: ${decision.reason}`);
   decision.files?.slice(0, 20).forEach(f => console.log('  ' + f));
   if (!decision.due || !process.argv.includes('--dispatch')) return;
-  const sent = gh(`repos/${repo}/actions/workflows/atlas-content.yml/dispatches`, '-X', 'POST', '-f', 'ref=main');
+  const sent = gh(`repos/${repo}/actions/workflows/atlas-frontend.yml/dispatches`, '-X', 'POST', '-f', 'ref=main');
   if (sent.status !== 0) { console.log(`Could not start the deploy: ${sent.stderr.trim()}`); process.exitCode = 1; return; }
   console.log(`Started one batched deploy of main ${head.slice(0, 7)}.`);
 }

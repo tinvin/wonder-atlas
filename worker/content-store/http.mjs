@@ -3,7 +3,7 @@ import {Catalog, ContentError, check, digestPattern, idPattern, sha256} from './
 import {r2Store} from './r2.mjs';
 import {BrowserProjection} from './browser.mjs';
 import {adoptLegacy} from './adopt.mjs';
-import {publisherStatus, publisherSource, publisherList, enqueuePublisher} from './publisher-queue.mjs';
+import {publisherStatus, publisherSource, publisherList, enqueuePublisher, publisherCancel} from './publisher-queue.mjs';
 
 const prefix = '/api/atlas-content/';
 const json = (data, status = 200, headers = {}) => Response.json(data, {
@@ -164,6 +164,10 @@ export async function contentApi(request, env, readShell, trustedAgent, queueAct
       }
       if (segments.length === 2) return json(queueActions ? await queueActions.status(id) : await publisherStatus(storage,id));
       if (segments.length === 3 && action==='source') return json(await publisherSource(storage,id));
+    }
+    if (resource === 'publish-queue' && method === 'POST' && segments.length===3 && action==='cancel') {
+      allow(credential,'maintain');
+      return json(await publisherCancel(storage,id,(await body(request))?.reason,credential.id));
     }
     if (resource === 'publish-queue' && method === 'POST') {
       allow(credential,'write');

@@ -4,6 +4,7 @@ import {BrowserProjection} from './content-store/browser.mjs';
 import {Catalog, ContentError, idPattern} from './content-store/catalog.mjs';
 import {r2Store} from './content-store/r2.mjs';
 import {flagRoute} from './flags.mjs';
+import {publishFrontend,frontendAsset,frontendStatus} from './frontend.mjs';
 import {publisherStatus,publisherProgress,publisherComplete,publisherList,enqueuePublisher,publisherDispatch} from './content-store/publisher-queue.mjs';
 
 const githubIssuer = 'https://token.actions.githubusercontent.com';
@@ -64,7 +65,7 @@ async function boundedBody(request,max) {
 }
 const bodyJSON = async (request,max) => JSON.parse(new TextDecoder().decode(await boundedBody(request,max)));
 
-async function githubIdentity(request, repositoryId) {
+async function githubIdentity(request, repositoryId, workflow=audienceClaim) {
   try {
     const bearer=request.headers.get('authorization') ?? '';
     require(bearer.startsWith('Bearer ') && bearer.length<14000,'GitHub identity required.',401);
@@ -76,7 +77,7 @@ async function githubIdentity(request, repositoryId) {
     const now=Date.now()/1000;
     require(claims.iss===githubIssuer && claims.aud===githubAudience &&
       typeof repositoryId==='string' && /^\d+$/.test(repositoryId) && claims.repository_id===repositoryId && claims.repository==='tinvin/wonder-atlas' &&
-      claims.workflow_ref===audienceClaim && claims.ref==='refs/heads/main' &&
+      claims.workflow_ref===workflow && claims.ref==='refs/heads/main' &&
       ['push','schedule','workflow_dispatch'].includes(claims.event_name) &&
       claims.runner_environment==='github-hosted' && revision.test(claims.sha) &&
       Number(claims.run_number)>0 && Number(claims.run_attempt)>0 &&
@@ -160,7 +161,9 @@ function baselineAsset(request,env) {
   return env.ASSETS.fetch(new Request(url,request));
 }
 
-function browserShell(request,env,path,source) {
+async function browserShell(request,env,path,source) {
+  const frontend=await frontendAsset(request,env,path);
+  if (frontend) return frontend;
   if (env.ATLAS_APP_SHELL_ASSETS==='1' &&
       (path==='/' || /\.(?:html|js|css|webmanifest)$/.test(path))) {
     return baselineAsset(request,env);
@@ -648,8 +651,27 @@ async function actionsPublisher(request,env,identity) {
       'Publisher can update content on the active release only.',403);
     request=new Request(url,{method,headers:{'content-type':'application/json'},body:JSON.stringify(value)});
   } else request=new Request(url,request);
-  return contentApi(request,env,(route,source)=>browserShell(new Request(new URL(route,url)),env,route,source),
-    {id:'github-publisher',scopes:['read','review','preview','write','upload']});
+  const finalizing=resource==='browser-release' && method==='POST';
+  if (finalizing) {
+    require(await storage.put(base+'finalizing/'+pending,'publish',null),'Job already finalizing.',409);
+    if (!(await storage.get(base+'pending/'+pending)) || await storage.get(base+'receipts/'+pending)) {
+      await storage.delete(base+'finalizing/'+pending);
+      throw new RequestError('Publishing job is no longer pending.',409);
+    }
+  }
+  try {
+    const result=await contentApi(request,env,(route,source)=>browserShell(new Request(new URL(route,url)),env,route,source),
+      {id:'github-publisher',scopes:['read','review','preview','write','upload']});
+    if (finalizing && result.ok) {
+      const {id:release}=await result.clone().json();
+      require(hash.test(release ?? ''),'Published release ID missing.',503);
+      // A committed pointer wins over cancellation, even if the runner stops before verification.
+      await storage.put(base+'receipts/'+pending,JSON.stringify({id:pending,release,run:String(identity.run_id ?? ''),finishedAt:new Date().toISOString()}),null);
+    }
+    return result;
+  } finally {
+    if (finalizing) await storage.delete(base+'finalizing/'+pending);
+  }
 }
 
 async function queue(request,env,id) {
@@ -699,6 +721,15 @@ const router = {
       if (path==='/mcp' && request.method==='POST') return await mcp(request,env);
       if (path==='/api/atlas-feedback') return await feedback(request,env,context);
       if (path==='/api/atlas-flags') return await flagRoute(request,env,bodyJSON);
+      if (path==='/api/atlas-actions/frontend') {
+        const identity=await githubIdentity(request,env.ATLAS_ACTIONS_REPOSITORY_ID,
+          'tinvin/wonder-atlas/.github/workflows/atlas-frontend.yml@refs/heads/main');
+        require(identity.environment==='wonder-atlas-production' &&
+          ['push','workflow_dispatch'].includes(identity.event_name),'Frontend production workflow required.',403);
+        if (request.method==='GET') return json(await frontendStatus(env));
+        if (request.method==='POST') return json(await publishFrontend(env,identity,await bodyJSON(request,8*1024*1024)));
+        return new Response(null,{status:405});
+      }
       if (path.startsWith('/api/atlas-actions/')) {
         const identity=await githubIdentity(request,env.ATLAS_ACTIONS_REPOSITORY_ID);
         require(identity.environment==='wonder-atlas-production' &&
@@ -745,7 +776,7 @@ const router = {
         const store=r2Store(env.BUCKET);
         const active=await new BrowserProjection(store,new Catalog(store)).active();
         if (active?.enabled) {
-          return json({source:active.legacySource ?? null,browserRelease:active.id,publishedAt:active.publishedAt});
+          return json({source:active.legacySource ?? null,browserRelease:active.id,publishedAt:active.publishedAt,frontend:await frontendStatus(env)});
         }
       }
       if (env.ATLAS_BROWSER_CATALOG==='1') {

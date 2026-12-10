@@ -312,11 +312,12 @@ try {
   // dispatch may never run.
   const queued = (await (await actionsRequest()('queue')).json()).ids;
   if (!Array.isArray(queued)) throw new Error('Invalid queue response.');
-  const ids = id ? [id,...queued.filter(job=>job!==id)] : queued;
+  const ids = id && queued.includes(id) ? [id,...queued.filter(job=>job!==id)] : queued;
   for (const job of ids) {
     if (!/^[a-f0-9]{64}$/.test(job)) throw new Error('Invalid queue response.');
     await publishJob(job);
   }
-} catch {
+} catch (error) {
+  console.error('Publisher queue failed:',reason(error));
   process.exitCode = 1;
 }

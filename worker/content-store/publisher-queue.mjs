@@ -31,6 +31,7 @@ export async function publisherStatus(store,id) {
   const metadata = source ? await source.json() : {};
   const {kind,name} = metadata;
   const base = {id,kind,name,submittedAt:source?.uploaded?.toISOString?.()};
+  if (receipt?.status==='cancelled') return {...base,...receipt,phase:'cancelled'};
   if (receipt) {
     const run=receipt.run ?? progress?.run;
     return {...base,status:'published',phase:'published',release:receipt.release,
@@ -69,7 +70,7 @@ export async function publisherProgress(store,id,input,identity) {
   const {stage,status,reason} = input ?? {};
   check(stages.includes(stage) && ['running','failed'].includes(status) &&
     (status==='failed' ? reasons.includes(reason) : reason===undefined),422,'Invalid publishing progress.');
-  check(await store.get(key('pending',id)),404,'Publishing job is not pending.');
+  check(await store.get(key('pending',id)) && !await store.get(key('receipts',id)),404,'Publishing job is not pending.');
   const run=String(identity.run_id ?? '');
   const runNumber=Number(identity.run_number), attempt=Number(identity.run_attempt);
   check(/^\d+$/.test(run) && Number.isSafeInteger(runNumber) && runNumber>0 &&
@@ -119,4 +120,19 @@ export async function publisherList(bucket,{state='pending',limit=10,cursor}={})
   const page=await bucket.list({prefix,limit,cursor});
   return {ids:page.objects.map(object=>object.key.slice(prefix.length)).filter(id=>digestPattern.test(id)),
     nextCursor:page.truncated?page.cursor:null};
+}
+
+export async function publisherCancel(store,id,reason,actor) {
+  validId(id);
+  check(typeof reason==='string' && reason.trim() && reason.length<=1000,422,'Supply a cancellation reason.');
+  const prior=await getJson(store,'receipts',id);
+  if (prior) return publisherStatus(store,id);
+  check(await store.get(key('pending',id)),404,'Publishing job is not pending.');
+  check(await store.put(key('finalizing',id),'cancel',null),409,'Job is finalizing; retry after publication finishes.');
+  try {
+    const receipt={id,status:'cancelled',reason:reason.trim(),by:actor,finishedAt:new Date().toISOString()};
+    if (!await store.put(key('receipts',id),JSON.stringify(receipt),null)) return publisherStatus(store,id);
+    await store.delete(key('pending',id));
+    return publisherStatus(store,id);
+  } finally {await store.delete(key('finalizing',id));}
 }

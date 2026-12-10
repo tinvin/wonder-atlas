@@ -23,14 +23,26 @@ export async function roadmapOperation(store, credential, action, input) {
     check(await store.put(key,JSON.stringify(input),null),409,'Roadmap is already initialized.');
     return {items:input.items.length};
   }
-  check(['claim','renew','release','complete','put'].includes(action),404,'Unknown roadmap operation.');
-  const {kind,id,lease,release,item} = input ?? {};
+  check(['claim','renew','release','complete','put','notes'].includes(action),404,'Unknown roadmap operation.');
+  const {kind,id,lease,release,item,reason,scope,notes,expected} = input ?? {};
+  if (action === 'notes') {
+    check(['series','stories','features'].includes(scope) && notes && typeof notes==='object' && !Array.isArray(notes) &&
+      !Object.hasOwn(notes,'items') && !Object.hasOwn(notes,'lease') && JSON.stringify(notes).length<=100000,422,'Invalid scoped notes.');
+    check(Object.hasOwn(input,'expected'),422,'Expected current notes required.');
+  } else
   check(kinds.includes(kind) && (action==='claim' && id===undefined || idPattern.test(id ?? '')),
     422,'Supply a task kind and valid ID.');
   for (let attempt=0;attempt<8;attempt++) {
     const object = await store.get(key);
     check(object,409,'Import the roadmap before claiming tasks.');
     const plan = await object.json();
+    if (action==='notes') {
+      plan.notes ??= {};
+      check(JSON.stringify(plan.notes[scope] ?? null)===JSON.stringify(expected),412,'Roadmap notes changed.');
+      plan.notes[scope]=notes;
+      if (await store.put(key,JSON.stringify(plan),object.version)) return {scope,notes};
+      continue;
+    }
     const now = Date.now();
     const available = task=>task.status==='planned' && !(task.lease?.expiresAt>now);
     const index = plan.items.findIndex(task=>task.kind===kind &&
@@ -52,6 +64,10 @@ export async function roadmapOperation(store, credential, action, input) {
         if (action==='renew') task.lease.expiresAt = now+leaseDuration;
         else {
           delete task.lease;
+          if (action==='release' && reason!==undefined) {
+            check(typeof reason==='string' && reason.trim() && reason.length<=1000,422,'Supply a short release reason.');
+            task.lastRelease={reason:reason.trim(),by:credential.id,at:new Date(now).toISOString()};
+          }
           if (action==='complete') {
             check(typeof release==='string' && /^[a-f0-9]{64}$/.test(release),422,'Published release ID required.');
             check(await store.get('browser/v1/releases/'+release),422,'Browser release not found.');

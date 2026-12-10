@@ -41,8 +41,7 @@ carry it forward:
   them from start to finish.
 - **Storage and code-only cutover.** Move toward the R2 browser-release and
   shell-only cutover in [docs/atlas-storage.md](docs/atlas-storage.md),
-  including parity, backup, rollback and iPad/Safari offline checks. Leave the
-  cutover switches unset until that verification passes.
+  including parity, backup, rollback and iPad/Safari offline checks. The live Sites variables already have the cutover enabled; preserve them and verify parity/backup/rollback/device behavior before further switches.
 
 Report what you found, what you changed, and what still needs the owner, such
 as Sites settings, secret values or approvals.
@@ -53,11 +52,10 @@ Status: open
 
 ### 2026-12-10 — Scheduled publisher has never run
 
-`.github/workflows/atlas-content.yml` has a cron (`13,43 * * * *`), but GitHub
+`.github/workflows/atlas-content.yml` has a cron (now `2-59/5 * * * *`), but GitHub
 has recorded no `schedule` runs for it, only manual dispatches. Queued
 publishing jobs therefore wait until an agent with Actions write access
-dispatches the workflow. Check the repository's Actions settings for scheduled
-workflows and that the `ATLAS_STORAGE_CUTOVER` variable is `r2`. Dispatches now
+dispatches the workflow. The redundant repository-variable job gate was removed; the publisher requires an active browser release. Verify a real schedule run and check Actions settings if none appears. Dispatches now
 drain the whole queue, so any one run catches up, but agents without Actions
 access depend on the schedule.
 
@@ -74,6 +72,31 @@ history needs a force-push of `main`, which the repository rules forbid, so it
 is the owner's call whether to leave it.
 
 Status: open
+
+### 2026-12-10 — Scoped roadmap notes and blocked claims
+
+Scoped notes updates and claim release with a recorded reason are implemented in
+the roadmap API and `npm run next`. Clean up obsolete agent guidance and verify
+the deployed operations. Preserve unrelated notes and tasks.
+
+Status: code implemented; live verification and stale private notes audit pending
+
+### 2026-12-10 — Cancel obsolete publish jobs
+
+Implement maintenance-scoped cancellation with reason, preserve source and
+terminal receipt, and resolve the obsolete job beginning `e76fcd9b` after
+deployment. Respect an in-flight final publication; never roll back content by
+cancelling a job.
+
+Status: code implemented; live cancellation pending
+
+### 2026-12-10 — Separate frontend, content and Worker deployments
+
+Restore frontend CD using the checked code-only shell and a separate R2 pointer.
+Keep schedule and build rules in Git, leave the content publisher separate,
+and deploy Worker changes via Sites. See [deployment lanes](docs/atlas-storage.md#separate-deployment-lanes).
+
+Status: code implemented; Worker rollout, frontend enablement and Actions verification pending
 
 ## Done
 

@@ -132,7 +132,7 @@ The picture reader lets anyone hold a button for one second, choose a reason and
 4. Compare the old and new route, data and media inventories. Test stories, photos, quizzes, reading, feedback, reloading and offline play in Safari and the standalone PWA on the iPad. Test anonymous requests for historical and restricted URLs.
 5. Switch the existing URL after parity, then retire content build dispatch and remove the migrated payloads from the current Git tree. Keep the old release and Git history for rollback. Take a separate approval before any Git history rewrite.
 
-Set the GitHub repository variable `ATLAS_STORAGE_CUTOVER` to `r2` after the completed cutover. The legacy workflow gates every job on this variable. Keep it unset while validating.
+The current publisher checks the active R2 browser release at runtime; its GitHub schedule does not depend on a repository variable. Leave legacy cutover variables unchanged until verification is complete.
 
 ## Code-only repository cutover
 
@@ -151,8 +151,7 @@ The Worker verifies GitHub's signed OpenID Connect claims for that ID,
 `.github/workflows/atlas-content.yml` on `main`, the
 `wonder-atlas-production` environment, and a GitHub-hosted runner. Create that
 environment in the new repo. Once a live smoke test passes, set
-`ATLAS_STORAGE_CUTOVER=r2` on Sites and as a GitHub repository variable to
-disable the legacy release path and enable the queue publisher. Source and
+`ATLAS_STORAGE_CUTOVER=r2` on Sites and to disable the legacy release path. The scheduled queue publisher independently checks the active release. Source and
 narration revisions remain in R2. Public workflow output identifies jobs and
 releases by hash.
 
@@ -166,3 +165,11 @@ for the commands that agents use after initialization.
 ## Local authoring tree
 
 A local compile (`content.mjs`, narration) needs the browser data files, `core-data.js`, a taxonomy that lists the live legacy routes, and the pronunciation overrides. Export them from the active release instead of using an old checkout: `ATLAS_CONTENT_TOKEN=... node scripts/export-authoring-tree.mjs <directory>`. It writes `dist/*.js`, `content/taxonomy.json` (with a `legacy` list that `content.mjs` adds to the built-in routes) and `pronunciation.json` (set it as `ATLAS_PRONUNCIATION_FILE`). Copy the split `dist/index.html` from the code checkout next to them; `legacyNarration` reads the card catalog from it and from `core-data.js`.
+
+
+## Separate deployment lanes
+
+- Frontend: [atlas-frontend.yml](../.github/workflows/atlas-frontend.yml) builds the code-only shell on main pushes that touch frontend inputs, then publishes the checked shell to R2 through the dedicated production OIDC route. The content pointer is unchanged. Set Sites variable `ATLAS_FRONTEND_CD=1` after deploying and verifying the Worker; disabling it restores the bundled shell. The live release endpoint includes the frontend revision independently of content.
+- Content: [atlas-content.yml](../.github/workflows/atlas-content.yml) runs every five minutes (GitHub schedules are best effort) or on dispatch and updates the reviewed browser release only.
+- Worker: deploy through Sites with its existing binding and secrets. Package using `npm run build:shell`; never deploy a Worker through the frontend route. Keep the previous version for rollback.
+- Queue: `npm run queue -- cancel JOB_HASH "reason"` requires maintenance scope; the source remains private and the receipt is terminal. If a job is finalizing, wait and inspect status before retrying cancellation.

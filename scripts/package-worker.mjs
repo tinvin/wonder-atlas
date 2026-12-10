@@ -16,7 +16,7 @@ if (shellOnly) {
       /^const imageIndexes = /m.test(html)) {
     throw new Error('Split and stage core-data.js before packaging the application shell.');
   }
-  const stamp = new Date().toISOString();
+  const stamp = new Date(process.env.SOURCE_DATE_EPOCH ? Number(process.env.SOURCE_DATE_EPOCH)*1000 : Date.now()).toISOString();
   shellHTML = stampTime(stampTime(html, 'site-build', stamp, 'Build '), 'site-code', stamp, 'Code: ')
     .replace(/((?:src|href)=")(\/?[^"#?\s]+\.(?:css|js))(?:\?v=[a-f0-9]+)?"/g,
       (match, start, path) => {
