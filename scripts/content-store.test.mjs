@@ -806,3 +806,54 @@ test('structure-only changes add hubs, move sections, and retain stable links',(
   assert.equal(result.atlasContentSections[0].shelves[0].cards[0].id,'humidity');
   assert.equal(result.atlasContentSections[0].shelves[0].title,'Start here');
 });
+
+test('scoped roadmap notes retain other scopes and release reasons',async()=>{
+  const {request,writer,reader}=await fixture();
+  const post=(path,value,token)=>request(path,{method:'POST',body:JSON.stringify(value),token});
+  const selection={kind:'story',id:'rainfall'};
+  await post('roadmap/seed',{items:[{...selection,title:'Rainfall',status:'planned'}],notes:{series:{guide:'old'},stories:{guide:'keep'}}});
+  const input={scope:'series',expected:{guide:'old'},notes:{guide:'new'}};
+  assert.equal((await post('roadmap/notes',input,reader)).status,403);
+  assert.equal((await post('roadmap/notes',input,writer)).status,200);
+  assert.equal((await post('roadmap/notes',input,writer)).status,412);
+  const {lease}=await (await post('roadmap/claim',selection,writer)).json();
+  assert.equal((await post('roadmap/release',{...selection,lease:lease.id,reason:'Missing source'},writer)).status,200);
+  const result=await (await request('roadmap')).json();
+  assert.deepEqual(result.notes,{series:{guide:'new'},stories:{guide:'keep'}});
+  assert.equal(result.items[0].lastRelease.reason,'Missing source');
+  assert.equal(result.items[0].lease,undefined);
+});
+
+test('maintainer cancellation is terminal and preserves source',async()=>{
+  const {request,writer,bucket}=await fixture();
+  const body=JSON.stringify({kind:'card',name:'river.md',source:'example'});
+  const {id}=await (await request('publish-queue',{method:'POST',body})).json();
+  const path='publish-queue/'+id+'/cancel';
+  const cancel={method:'POST',body:JSON.stringify({reason:'Superseded'})};
+  assert.equal((await request(path,{...cancel,token:writer})).status,403);
+  assert.equal((await request(path,cancel)).status,200);
+  assert.equal((await (await request('publish-queue/'+id)).json()).status,'cancelled');
+  assert.ok(bucket.objects.has('publisher/v1/sources/'+id));
+  await request('publish-queue',{method:'POST',body});
+  assert.equal(bucket.objects.has('publisher/v1/pending/'+id),false);
+});
+
+test('frontend CD is independent of content and accepts only complete code shell',async()=>{
+  const {env,bucket}=await fixture();
+  const {publishFrontend,frontendAsset}=await import('../worker/frontend.mjs');
+  env.ATLAS_FRONTEND_CD='1';
+  const release='a'.repeat(64);
+  await bucket.put('browser/v1/active.json',JSON.stringify({id:release}));
+  await bucket.put('browser/v1/releases/'+release,JSON.stringify({id:release,enabled:true,audience:'owner',files:{}}));
+  const identity={sha:'d'.repeat(40),run_number:10};
+  const html='<time id="site-build" datetime="2026-01-01T00:00:00Z"></time>';
+  const sw='var ATLAS_SHELL = ["/","/app.js"];\nvar ATLAS_BUILD = "2026-01-01";\nvar ATLAS_MANIFEST = "/offline-manifest.json";';
+  const files={'/index.html':html,'/sw.js':sw,'/app.js':'console.log("sample");'};
+  await assert.rejects(publishFrontend(env,identity,{files:{...files,'/atlas-content.js':'private'}}),/Invalid code-only/);
+  await assert.rejects(publishFrontend(env,identity,{files:{'/index.html':html,'/sw.js':sw}}),/Missing frontend shell asset/);
+  assert.equal((await publishFrontend(env,identity,{files})).sha,identity.sha);
+  assert.equal(await (await frontendAsset(new Request(origin+'/app.js'),env,'/app.js')).text(),files['/app.js']);
+  assert.equal((await (await bucket.get('browser/v1/active.json')).json()).id,release);
+  env.ATLAS_FRONTEND_CD='0';
+  assert.equal(await frontendAsset(new Request(origin+'/app.js'),env,'/app.js'),null);
+});

@@ -32,12 +32,16 @@ GitHub OIDC automatically.
 
 ```sh
 npm run next -- renew story STORY_ID LEASE_ID
-npm run next -- release story STORY_ID LEASE_ID
+npm run next -- release story STORY_ID LEASE_ID "Blocked: reason"
+npm run next -- notes series /private/series-notes.json
 npm run next -- complete story STORY_ID LEASE_ID RELEASE_HASH
 npm run next -- put story STORY_ID /private/task.json
 ```
 
 The task JSON needs a title and can include the brief and other planning fields.
+Notes replace only the selected scope (series, stories or features), with a
+concurrency check; retrieve the current notes before editing. Release a blocked
+claim promptly with a short reason; the task becomes available again.
 
 ## Prepare a card pack
 
@@ -118,6 +122,7 @@ npm run queue -- watch JOB_HASH
 npm run queue -- source JOB_HASH /private/job.json
 npm run queue -- source JOB_HASH /private/recovered.md --raw
 npm run queue -- retry JOB_HASH
+npm run queue -- cancel JOB_HASH "Superseded or blocked: reason"
 ```
 
 Source retrieval requires a read credential; the JSON envelope includes the
@@ -133,7 +138,9 @@ Retry requires write and review scopes and requests the production
 [publisher workflow](https://github.com/tinvin/wonder-atlas/actions/workflows/atlas-content.yml)
 with the same hash. The named job runs first, then the rest of the queue. If dispatch is unavailable, use GitHub's Run workflow with
 the job hash or wait for the scheduled publisher. A corrected source produces
-a new job hash; do not retry the obsolete job. Public logs emit only job hashes,
+a new job hash; do not retry the obsolete job. A maintainer can cancel it with
+a reason. Cancellation preserves source and a terminal receipt; it cannot undo
+a published release. Public logs emit only job hashes,
 stage names and fixed error codes. Live progress is best-effort and does not
 block publication if recording fails. A completed receipt takes precedence over
 progress. Historical receipts may lack timestamps and run details.
