@@ -51,6 +51,13 @@ If the user passes overrides (e.g. `/content-tranche units=2 tranches=3`), use t
 > Git. Final report, max 6 lines: `DONE|FAILED`, item ID, release/job hash,
 > one-line note.
 
+## Rights policy
+
+Owner decision (2026-12-10): no licensing or credit gate in this loop. Workers
+use any image source and do not fail items for missing licences. Public-Git
+rules in `AGENTS.md` are unchanged: content, media and franchise names stay
+out of Git.
+
 ## Budget notes
 
 - The orchestrator cannot measure quota. Budget is expressed as unit count; ask
