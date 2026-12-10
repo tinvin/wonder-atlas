@@ -45,6 +45,7 @@ main{padding:50px 0 70px}.section-head{display:flex;align-items:end;justify-cont
 <link rel="stylesheet" href="reading-books.css">
 <link rel="stylesheet" href="scale.css">
 <link rel="stylesheet" href="cutaways.css">
+<link rel="stylesheet" href="passport.css">
 </head>
 <body id="top">
 <header><div class="wrap bar"><a class="brand" href="#top"><span class="compass" aria-hidden="true">✦</span> Wonder Atlas</a><button id="journal-open" class="btn" aria-label="Open bookmarks" title="Bookmarks"><span aria-hidden="true">★</span><span id="count" class="journal-count">0</span></button></div></header>
@@ -55,7 +56,7 @@ main{padding:50px 0 70px}.section-head{display:flex;align-items:end;justify-cont
     <button type="button" class="atlas-nav-arrow" id="atlas-nav-next" aria-label="Show more sections" aria-controls="atlas-destinations"><span aria-hidden="true">›</span></button>
   </div>
 </nav>
-<section class="hero"><div class="hero-art" aria-hidden="true"></div><div class="hero-planet" aria-hidden="true"></div><div class="wrap"><span class="kicker">Field guide</span><h1>Wonder <em>Atlas</em></h1><p>Jump to a faraway galaxy, crack open Earth, and look for crystals. Where will you go first?</p><div class="actions"><button class="btn" id="welcome-audio">🔊 Listen</button><button class="btn" id="surprise">🎲 Surprise me</button><a class="btn" href="#quiz">🧩 Quiz</a></div></div></section>
+<section class="hero"><div class="hero-art" aria-hidden="true"></div><div class="hero-planet" aria-hidden="true"></div><div class="wrap"><span class="kicker">Field guide</span><h1>Wonder <em>Atlas</em></h1><p>Jump to a faraway galaxy, crack open Earth, and look for crystals. Where will you go first?</p><div class="actions"><button class="btn" id="welcome-audio">🔊 Listen</button><button class="btn" id="surprise">🎲 Surprise me</button><a class="btn" href="#quiz">🧩 Quiz</a><a class="btn" href="#passport">📔 My Passport</a></div></div></section>
 <main class="wrap">
 
 <section id="worlds" aria-labelledby="world-title"><div class="section-head"><h2 id="world-title">Explore the atlas</h2></div><div class="world-directory" id="world-list"></div></section>
@@ -70,6 +71,7 @@ main{padding:50px 0 70px}.section-head{display:flex;align-items:end;justify-cont
 <section id="learn-to-read" aria-label="Learn to Read" hidden></section>
 <section id="scale-explorer" aria-label="Scale Explorer" hidden></section>
 <section id="cutaways" aria-label="Cutaways" data-heading-audio="off" hidden></section>
+<section id="passport" class="passport" aria-labelledby="passport-title" data-heading-audio="off" hidden></section>
 <section class="quiz quiz-page" id="quiz" aria-labelledby="quiz-title" data-screen="home" hidden>
   <div class="qz-top">
     <a class="qz-round qz-small qz-leave" id="qz-leave" href="#quiz" aria-label="Back to quiz home" title="Back to quiz home" hidden><span aria-hidden="true">✕</span></a>
@@ -547,6 +549,7 @@ heroImage.src = 'hero.webp';
 <script src="scale.js"></script>
 <script src="cutaway-data.js"></script>
 <script src="cutaways.js"></script>
+<script src="passport.js"></script>
 <script src="quiz-sfx.js"></script>
 <script src="quiz-mascot.js"></script>
 <script src="quiz-rewards.js"></script>

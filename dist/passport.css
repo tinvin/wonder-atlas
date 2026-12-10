@@ -1,0 +1,35 @@
+/* Wonder Passport page (passport.js). Large touch targets; grid and flex gap only (Safari 14.1+). */
+#passport{margin-top:0;padding:clamp(14px,4vw,30px);background:#182638;border:1px solid var(--line);border-radius:var(--radius);display:grid;gap:18px}
+#passport[hidden]{display:none}
+.passport-head{display:grid;gap:8px}
+.passport-head h2{font:700 clamp(2rem,6vw,3rem)/1.15 Georgia,serif;margin:0}
+.passport-head h2:focus,.passport-page-title:focus{outline:none}
+.passport-kicker{display:block;color:var(--gold);font-size:.85rem;font-weight:800;letter-spacing:.12em;text-transform:uppercase}
+.passport-lead,.passport-empty{margin:0;color:var(--dim);font-size:1.15rem;max-width:60ch}
+.passport-contents ul{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:10px}
+.passport-contents .btn{min-height:48px;font-weight:700}
+.passport-book{display:grid;gap:22px}
+.passport-page{scroll-margin-top:12px;border:2px solid #4a3c2a;border-radius:20px;padding:clamp(14px,3vw,24px);background:linear-gradient(160deg,#20304a,#16202f);box-shadow:inset 0 0 0 6px #ffffff06}
+.passport-page-head{display:grid;gap:4px;margin-bottom:16px}
+.passport-page-title{font:700 clamp(1.6rem,4.5vw,2.3rem)/1.15 Georgia,serif;margin:0}
+.passport-page-count{margin:0;color:var(--dim)}
+.passport-stamps{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:14px}
+.passport-stamps li{display:flex}
+.passport-stamp{flex:1;display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px;min-height:196px;padding:16px 12px;border-radius:18px;color:var(--paper);text-decoration:none;border:2px solid transparent;--stamp:#ffd183;--stamp-ink:#20180d}
+a.passport-stamp:hover,a.passport-stamp:focus-visible{border-color:var(--gold);background:#ffffff0d}
+.passport-shelf{--stamp:#ffd183;--stamp-ink:#2a1c08}
+.passport-quiz{--stamp:#8fd9c4;--stamp-ink:#0b2a22}
+.passport-story{--stamp:#f2a9c4;--stamp-ink:#3a1022}
+.passport-seal{display:flex;align-items:center;justify-content:center;width:96px;height:96px;border-radius:50%;flex:none}
+.passport-seal-icon{font-size:2.4rem;line-height:1}
+.is-earned .passport-seal{background:radial-gradient(circle at 35% 30%,#ffffff55,transparent 55%),var(--stamp);color:var(--stamp-ink);border:4px double var(--stamp-ink);box-shadow:0 0 0 4px var(--stamp),0 8px 22px #0006;transform:rotate(-8deg)}
+.is-open .passport-seal{border:3px dashed #ffffff4d;background:#ffffff08}
+.is-open .passport-seal-icon{opacity:.45}
+.passport-stamp-text{display:grid;gap:3px}
+.passport-stamp-title{font-weight:800;font-size:1.08rem;line-height:1.25}
+.passport-stamp-kind{color:var(--dim);font-size:.85rem}
+.passport-stamp-note{font-size:.92rem;line-height:1.3}
+.is-earned .passport-stamp-note{color:var(--gold)}
+.is-open .passport-stamp-note{color:#e0e7ef}
+@media(max-width:540px){.passport-stamps{grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px}.passport-seal{width:80px;height:80px}.passport-stamp{min-height:180px}}
+@media(prefers-reduced-motion:no-preference){a.passport-stamp{transition:background-color .15s,border-color .15s}}
