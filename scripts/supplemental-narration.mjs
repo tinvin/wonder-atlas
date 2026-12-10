@@ -1,6 +1,6 @@
 import {readFileSync} from 'node:fs';
 import {createRequire} from 'node:module';
-import {join} from 'node:path';
+import {join,resolve} from 'node:path';
 import {runInNewContext} from 'node:vm';
 import {headingSpeech} from './narration-text.mjs';
 
@@ -50,5 +50,15 @@ export function supplementalNarration(dist) {
 // for several stamps at once. taxonomy is the compiled taxonomy the browser gets as atlasTaxonomy, so
 // the hub names spoken here match the text the stamp moment shows.
 export function passportNarration(dist, taxonomy) {
-  return createRequire(import.meta.url)(join(dist, 'passport-store.js')).stampNarration(taxonomy);
+  // resolve(): the restore script passes the relative 'dist', which require() would read as a package name.
+  return createRequire(import.meta.url)(resolve(dist, 'passport-store.js')).stampNarration(taxonomy);
+}
+
+// Interactive cutaway lines (dist/cutaway-data.js): each pilot's title and intro ('cutaway-<pilot>')
+// and each part's label and detail ('cutaway-<pilot>-<part>'), the same words the viewer shows.
+export function cutawayNarration(dist) {
+  const sandbox = {};
+  sandbox.globalThis = sandbox;
+  runInNewContext(read(dist, 'cutaway-data.js'), sandbox);
+  return {...sandbox.CutawayCore.narration()};
 }

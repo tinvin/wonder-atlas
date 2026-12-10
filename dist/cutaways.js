@@ -24,20 +24,10 @@
   function all(selector) { return Array.prototype.slice.call(host.querySelectorAll(selector)); }
 
   // ---- narration ----
+  // Each say() is a new turn; a clip that fails for an older turn (it was replaced) stays quiet.
+  var turn = 0;
   function stopSpeech() { try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch (e) {} }
-  function say(clip, text) {
-    stopSpeech();
-    var files = typeof atlasSupplementalNarration === 'undefined' ? null : atlasSupplementalNarration;
-    if (player && files && files[clip]) {
-      try {
-        player.pause();
-        player.src = 'audio/' + files[clip];
-        var started = player.play();
-        if (started && started.catch) started.catch(function () {});
-        return;
-      } catch (e) {}
-    }
-    if (player) player.pause();
+  function speak(text) {
     var synth = window.speechSynthesis;
     if (!synth || typeof SpeechSynthesisUtterance === 'undefined') return;
     try {
@@ -47,7 +37,28 @@
       synth.speak(u);
     } catch (e) {}
   }
+  function say(clip, text) {
+    stopSpeech();
+    var mine = ++turn;
+    var file = core.clipFile(clip, typeof atlasSupplementalNarration === 'undefined' ? null : atlasSupplementalNarration);
+    if (player && file) {
+      try {
+        player.pause();
+        player.src = file;
+        var started = player.play();
+        // A clip that cannot load (offline before it was cached, or removed) still talks.
+        // AbortError / NotAllowedError mean it was replaced or blocked: stay quiet.
+        if (started && started.catch) started.catch(function (error) {
+          if (mine === turn && host && !host.hidden && core.speakInstead(error)) speak(text);
+        });
+        return;
+      } catch (e) {}
+    }
+    if (player) player.pause();
+    speak(text);
+  }
   function quiet() {
+    turn++;
     stopSpeech();
     if (player && !player.paused) player.pause();
   }
@@ -117,7 +128,8 @@
       '<h3 class="cutaway-parts-title" id="cutaway-parts-title">Parts</h3>' +
       '<ol class="cutaway-parts" aria-labelledby="cutaway-parts-title">' + parts + '</ol>' +
       '<details class="cutaway-sources"><summary>Sources &amp; picture notes</summary><ul>' + sources + '</ul>' +
-      '<p>Picture: an original drawing made for Wonder Atlas. Parts are simplified and not drawn to scale.</p></details>';
+      '<p>Picture: an original drawing made for Wonder Atlas. Parts are simplified and not drawn to scale.</p>' +
+      (core.reviewed(p) ? '<p>Facts checked ' + escape(String(p.review.at).slice(0, 10)) + '.</p>' : '') + '</details>';
     applyLayers();
     wire();
   }

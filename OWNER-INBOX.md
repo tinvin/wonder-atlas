@@ -78,6 +78,25 @@ is needed for the live release to carry them.
 
 Status: open
 
+### 2026-12-10 — Review the four cutaway pilots and record their narration
+
+Roadmap milestone `visual-cutaways` asks for at least four reviewed pilots. The
+volcano, castle, moon rocket and human body cutaways in `dist/cutaway-data.js`
+are AI-written text and original SVG drawings with sources listed per pilot; an
+agent fact-check corrected one detail, but every pilot is still
+`review: {status: 'pending'}`. A person should check each part's label, detail
+and dot or leader position against the sources, then set
+`review: {status: 'approved', by, at}` (validation requires both). The viewer
+then shows "Facts checked <date>" under Sources.
+
+The narration build now records the `cutaway-*` lines (`cutawayNarration` in
+`scripts/supplemental-narration.mjs`) like the passport clips, but none are
+recorded yet, so the viewer uses the device voice. Run the content narration
+build in the private content checkout after the review (so the approved words
+are recorded) and publish. The milestone stays unfinished until both are done.
+
+Status: open
+
 ### 2026-12-10 — Bring the live Worker up to date with `main`
 
 Several Worker and infrastructure changes are merged in code but not live yet,

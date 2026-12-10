@@ -327,7 +327,7 @@
         return castleArt();
       },
       hotspots: [
-        { id: 'battlements', label: 'Battlements', x: 0.61, y: 0.21, detail: 'The bumpy tops of castle walls are called battlements. Defenders could hide behind the tall parts and shoot through the gaps.' },
+        { id: 'battlements', label: 'Battlements', x: 0.52, y: 0.09, tx: 0.535, ty: 0.205, detail: 'The bumpy tops of castle walls are called battlements. Defenders could hide behind the tall parts and shoot through the gaps.' },
         { id: 'arrow-slits', label: 'Arrow slits', x: 0.8, y: 0.47, detail: 'These skinny windows are wide on the inside and narrow on the outside. Archers could shoot out, but it was very hard to shoot back in.' },
         { id: 'wall-walk', label: 'Wall walk', x: 0.415, y: 0.56, detail: 'A path ran along the top of the walls so guards could walk around the castle and watch for danger.' },
         { id: 'murder-holes', label: 'Murder holes', x: 0.24, y: 0.555, detail: 'Holes in the ceiling of the gate passage let defenders drop rocks or pour water on attackers, and put out fires lit against the gate.' },
@@ -364,7 +364,7 @@
         { id: 'second-stage', label: 'Second stage', x: 0.52, y: 0.5, detail: 'Next, the second stage fired its five smaller engines for about six minutes. It burned liquid hydrogen, the lightest fuel there is.' },
         { id: 'third-stage', label: 'Third stage', x: 0.7, y: 0.34, tx: 0.7, ty: 0.47, detail: 'The third stage had one engine that fired twice: once to reach orbit around Earth, then again to send the astronauts toward the Moon.' },
         { id: 'lunar-module', label: 'Lunar module', x: 0.8, y: 0.66, tx: 0.8, ty: 0.5, layer: 'inside', detail: 'Folded up inside this cover was the lunar module, the lander that carried two astronauts down to the Moon’s surface. Its top half blasted off again to bring them back.' },
-        { id: 'service-module', label: 'Service module', x: 0.858, y: 0.34, tx: 0.858, ty: 0.48, detail: 'The service module had the engine for steering in space, plus the oxygen, water and electricity the crew needed on the long trip.' },
+        { id: 'service-module', label: 'Service module', x: 0.858, y: 0.34, tx: 0.858, ty: 0.48, detail: 'The service module had a big engine that slowed the spacecraft into orbit around the Moon and later pushed it back toward Earth. It also carried the oxygen, water and electricity the crew needed.' },
         { id: 'command-module', label: 'Command module', x: 0.9, y: 0.66, tx: 0.9, ty: 0.5, detail: 'Three astronauts rode in this small capsule. It was the only part of the whole rocket that came back to Earth, splashing down in the ocean under parachutes.' },
         { id: 'escape-tower', label: 'Escape tower', x: 0.96, y: 0.34, tx: 0.96, ty: 0.5, detail: 'If something went wrong during launch, this little tower had its own rocket to pull the capsule and crew away to safety. It was thrown away once the climb was going well.' }
       ],
@@ -386,16 +386,16 @@
       layers: [{ id: 'organs', label: 'Organs', on: true }, { id: 'bones', label: 'Bones', on: true }],
       art: bodyArt,
       hotspots: [
-        { id: 'brain', label: 'Brain', x: 0.5, y: 0.075, layer: 'organs', detail: 'Your brain is the body’s control center. It is only about two percent of your weight, but it uses about one fifth of your energy.' },
-        { id: 'skull', label: 'Skull', x: 0.44, y: 0.12, layer: 'bones', detail: 'Your skull is a helmet made of bones that have joined together to protect your brain. Your jaw is the only part of it that moves.' },
-        { id: 'lungs', label: 'Lungs', x: 0.455, y: 0.32, layer: 'organs', detail: 'Your lungs pull in air and pass oxygen into your blood. Your left lung is a little smaller than the right one, to make room for your heart.' },
-        { id: 'heart', label: 'Heart', x: 0.52, y: 0.37, layer: 'organs', detail: 'Your heart is a muscle about the size of your fist. It beats about 100,000 times a day, pumping blood all around your body.' },
-        { id: 'ribs', label: 'Ribs', x: 0.585, y: 0.28, layer: 'bones', detail: 'Twelve pairs of curved ribs make a cage that protects your heart and lungs. The cage moves in and out every time you breathe.' },
-        { id: 'liver', label: 'Liver', x: 0.46, y: 0.44, layer: 'organs', detail: 'The liver is your biggest organ inside the body. It cleans your blood, stores energy and makes bile to help digest fat.' },
-        { id: 'stomach', label: 'Stomach', x: 0.555, y: 0.465, layer: 'organs', detail: 'Your stomach is a stretchy, muscly bag. It squeezes and mixes your food with strong acid until it becomes a thick soup.' },
-        { id: 'intestines', label: 'Intestines', x: 0.5, y: 0.535, layer: 'organs', detail: 'Your small intestine is a tube about six meters long, coiled up to fit inside you. It soaks up the goodness from your food.' },
-        { id: 'spine', label: 'Spine', x: 0.5, y: 0.205, layer: 'bones', detail: 'Your spine is a stack of small bones called vertebrae. It holds you up, lets you bend and twist, and protects the nerves that carry messages from your brain.' },
-        { id: 'thigh-bone', label: 'Thigh bone', x: 0.455, y: 0.7, layer: 'bones', detail: 'The thigh bone, called the femur, is the longest and strongest bone in your body. An adult has 206 bones in all.' }
+        { id: 'brain', label: 'Brain', x: 0.2, y: 0.08, tx: 0.5, ty: 0.075, layer: 'organs', detail: 'Your brain is the body’s control center. It is only about two percent of your weight, but it uses about one fifth of your energy.' },
+        { id: 'lungs', label: 'Lungs', x: 0.2, y: 0.24, tx: 0.455, ty: 0.32, layer: 'organs', detail: 'Your lungs pull in air and pass oxygen into your blood. Your left lung is a little smaller than the right one, to make room for your heart.' },
+        { id: 'heart', label: 'Heart', x: 0.2, y: 0.4, tx: 0.52, ty: 0.37, layer: 'organs', detail: 'Your heart is a muscle about the size of your fist. It beats about 100,000 times a day, pumping blood all around your body.' },
+        { id: 'liver', label: 'Liver', x: 0.2, y: 0.56, tx: 0.46, ty: 0.44, layer: 'organs', detail: 'The liver is your biggest organ inside the body. It cleans your blood, stores energy and makes bile to help digest fat.' },
+        { id: 'stomach', label: 'Stomach', x: 0.2, y: 0.72, tx: 0.555, ty: 0.465, layer: 'organs', detail: 'Your stomach is a stretchy, muscly bag. It squeezes and mixes your food with strong acid until it becomes a thick soup.' },
+        { id: 'intestines', label: 'Intestines', x: 0.2, y: 0.88, tx: 0.5, ty: 0.535, layer: 'organs', detail: 'Your small intestine is a tube about six meters long, coiled up to fit inside you. It soaks up the goodness from your food.' },
+        { id: 'skull', label: 'Skull', x: 0.8, y: 0.1, tx: 0.53, ty: 0.125, layer: 'bones', detail: 'Your skull is a helmet made of bones that have joined together to protect your brain. Your jaw is the only part of it that moves.' },
+        { id: 'ribs', label: 'Ribs', x: 0.8, y: 0.3, tx: 0.565, ty: 0.35, layer: 'bones', detail: 'Twelve pairs of curved ribs make a cage that protects your heart and lungs. The cage moves in and out every time you breathe.' },
+        { id: 'spine', label: 'Spine', x: 0.8, y: 0.5, tx: 0.5, ty: 0.46, layer: 'bones', detail: 'Your spine is a stack of small bones called vertebrae. It holds you up, lets you bend and twist, and protects the nerves that carry messages from your brain.' },
+        { id: 'thigh-bone', label: 'Thigh bone', x: 0.8, y: 0.8, tx: 0.545, ty: 0.7, layer: 'bones', detail: 'The thigh bone, called the femur, is the longest and strongest bone in your body. An adult has 206 bones in all.' }
       ],
       sources: [
         { title: 'Nemours KidsHealth: Your body', url: 'https://kidshealth.org/en/kids/htbw/' },
@@ -422,6 +422,17 @@
   // Narration clip id and the words it speaks; shared by the browser and the narration build.
   function introClip(pilot) { return 'cutaway-' + pilot.id; }
   function hotspotClip(pilot, spot) { return 'cutaway-' + pilot.id + '-' + spot.id; }
+  // The recorded file for a clip from atlasSupplementalNarration ({clipId: file}), or null.
+  function clipFile(clip, files) {
+    var file = files && Object.prototype.hasOwnProperty.call(files, clip) ? files[clip] : null;
+    return typeof file === 'string' && /^[a-z0-9][a-z0-9._-]*\.mp3$/.test(file) ? 'audio/' + file : null;
+  }
+  // Whether a failed play() should fall back to the device voice: yes when the file would not load,
+  // no when the clip was replaced (AbortError) or the browser wants a tap first (NotAllowedError).
+  function speakInstead(error) {
+    var name = error && error.name;
+    return name !== 'AbortError' && name !== 'NotAllowedError';
+  }
   function narration() {
     var clips = {};
     pilots.forEach(function (p) {
@@ -468,6 +479,7 @@
       if (!p.sources || !p.sources.length) errors.push(where + ': needs sources');
       (p.sources || []).forEach(function (s) { if (!/^https:\/\//.test(s.url) || !s.title) errors.push(where + ': bad source'); });
       if (!p.review || ['pending', 'approved', 'changes-requested'].indexOf(p.review.status) < 0) errors.push(where + ': bad review status');
+      else if (p.review.status !== 'pending' && (!p.review.by || isNaN(Date.parse(p.review.at)))) errors.push(where + ': a review needs by and at');
       if (!p.provenance || !p.provenance.author || isNaN(Date.parse(p.provenance.createdAt))) errors.push(where + ': needs provenance');
     });
     return errors;
@@ -492,6 +504,9 @@
     find: find,
     svg: svg,
     narration: narration,
+    clipFile: clipFile,
+    speakInstead: speakInstead,
+    reviewed: function (pilot) { return Boolean(pilot.review && pilot.review.status === 'approved'); },
     introClip: introClip,
     hotspotClip: hotspotClip,
     validate: validate,

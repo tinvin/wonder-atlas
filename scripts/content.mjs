@@ -1,6 +1,6 @@
 import { compileTaxonomy, legacyRoutes, loadTaxonomySource, organizeShelves, reservedRoutes } from './taxonomy.mjs';
 import { cardSpeech, digest, headingId, headingSpeech, keepsLegacyVoice, recordingInput, sectionSpeech, speechHashes, speechPlans } from './narration-text.mjs';
-import { passportNarration, supplementalNarration } from './supplemental-narration.mjs';
+import { cutawayNarration, passportNarration, supplementalNarration } from './supplemental-narration.mjs';
 import { bankScript, catalogFromSections, compileBank, loadQuizSources } from './quiz-bank.mjs';
 import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync, readdirSync, realpathSync, statSync, writeFileSync } from 'node:fs';
@@ -114,8 +114,9 @@ function headingLabels(sections, quizPrompts, quizLines = []) {
   return [...new Set([...fixed,...legacyCards,...quizPrompts,...shelfLabels,...quizLines])].sort();
 }
 
-// extras are the older supplemental clips; passport clips are new lines that always get a recording.
-function desiredNarration(sections,titles,headings,extras,passport={}) {
+// extras are the older supplemental clips; current clips (Wonder Passport stamps, cutaway parts) are
+// new lines that always get a recording.
+function desiredNarration(sections,titles,headings,extras,current={}) {
   const cards = sections.flatMap(section=>section.shelves.flatMap(shelf=>shelf.cards))
     .map(card=>({id:card.id,text:cardSpeech(card.narration),fileStem:'atlas-'+card.id}));
   const intros = Object.entries(titles).map(([route,title])=>({
@@ -124,7 +125,7 @@ function desiredNarration(sections,titles,headings,extras,passport={}) {
   const headingsToRead = headings.map(label=>({id:headingId(label),text:headingSpeech(label),fileStem:'heading'}));
   const supplemental = [
     ...Object.entries(extras).map(([id,text])=>({id,text,fileStem:id,supplemental:true})),
-    ...Object.entries(passport).map(([id,text])=>({id,text,fileStem:id,supplemental:true,current:true})),
+    ...Object.entries(current).map(([id,text])=>({id,text,fileStem:id,supplemental:true,current:true})),
   ];
   const clips = [...cards,...intros,...headingsToRead,...supplemental];
   const plans = speechPlans(clips.map(({text})=>text));
@@ -207,7 +208,7 @@ try {
   expect(!bank.errors.length,'Quiz problems (QUIZ.md):\n'+bank.errors.map(e=>'  '+e.where+': '+e.message).join('\n'));
   const quizCompiled = bankScript(bank.items,bank.stats);
   const headings = headingLabels(sections,prompts,bank.lines);
-  const clips = desiredNarration(sections,titles,headings,extras,passportNarration(distribution,taxonomy));
+  const clips = desiredNarration(sections,titles,headings,extras,{...passportNarration(distribution,taxonomy),...cutawayNarration(distribution)});
   const jobs = clips.filter(({id,compatibleHashes})=>!compatibleHashes.includes(lock[id]?.scriptHash) || !validAsset(lock[id].file,'audio'));
   if (command==='narrate') renderNarration(jobs,lock);
   else expect(!jobs.length,'Run npm run content:narrate for '+jobs.map(job=>job.id).join(', ')+'.');

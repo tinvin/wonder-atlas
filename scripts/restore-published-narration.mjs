@@ -3,7 +3,7 @@
 import './use-proxy.mjs';
 import {readFileSync,readdirSync,existsSync,mkdirSync,writeFileSync,renameSync} from 'node:fs';
 import {canReuseLegacyStory,cardSpeech,headingId,headingSpeech,legacyStoryNarrationHash,sectionSpeech,speechHashes,speechPlans,storyNarrationHashes,storySpeech} from './narration-text.mjs';
-import {passportNarration,supplementalNarration} from './supplemental-narration.mjs';
+import {cutawayNarration,passportNarration,supplementalNarration} from './supplemental-narration.mjs';
 import {listPackFiles,readPack,storyFiles,readStory} from './sources.mjs';
 const origin=process.env.ATLAS_SITE_ORIGIN||'https://dj-wonder-atlas.vinm286.chatgpt.site';
 // The Site is owner-only, so public reads get 401. With a catalog token (preview or maintain scope),
@@ -61,10 +61,11 @@ async function restore(){
   want(headingId(label),headingSpeech(label),file);
  }
  if(Object.keys(extras).length){
-  const quiz=Object.keys(extras).some(id=>!id.startsWith('passport-'))?supplementalNarration('dist').clips:{};
+  const quiz=Object.keys(extras).some(id=>!/^(?:passport|cutaway)-/.test(id))?supplementalNarration('dist').clips:{};
+  const cutaways=Object.keys(extras).some(id=>id.startsWith('cutaway-'))?cutawayNarration('dist'):{};
   // Close to the compiled taxonomy; a hub line whose text differs is simply recorded again.
   const passport=passportNarration('dist',{roots:taxonomy.rootOrder||[],titles:Object.fromEntries(titles)});
-  const clips={...quiz,...passport};
+  const clips={...quiz,...passport,...cutaways};
   for(const [id,file] of Object.entries(extras))want(id,clips[id],file);
  }
  const plans=speechPlans(candidates.map(({text})=>text));

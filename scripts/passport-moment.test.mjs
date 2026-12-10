@@ -231,7 +231,7 @@ test('the moment is wired into the page, the narration build and Safari 15', () 
   assert.ok(at('passport-store.js') > 0 && at('passport.js') < at('passport-moment.js') && at('passport-moment.js') < at('quiz.js'));
   // Passport lines are new recordings: the build must not skip them as legacy fixed-name clips.
   const content = read('scripts/content.mjs');
-  assert.match(content, /desiredNarration\(sections,titles,headings,extras,passportNarration\(distribution,taxonomy\)\)/);
+  assert.match(content, /desiredNarration\(sections,titles,headings,extras,\{\.\.\.passportNarration\(distribution,taxonomy\),/);
   assert.match(content, /if \(supplemental && !current && typeof plan==='string' && keepsLegacyVoice\) return \[\];/);
   assert.match(read('scripts/narrate.py'), /'quiz-', 'passport-'\)/);
   const source = read('dist/passport-moment.js').replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, '').replace(/'(?:\\.|[^'\\\n])*'/g, "''");

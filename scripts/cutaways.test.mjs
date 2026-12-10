@@ -40,13 +40,14 @@ test('negative: validation catches broken pilots', () => {
 });
 
 test('dots never overlap, whatever layers are showing', () => {
-  // A 48 px dot on the smallest iPad layout (picture about 720 px wide) covers 80 picture units.
+  // The smallest iPad layout is landscape, with the details beside the picture (about 625 px wide):
+  // a 48 px dot plus a small gap covers 100 of the 1200 picture units.
   for (const pilot of core.pilots) for (const state of layerStates(pilot)) {
     const shown = pilot.hotspots.filter(h => core.visible(h, state));
     for (let i = 0; i < shown.length; i++) for (let j = i + 1; j < shown.length; j++) {
       const [a, b] = [shown[i], shown[j]];
       const gap = Math.hypot((a.x - b.x) * pilot.viewBox[0], (a.y - b.y) * pilot.viewBox[1]);
-      assert.ok(gap >= 80, `${pilot.id}: ${a.id} and ${b.id} overlap (${Math.round(gap)})`);
+      assert.ok(gap >= 100, `${pilot.id}: ${a.id} and ${b.id} overlap (${Math.round(gap)})`);
     }
   }
 });
@@ -111,4 +112,48 @@ test('browser scripts avoid syntax newer than Safari 15', () => {
     assert.ok(!/\?\?=|\|\|=|&&=|\bstatic\s*\{|this\.#/i.test(source), file);
     assert.ok(!/\.at\(|structuredClone|replaceAll\(/.test(source), file);
   }
+});
+
+test('reviews name who checked the facts and when', () => {
+  const pilot = core.pilots[0];
+  const saved = pilot.review;
+  try {
+    pilot.review = {status: 'approved'};
+    assert.ok(core.validate().some(e => e.includes('a review needs by and at')));
+    pilot.review = {status: 'approved', by: 'A reviewer', at: '2026-12-10T00:00:00Z'};
+    assert.deepEqual([...core.validate()], []);
+    assert.equal(core.reviewed(pilot), true);
+  } finally {
+    pilot.review = saved;
+  }
+  assert.equal(core.reviewed({review: {status: 'pending'}}), false);
+});
+
+test('recorded clips come from the narration index and fall back to the device voice only when a file fails', () => {
+  assert.equal(core.clipFile('cutaway-volcano', {'cutaway-volcano': 'cutaway-volcano-0123456789ab.mp3'}), 'audio/cutaway-volcano-0123456789ab.mp3');
+  assert.equal(core.clipFile('cutaway-volcano', {}), null);
+  assert.equal(core.clipFile('cutaway-volcano', null), null);
+  assert.equal(core.clipFile('toString', {}), null);
+  assert.equal(core.clipFile('cutaway-volcano', {'cutaway-volcano': '../x.mp3'}), null);
+  assert.equal(core.speakInstead({name: 'NotSupportedError'}), true);
+  assert.equal(core.speakInstead(undefined), true);
+  assert.equal(core.speakInstead({name: 'AbortError'}), false);
+  assert.equal(core.speakInstead({name: 'NotAllowedError'}), false);
+});
+
+test('the narration build records every cutaway line as a current clip', async () => {
+  const {cutawayNarration} = await import('./supplemental-narration.mjs');
+  const clips = cutawayNarration(new URL('../dist', import.meta.url).pathname);
+  assert.deepEqual(clips, {...core.narration()});
+  assert.equal(clips['cutaway-volcano-crater'], 'Crater. ' + core.find('volcano').hotspots.find(h => h.id === 'crater').detail);
+  const content = readFileSync(new URL('content.mjs', import.meta.url), 'utf8');
+  assert.match(content, /desiredNarration\(sections,titles,headings,extras,\{\.\.\.passportNarration\(distribution,taxonomy\),\.\.\.cutawayNarration\(distribution\)\}\)/);
+  assert.match(content, /\.\.\.Object\.entries\(current\)\.map\(\(\[id,text\]\)=>\(\{id,text,fileStem:id,supplemental:true,current:true\}\)\)/);
+});
+
+test('the viewer plays recorded clips through the shared narrator', () => {
+  const source = read('cutaways.js');
+  assert.match(source, /core\.clipFile\(clip, typeof atlasSupplementalNarration === 'undefined' \? null : atlasSupplementalNarration\)/);
+  assert.match(source, /mine === turn && host && !host\.hidden && core\.speakInstead\(error\)/);
+  assert.match(source, /function quiet\(\) \{\n    turn\+\+;/);
 });

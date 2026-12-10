@@ -130,3 +130,32 @@ test('published cache honours taxonomy title overrides and verifies story titles
   assert.notEqual(stories.legacy.hash,storyNarrationHash(legacy));
  }finally{rmSync(root,{recursive:true,force:true});}
 });
+
+test('published cache restores cutaway and passport clips whose lines still match',()=>{
+ const root=mkdtempSync(join(tmpdir(),'atlas-extra-cache-'));
+ const write=(path,data)=>writeFileSync(join(root,path),typeof data==='string'?data:JSON.stringify(data));
+ try{
+  for(const dir of ['content/sections','dist/audio'])mkdirSync(join(root,dir),{recursive:true});
+  for(const file of ['cutaway-data.js','passport-store.js'])write('dist/'+file,readFileSync(resolve('dist',file),'utf8'));
+  write('content/section-titles.json',{});write('content/taxonomy.json',{hubs:[]});
+  write('content/narration-lock.json',{});
+  const lines=execFileSync(process.execPath,['--input-type=module','-e',
+   "import {cutawayNarration} from "+JSON.stringify(resolve('scripts/supplemental-narration.mjs'))+";console.log(JSON.stringify(cutawayNarration('dist')))"],{cwd:root,encoding:'utf8'});
+  const cutaways=JSON.parse(lines);
+  const plans=speechPlans([cutaways['cutaway-volcano']]);
+  const file=id=>id+'-'+speechHashes(plans.get(cutaways[id]))[0].slice(0,12)+'.mp3';
+  const extras={'cutaway-volcano':file('cutaway-volcano'),'cutaway-castle':'cutaway-castle-000000000000.mp3'};
+  write('published.js','const atlasContentSections = [];\nconst atlasHeadingNarration = {};\nconst atlasSectionNarration = {};\n'+
+   'const atlasSupplementalNarration = '+JSON.stringify(extras)+';\n');
+  write('mock-fetch.mjs',`import {readFileSync} from 'node:fs';
+   globalThis.fetch=async url=>{
+    if(url.endsWith('/atlas-content.js'))return {ok:true,text:async()=>readFileSync('published.js','utf8')};
+    return {ok:true,url,arrayBuffer:async()=>Buffer.concat([Buffer.from('ID3'),Buffer.alloc(200)])};
+   };`);
+  execFileSync(process.execPath,['--import',join(root,'mock-fetch.mjs'),resolve('scripts/restore-published-narration.mjs')],{cwd:root});
+  const lock=JSON.parse(readFileSync(join(root,'content/narration-lock.json'),'utf8'));
+  assert.equal(lock['cutaway-volcano']?.file,'audio/'+extras['cutaway-volcano']);
+  assert.equal(lock['cutaway-castle'],undefined,'A clip recorded for different words must be recorded again');
+  assert(existsSync(join(root,'dist/audio',extras['cutaway-volcano'])));
+ }finally{rmSync(root,{recursive:true,force:true});}
+});
