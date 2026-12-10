@@ -9,10 +9,11 @@
 // Any later change to a scene's title, text, alt text or picture voids the approval, so a merge
 // that drops a fix, or a picture swapped after review, fails the build until it is reviewed again.
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync, realpathSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { join, basename } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { loadStories, storyFiles, readStory } from './sources.mjs';
 import { checkStory, knownWorlds } from './check-stories.mjs';
 
@@ -51,7 +52,7 @@ function find(id) {
 
 function sheet(id, out) {
   const story = find(id);
-  try { execFileSync('node', ['scripts/story-images.mjs', '--include-drafts', id], { stdio: ['ignore', 'inherit', 'pipe'] }); }
+  try { execFileSync('node', [fileURLToPath(new URL('./story-images.mjs', import.meta.url)), '--include-drafts', id], { stdio: ['ignore', 'inherit', 'pipe'] }); }
   catch (e) { console.log('Some pictures could not be fetched: ' + String(e.stderr || '').split('\n').find(l => /Error:/.test(l))?.replace(/^.*Error: /, '')); }
   const missing = [];
   const work = mkdtempSync(join(tmpdir(), 'story-review-'));
@@ -94,7 +95,7 @@ function approve(id, by, note) {
   console.log(`Approved ${id}. Commit ${REVIEWS}/${id}.json together with the story.`);
 }
 
-if (process.argv[1] && import.meta.url === `file://${process.argv[1]}`) {
+if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const args = process.argv.slice(2);
   const flag = name => { const i = args.indexOf('--' + name); return i < 0 ? undefined : args.splice(i, 2)[1]; };
   const by = flag('by'), note = flag('note'), out = flag('out');

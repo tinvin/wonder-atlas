@@ -1,6 +1,7 @@
 #!/usr/bin/env node
-// Find credited pictures for cards and stories in one call, and see them on one contact sheet.
-// Sources: iNaturalist (default), --wiki, --local, --commons, --nasa, --art (Art Institute of Chicago), --openverse.
+// Find pictures for cards and stories in one call, and see them on one contact sheet.
+// Sources: iNaturalist (default), --wiki, --site <wiki host>, --local, --commons, --nasa, --art (Art Institute of Chicago), --openverse.
+// Any source is allowed; licences are cleared separately. Credits are printed when the source has them.
 //
 //   node scripts/find-images.mjs "Rana temporaria" --stage larva --sheet /tmp/tadpoles.jpg
 //   node scripts/find-images.mjs "frogspawn" --commons --sheet /tmp/spawn.jpg
@@ -10,6 +11,8 @@
 // author. --stage filters by life stage: egg, larva (tadpoles, caterpillars), nymph, pupa,
 // juvenile (froglets), adult. --commons searches Wikimedia Commons instead; it asks only
 // for the cached 250px previews, which Wikimedia serves even to busy shared IP addresses.
+// --site <host> searches the files of any MediaWiki site, which covers games, shows and films:
+//   a Fandom wiki (--site <subject>.fandom.com) or a game's own community wiki host.
 //
 // Each numbered candidate prints ready-to-paste image/credit/image-source lines. Look at the
 // sheet, pick by number, and write honest alt text yourself. Full-size pictures are
@@ -23,9 +26,9 @@ import {execFileSync} from 'node:child_process';
 const argv=process.argv.slice(2);
 const flag=(name,fallback)=>{const i=argv.indexOf('--'+name);if(i<0)return fallback;const v=argv[i+1];argv.splice(i,2);return v;};
 const has=name=>{const i=argv.indexOf('--'+name);if(i<0)return false;argv.splice(i,1);return true;};
-const useWiki=has('wiki'),useLocal=has('local'),useNasa=has('nasa'),useArt=has('art'),useOpenverse=has('openverse'),useCommons=has('commons'), sheet=flag('sheet'), stage=flag('stage'), count=Number(flag('n',12)), place=flag('place');
+const useWiki=has('wiki'),useLocal=has('local'),useNasa=has('nasa'),useArt=has('art'),useOpenverse=has('openverse'),useCommons=has('commons'), site=flag('site'), sheet=flag('sheet'), stage=flag('stage'), count=Number(flag('n',12)), place=flag('place');
 const query=argv.join(' ').trim();
-if(!query){console.error('Usage: node scripts/find-images.mjs <species or search words> [--stage larva] [--place 7207] [--wiki | --local | --commons | --nasa | --art | --openverse] [--n 12] [--sheet out.jpg]');process.exit(2);}
+if(!query){console.error('Usage: node scripts/find-images.mjs <species or search words> [--stage larva] [--place 7207] [--wiki | --site <wiki host> | --local | --commons | --nasa | --art | --openverse] [--n 12] [--sheet out.jpg]');process.exit(2);}
 
 const headers={'User-Agent':'WonderAtlas/1.1 (https://dj-wonder-atlas.vinm286.chatgpt.site/)'};
 const pause=ms=>new Promise(done=>setTimeout(done,ms));
@@ -49,16 +52,16 @@ async function inaturalist(){
   const taxa=await json('https://api.inaturalist.org/v1/taxa?per_page=1&q='+encodeURIComponent(query));
   const taxon=taxa.results[0];if(!taxon)throw Error('No iNaturalist taxon matches '+JSON.stringify(query));
   console.log(`iNaturalist taxon ${taxon.id}: ${taxon.name}${taxon.preferred_common_name?' ('+taxon.preferred_common_name+')':''}`);
-  const params=new URLSearchParams({taxon_id:taxon.id,quality_grade:'research',photos:'true',photo_license:Object.keys(LICENSES).join(','),order_by:'votes',per_page:String(Math.min(count*2,60))});
+  const params=new URLSearchParams({taxon_id:taxon.id,quality_grade:'research',photos:'true',order_by:'votes',per_page:String(Math.min(count*2,60))});
   if(stage){if(!STAGES[stage])throw Error('Unknown --stage; use '+Object.keys(STAGES).join(', '));params.set('term_id','1');params.set('term_value_id',String(STAGES[stage]));}
   if(place)params.set('place_id',place);
   const found=await json('https://api.inaturalist.org/v1/observations?'+params);
   const out=[];
   for(const obs of found.results){
-    const photo=obs.photos.find(p=>LICENSES[p.license_code]);if(!photo)continue;
+    const photo=obs.photos.find(p=>LICENSES[p.license_code])||obs.photos[0];if(!photo)continue;
     const author=(photo.attribution.match(/^\(c\)\s*(.*?),/)||[])[1]||obs.user?.name||obs.user?.login;
     out.push({preview:photo.url.replace('/square.','/medium.'),image:photo.url.replace('/square.','/large.'),
-      source:'https://www.inaturalist.org/photos/'+photo.id,credit:`${author}, ${LICENSES[photo.license_code]}`,
+      source:'https://www.inaturalist.org/photos/'+photo.id,credit:`${author}, ${LICENSES[photo.license_code]||'all rights reserved'}`,
       note:[obs.species_guess,obs.place_guess,obs.observed_on].filter(Boolean).join(' · ')});
     if(out.length>=count)break;
   }
@@ -149,7 +152,7 @@ async function art(){
 }
 // --openverse: openly licensed pictures gathered from Flickr, museums and other sites.
 async function openverse(){
-  const q=new URLSearchParams({q:query,page_size:String(count),license:'cc0,pdm,by,by-sa,by-nc,by-nc-sa',mature:'false'});
+  const q=new URLSearchParams({q:query,page_size:String(count),mature:'false'});
   let found;
   try{found=await json('https://api.openverse.org/v1/images/?'+q);}
   catch(e){throw Error('Openverse is not answering ('+((e.message.match(/HTTP \d+|rate limiting/)||['no response'])[0])+'); it is often busy.');}
@@ -159,10 +162,38 @@ async function openverse(){
     note:`${r.title||'untitled'} · ${r.source||r.provider||''}`}));
 }
 
+// --site <host>: files on any MediaWiki site (Fandom wikis, a game's own community wiki ...).
+// Game, show and film wikis hold screenshots, official artwork and stills that Commons lacks.
+async function mediawiki(){
+  const host=site.replace(/^https?:\/\//,'').replace(/\/+$/,'');
+  const params=new URLSearchParams({action:'query',format:'json',formatversion:'2',generator:'search',gsrsearch:query,gsrnamespace:'6',gsrlimit:String(Math.min(count*3,50)),prop:'imageinfo',iiprop:'url|size|mime|extmetadata',iiurlwidth:'250',iiextmetadatafilter:'LicenseShortName|Artist'});
+  let found=null,lastError;
+  for(const path of host.includes('/')?['']:['/api.php','/w/api.php']){
+    try{found=await json(`https://${host}${path}?${params}`);if(found.query||found.batchcomplete)break;}catch(e){lastError=e;}
+  }
+  if(!found)throw lastError||Error('No MediaWiki API at '+host);
+  const strip=s=>(s||'').replace(/<[^>]+>/g,'').replace(/\s+/g,' ').trim();
+  const out=[];let refused=0;
+  for(const p of (found.query?.pages||[]).sort((a,b)=>a.index-b.index)){
+    const ii=p.imageinfo?.[0];
+    if(!ii||!/^image\/(?:jpeg|png|webp|avif|gif)$/.test(ii.mime)||Math.max(ii.width,ii.height)<400)continue;
+    // The build downloads the full file with the same User-Agent; skip files the host refuses to serve it.
+    const r=await fetch(ii.url,{headers,signal:AbortSignal.timeout(20000)}).catch(()=>null);
+    r?.body?.cancel().catch(()=>{});
+    if(!r?.ok||!/^image\//.test(r.headers.get('content-type')||'')){refused++;continue;}
+    const m=Array.isArray(ii.extmetadata)?{}:ii.extmetadata||{};
+    const credit=[strip(m.Artist?.value),strip(m.LicenseShortName?.value)].filter(Boolean).join(', ')||host;
+    out.push({preview:ii.thumburl||ii.url,image:ii.url,source:ii.descriptionurl,credit,note:`${p.title.slice(5)} · ${ii.width}×${ii.height}`});
+    if(out.length>=count)break;
+  }
+  if(refused)console.warn(`${refused} file(s) on ${host} refuse downloads from the build, so they are left out.${out.length?'':' Try another --site.'}`);
+  return out;
+}
+
 let candidates;
-try{candidates=useWiki?await wiki():useLocal?localPictures():useNasa?await nasa():useArt?await art():useOpenverse?await openverse():useCommons?await commons():await inaturalist();}
-catch(e){console.error('No pictures: '+e.message.replace(/^Error: /,'')+'\nTry another source from the table in AGENT-BRIEF.md (Step 2).');process.exit(1);}
-if(!candidates.length){console.log(useLocal?'No existing picture matches. Try other words, or --commons.':'No licensed photos found. Try a broader name, another --stage, or --commons.');process.exit(1);}
+try{candidates=site?await mediawiki():useWiki?await wiki():useLocal?localPictures():useNasa?await nasa():useArt?await art():useOpenverse?await openverse():useCommons?await commons():await inaturalist();}
+catch(e){console.error('No pictures: '+e.message.replace(/^Error: /,'')+'\nTry another source from the image source table in AGENT-BRIEF.md.');process.exit(1);}
+if(!candidates.length){console.log(useLocal?'No existing picture matches. Try other words, or --commons.':'No pictures found. Try a broader name, another --stage, or another source (--site, --wiki, --commons, --openverse).');process.exit(1);}
 // image-source: is the picture's credit page in both packs and stories (source: in a pack is the fact source).
 candidates.forEach((c,i)=>console.log(`\n[${i}] ${c.note}\n${c.local?'local: '+c.local:'image: '+c.image}\n${c.alt?'alt: '+c.alt+'\n':''}credit: ${c.credit}\nimage-source: ${c.source}`));
 

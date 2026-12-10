@@ -5,8 +5,9 @@
 //   npm run stories:lint -- <id>        (no id: every story)
 //
 // Errors fail; warnings are worth a look. It never touches the network.
-import { readFileSync, readdirSync, existsSync } from 'node:fs';
+import { readFileSync, readdirSync, existsSync, realpathSync } from 'node:fs';
 import { basename } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { storyFiles, readStory, listPackFiles, readPack } from './sources.mjs';
 import { checkProvenance } from './check-provenance.mjs';
 import { WORDS_PER_MINUTE, estimateSeconds, MAX_SECONDS_PER_PICTURE, TARGET_SECONDS_PER_PICTURE, maxWordsPerPicture, countWords, readingAge } from './picture-budget.mjs';
@@ -95,11 +96,12 @@ export function checkStory(story, worlds, storyIds) {
   return { errors, warnings, words: total, estimate };
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const only = new Set(process.argv.slice(2));
   const worlds = knownWorlds();
   const storyIds = new Set(storyFiles().map(f => basename(f).replace(/\.(?:md|json)$/, '')));
-  const provenance = checkProvenance();
+  // Same tree as the stories: the working directory (the checkout, or an exported authoring tree).
+  const provenance = checkProvenance(process.cwd());
   let failed = 0;
   for (const file of storyFiles()) {
     const id = basename(file).replace(/\.(?:md|json)$/, '');

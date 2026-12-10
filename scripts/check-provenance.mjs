@@ -1,6 +1,6 @@
 // Require recorded authorship on new and revised catalog content.
 import { createHash } from 'node:crypto';
-import { readFileSync, readdirSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { validProvenance } from '../worker/index.mjs';
@@ -25,7 +25,9 @@ function cardFingerprint(card) {
 }
 
 export function checkProvenance(directory = root) {
-  const legacy = readJson(join(directory, 'content/legacy-provenance.json'));
+  // A code-only checkout or an exported authoring tree has no legacy list: nothing is grandfathered.
+  const legacyFile = join(directory, 'content/legacy-provenance.json');
+  const legacy = existsSync(legacyFile) ? readJson(legacyFile) : { cards: [], sources: {} };
   const legacyCards = new Set(legacy.cards);
   const errors = [];
   const check = (label, value, grandfathered = false) => {
@@ -54,7 +56,7 @@ export function checkProvenance(directory = root) {
     check(pathLabel(file), story.provenance, oldSource(file));
   }
   const sections = join(directory, 'content/sections');
-  for (const file of readdirSync(sections).filter(name => name.endsWith('.json'))) {
+  for (const file of (existsSync(sections) ? readdirSync(sections) : []).filter(name => name.endsWith('.json'))) {
     const section = readJson(join(sections, file));
     for (const shelf of section.shelves) {
       for (const card of shelf.cards) {
