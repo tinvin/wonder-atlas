@@ -49,6 +49,28 @@ as Sites settings, secret values or approvals.
 
 Status: open
 
+### 2026-12-10 — Scheduled publisher has never run
+
+`.github/workflows/atlas-content.yml` has a cron (`13,43 * * * *`), but GitHub
+has recorded no `schedule` runs for it, only manual dispatches. Queued
+publishing jobs therefore wait until an agent with Actions write access
+dispatches the workflow. Check the repository's Actions settings for scheduled
+workflows and that the `ATLAS_STORAGE_CUTOVER` variable is `r2`. Dispatches now
+drain the whole queue, so any one run catches up, but agents without Actions
+access depend on the schedule.
+
+Status: open
+
+### 2026-12-10 — Catalog term in one public `main` commit
+
+Commit `1e22bdc` predates the public-content guard and carries a known catalog
+term in its message and in two script diffs. The current tree is clean, and CI
+now checks only a branch's own commits, so nothing is blocked. Removing it from
+history needs a force-push of `main`, which the repository rules forbid, so it
+is the owner's call whether to leave it.
+
+Status: open
+
 ## Done
 
 _Nothing yet._
