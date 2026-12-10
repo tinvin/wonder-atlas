@@ -635,7 +635,7 @@ test('the unlock form works when the browser omits or obscures Origin', async ()
 });
 
 test('the queued publisher pins the replacement repo ID and keeps authoring data private', async t=>{
-  const {request, env, writer, bucket} = await fixture();
+  const {request, env, writer, reader, bucket} = await fixture();
   env.ATLAS_ACTIONS_REPOSITORY_ID = '9999999999';
   const job = {kind:'card',name:'river.json',source:'{"version":1}'};
   const options = {method:'POST',body:JSON.stringify(job)};
@@ -645,6 +645,15 @@ test('the queued publisher pins the replacement repo ID and keeps authoring data
   const {id} = await first.json();
   assert.equal((await (await request('publish-queue',options)).json()).id,id);
   assert.equal(bucket.objects.size,2);
+  assert.equal((await request('publish-queue/'+id,{token:null})).status,401);
+  assert.equal((await request('publish-queue/'+id+'/source',{token:null})).status,401);
+  assert.equal((await (await request('publish-queue/'+id,{token:reader})).json()).status,'queued');
+  assert.deepEqual(await (await request('publish-queue/'+id+'/source',{token:reader})).json(),job);
+  assert.equal((await request('publish-queue/'+id+'/retry',{method:'POST',token:writer})).status,403);
+  const listing=await (await request('publish-queue?state=pending')).json();
+  assert.equal(listing.items[0].id,id);
+  assert.equal(listing.items[0].source,undefined);
+  assert.equal((await (await request('publish-queue/'+'0'.repeat(64))).json()).status,'unknown');
 
   const algorithm = {name:'RSASSA-PKCS1-v1_5',hash:'SHA-256',modulusLength:2048,
     publicExponent:new Uint8Array([1,0,1])};
@@ -663,7 +672,7 @@ test('the queued publisher pins the replacement repo ID and keeps authoring data
     repository_id:env.ATLAS_ACTIONS_REPOSITORY_ID,
     workflow_ref:'tinvin/wonder-atlas/.github/workflows/atlas-content.yml@refs/heads/main',
     ref:'refs/heads/main',event_name:'workflow_dispatch',runner_environment:'github-hosted',
-    environment:'wonder-atlas-production',sha:'a'.repeat(40),run_number:1,run_attempt:1,
+    environment:'wonder-atlas-production',sha:'a'.repeat(40),run_id:'987',run_number:1,run_attempt:1,
     nbf:now-1,iat:now-1,exp:now+100
   };
   async function call(path, variations={}, options={}) {
@@ -687,13 +696,41 @@ test('the queued publisher pins the replacement repo ID and keeps authoring data
     method:'POST',body:JSON.stringify({promote:true})
   })).status,403);
 
+  const progress=(body,variations={})=>call('queue/'+id+'/progress',variations,{method:'POST',body:JSON.stringify(body)});
+  assert.equal((await progress({stage:'images',status:'running'},{environment:'test'})).status,403);
+  assert.equal((await progress({stage:'private filename',status:'running'})).status,422);
+  assert.equal((await progress({stage:'images',status:'failed',reason:'private text'})).status,422);
+  assert.equal((await progress({stage:'images',status:'running'})).status,200);
+  let status=await (await request('publish-queue/'+id)).json();
+  assert.equal(status.status,'running');
+  assert.equal(status.phase,'images');
+  assert.equal(status.runUrl,'https://github.com/tinvin/wonder-atlas/actions/runs/987');
+  assert.equal((await progress({stage:'narration',status:'failed',reason:'command_failed'})).status,200);
+  status=await (await request('publish-queue/'+id)).json();
+  assert.equal(status.status,'failed');
+  assert.equal(status.progress.reason,'command_failed');
+  await progress({stage:'read-job',status:'running'},{run_id:'988',run_number:2});
+  await progress({stage:'publish',status:'running'});
+  status=await (await request('publish-queue/'+id)).json();
+  assert.equal(status.phase,'read-job');
+  assert.equal(status.run,'988');
   const key = '1'.repeat(64);
   const audio = new Uint8Array([4,5,6]);
   assert.equal((await call('narration/'+key,{}, {method:'PUT',body:audio})).status,200);
   assert.deepEqual(new Uint8Array(await (await call('narration/'+key)).arrayBuffer()),audio);
-  assert.equal((await call('queue/'+id,{},{
-    method:'POST',body:JSON.stringify({release:'b'.repeat(64)})
+  const release='b'.repeat(64);
+  assert.equal((await call('queue/'+id,{},{method:'POST',body:JSON.stringify({release})})).status,422);
+  await bucket.put('browser/v1/releases/'+release,'{}');
+  assert.equal((await call('queue/'+id,{run_id:'988',run_number:2},{
+    method:'POST',body:JSON.stringify({release})
   })).status,200);
+  status=await (await request('publish-queue/'+id)).json();
+  assert.equal(status.status,'published');
+  assert.equal(status.release,release);
+  assert.equal(status.run,'988');
+  assert.ok(status.finishedAt);
+  assert.deepEqual(await (await request('publish-queue/'+id+'/source')).json(),job);
+  assert.equal((await (await request('publish-queue?state=finished')).json()).items[0].id,id);
   assert.equal((await call('queue/'+id)).status,404);
   assert.ok(bucket.objects.has('publisher/v1/sources/'+id));
   assert.ok(bucket.objects.has('publisher/v1/receipts/'+id));
@@ -701,6 +738,29 @@ test('the queued publisher pins the replacement repo ID and keeps authoring data
   assert.equal((await request('publish-queue',{method:'POST',body:JSON.stringify(quiz)})).status,202);
   assert.equal((await request('publish-queue',{method:'POST',body:JSON.stringify({...quiz,kind:'reading',name:'reading-data.json'})})).status,202);
   assert.equal((await request('publish-queue',{method:'POST',body:JSON.stringify({...quiz,kind:'other'})})).status,422);
+});
+
+test('historical queue receipts are visible through both agent API and owner MCP', async ()=>{
+  const {request,bucket,env}=await fixture();
+  env.ATLAS_EDITOR_EMAIL='owner@example.org';
+  env.ATLAS_STORAGE_CUTOVER='r2';
+  const job={kind:'quiz',name:'example.json',source:'{}'};
+  const {id}=await (await request('publish-queue',{method:'POST',body:JSON.stringify(job)})).json();
+  const release='c'.repeat(64);
+  await bucket.put('publisher/v1/receipts/'+id,JSON.stringify({id,release}));
+  await bucket.delete('publisher/v1/pending/'+id);
+  const status=await (await request('publish-queue/'+id)).json();
+  assert.equal(status.status,'published');
+  assert.equal(status.release,release);
+  assert.equal(status.finishedAt,undefined);
+  const owner={'oai-authenticated-user-id':'test-owner','oai-authenticated-user-email':'owner@example.org'};
+  const call=async(name,args)=>JSON.parse((await (await worker.fetch(new Request(origin+'/mcp',{
+    method:'POST',headers:owner,body:JSON.stringify({jsonrpc:'2.0',id:1,method:'tools/call',params:{name,arguments:args}})
+  }),env)).json()).result.content[0].text);
+  assert.equal((await call('content_pack_status',{id})).release,release);
+  assert.equal((await call('list_content_packs',{state:'finished'})).items[0].id,id);
+  assert.equal((await call('retry_content_pack',{id})).status,'published');
+  assert.deepEqual(await (await request('publish-queue/'+id+'/source')).json(),job);
 });
 
 test('roadmap claims are atomic, private to the holder, and reusable on release', async ()=>{

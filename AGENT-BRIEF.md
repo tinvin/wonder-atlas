@@ -107,18 +107,44 @@ npm run ship -- /private/structure.json --r2 --now
 npm run ship -- /private/quiz-bank.js --meta /private/quiz-meta.json --r2
 ```
 
-A direct publish returns a release hash. A queued publish returns a job hash.
-The [publisher workflow](https://github.com/tinvin/wonder-atlas/actions/workflows/atlas-content.yml)
-runs on its schedule. If you have GitHub Actions write access, dispatch it with
-that job hash for an immediate run; that run publishes the named job first, then the
-rest of the queue, so a dispatch cancelled while waiting is covered by the next one. A successful run logs the job and release
-hashes. A failed run logs `<job> failed at <stage>: <reason>` (stages: read-job,
-read-release, prepare-<kind>, images, narration-cache, narration-setup, narration,
-narration-upload, publish, complete-job). The job stays
-queued, so fix the cause and redispatch the same job hash, or resubmit a corrected pack.
-Check the live collection or the authenticated browser preview before
-completing the roadmap claim. If a release changes while you prepare a direct
-delta, read the current release and recheck the delta before retrying.
+A direct publish returns a release hash. A queued publish returns a job hash,
+which is also the receipt ID in ChatGPT's `content_pack_status` tool.
+
+```sh
+npm run queue -- list pending
+npm run queue -- list finished
+npm run queue -- status JOB_HASH
+npm run queue -- watch JOB_HASH
+npm run queue -- source JOB_HASH /private/job.json
+npm run queue -- source JOB_HASH /private/recovered.md --raw
+npm run queue -- retry JOB_HASH
+```
+
+Source retrieval requires a read credential; the JSON envelope includes the
+original kind, filename, source and (for stories) review. Use `--raw` only for
+the original source text; it does not include the review. The CLI refuses to
+overwrite an existing output file. Keep all retrieved files private. Status
+and list never contain source text. Lists accept a cursor as the third argument.
+The status includes the current stage, run URL, attempt, timestamps, sanitized
+failure reason and release hash when published. A failed job remains queued for
+retry; an interrupted run is detected from GitHub when available.
+
+Retry requires write and review scopes and requests the production
+[publisher workflow](https://github.com/tinvin/wonder-atlas/actions/workflows/atlas-content.yml)
+with the same hash. The named job runs first, then the rest of the queue. If dispatch is unavailable, use GitHub's Run workflow with
+the job hash or wait for the scheduled publisher. A corrected source produces
+a new job hash; do not retry the obsolete job. Public logs emit only job hashes,
+stage names and fixed error codes. Live progress is best-effort and does not
+block publication if recording fails. A completed receipt takes precedence over
+progress. Historical receipts may lack timestamps and run details.
+
+For direct publishing, the reviewed delta must contain `kind`, `expected`
+(the current release hash), `source`, `provenance` (including a nonempty
+`source`, authoring model and UTC timestamp), `changes` and `assets` (relative
+paths and SHA-256 hashes). See the storage runbook for the full format.
+Check the live collection or authenticated browser preview before completing the
+roadmap claim. If the release changes while preparing a delta, read the current
+release and recheck the delta before retrying.
 
 If a task is blocked on the Site owner or on infrastructure (a Worker deploy,
 a Sites secret or variable, a missing scope or an approval), add a request to

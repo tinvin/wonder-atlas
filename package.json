@@ -39,6 +39,7 @@
     "reading:build": "node scripts/reading.mjs build",
     "reading:check": "node scripts/reading.mjs check",
     "check:public": "node scripts/check-public-content.mjs",
-    "try:quiz": "node scripts/quiz-sample.mjs && node scripts/preview.mjs"
+    "try:quiz": "node scripts/quiz-sample.mjs && node scripts/preview.mjs",
+    "queue": "node scripts/queue.mjs"
   }
 }

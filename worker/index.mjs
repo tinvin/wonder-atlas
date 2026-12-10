@@ -4,6 +4,7 @@ import {BrowserProjection} from './content-store/browser.mjs';
 import {Catalog, ContentError, idPattern} from './content-store/catalog.mjs';
 import {r2Store} from './content-store/r2.mjs';
 import {flagRoute} from './flags.mjs';
+import {publisherStatus,publisherProgress,publisherComplete,publisherList,enqueuePublisher,publisherDispatch} from './content-store/publisher-queue.mjs';
 
 const githubIssuer = 'https://token.actions.githubusercontent.com';
 const githubAudience = 'https://dj-wonder-atlas.vinm286.chatgpt.site/atlas-release';
@@ -238,7 +239,7 @@ const tools = [
   {name:'content_pack_status',description:'Check the current phase, timestamps, card count, GitHub run, and failure details for a submitted pack.',
     inputSchema:fields({id:receiptId},['id'])},
   {name:'list_content_packs',description:'List queued or finished Wonder Atlas packs without needing a receipt ID. Supports pagination.',
-    inputSchema:fields({state:{type:'string',enum:['pending','finished']},limit:{type:'integer',minimum:1,maximum:25},cursor:{type:'string'}},[])},
+    inputSchema:fields({state:{type:'string',enum:['pending','finished']},limit:{type:'integer',minimum:1,maximum:25},cursor:{type:'string'},queue:{type:'string',enum:['current','legacy']}},[])},
   {name:'retry_content_pack',description:'Request intake for one queued pack by receipt ID without submitting another pack. Patch and resubmit content that has failed validation.',
     inputSchema:fields({id:receiptId},['id'])},
   {name:'content_publisher_status',description:'Check publisher availability, the last live release, and whether GitHub dispatch is configured.',
@@ -456,8 +457,27 @@ async function workflowState(env,run) {
 
 const terminalStatus = receipt => ({...receipt,phase:receipt.status,runUrl:runUrl(receipt.run)});
 
+async function modernStatus(env,id,checkRun=true) {
+  const modern=await publisherStatus(r2Store(env.BUCKET),id);
+  const workflow=checkRun && modern.status!=='unknown' ? await workflowState(env,modern.run) : undefined;
+  if (['running','queued'].includes(modern.status) && workflow?.status==='completed') return {...modern,status:'interrupted',workflow};
+  return {...modern,workflow};
+}
+
+async function retryPublisher(env,id) {
+  const status=await modernStatus(env,id);
+  if (!['queued','failed','interrupted'].includes(status.status)) return status;
+  if (status.phase==='dispatch_requested' && !status.workflow?.conclusion &&
+      Date.now()-Date.parse(status.dispatch.attemptedAt)<120000) return status;
+  const dispatch={...await requestWorkflow(env,{id},{id}),attemptedAt:new Date().toISOString()};
+  await publisherDispatch(r2Store(env.BUCKET),id,dispatch);
+  return {...await modernStatus(env,id,false),dispatch};
+}
+
 async function packStatus(env,id,checkRun) {
   const bucket = env.BUCKET;
+  const modern=await modernStatus(env,id,checkRun);
+  if (modern.status!=='unknown') return modern;
   const receipt = await storedJson(bucket,receiptKey(id));
   if (receipt) return terminalStatus(receipt);
   const [entry,dispatch,progress] = await Promise.all([
@@ -507,6 +527,12 @@ async function mcp(request,env) {
     if (data.params.name==='submit_content_pack') {
       verifyPack(args);
       const pack={version:1,provenance:args.provenance,sections:args.sections};
+      if (env.ATLAS_STORAGE_CUTOVER==='r2') {
+        const {id}=await enqueuePublisher(r2Store(env.BUCKET),utf8.encode(JSON.stringify({
+          kind:'card',name:'submitted-pack.json',source:JSON.stringify(pack)
+        })));
+        return toolResult(await retryPublisher(env,id));
+      }
       const id=await digest(utf8.encode(JSON.stringify(pack)));
       const prior=await env.BUCKET.get(receiptKey(id));
       if (prior) return toolResult(await prior.json());
@@ -522,6 +548,8 @@ async function mcp(request,env) {
     }
     if (data.params.name==='retry_content_pack') {
       require(typeof args.id==='string' && hash.test(args.id),'Supply the receipt ID.');
+      const modern=await publisherStatus(r2Store(env.BUCKET),args.id);
+      if (modern.status!=='unknown') return toolResult(await retryPublisher(env,args.id));
       const status=await packStatus(env,args.id,true);
       if (status.status!=='queued' || status.phase==='importing' ||
           (status.workflow && status.workflow.status!=='completed')) return toolResult(status);
@@ -529,9 +557,14 @@ async function mcp(request,env) {
       return toolResult(await packStatus(env,args.id,false));
     }
     if (data.params.name==='list_content_packs') {
-      const {state='pending',limit=10,cursor} = args;
+      const {state='pending',limit=10,cursor,queue='current'} = args;
       require(['pending','finished'].includes(state) && Number.isInteger(limit) && limit>=1 && limit<=25 &&
-        (cursor===undefined || (typeof cursor==='string' && cursor.length<=2048)),'Invalid state, limit, or cursor.');
+        (cursor===undefined || (typeof cursor==='string' && cursor.length<=2048)) && ['current','legacy'].includes(queue),'Invalid state, limit, or cursor.');
+      if (env.ATLAS_STORAGE_CUTOVER==='r2' && queue!=='legacy') {
+        const page=await publisherList(env.BUCKET,{state,limit,cursor});
+        const items=await Promise.all(page.ids.map(id=>packStatus(env,id,false)));
+        return toolResult({state,items,nextCursor:page.nextCursor});
+      }
       const prefix = state==='pending' ? 'queue/pending/' : 'queue/receipts/';
       const page = await env.BUCKET.list({prefix,limit,cursor});
       const items = await Promise.all(page.objects.map(object=>packStatus(env,object.key.slice(prefix.length,-5),false)));
@@ -545,12 +578,12 @@ async function mcp(request,env) {
     }
     return toolResult({error:'Unknown Wonder Atlas tool.'},true);
   } catch (error) {
-    if (error instanceof RequestError) return toolResult({error:error.message},true);
+    if (error instanceof RequestError || error instanceof ContentError) return toolResult({error:error.message},true);
     throw error;
   }
 }
 
-async function actionsPublisher(request,env) {
+async function actionsPublisher(request,env,identity) {
   const url=new URL(request.url);
   const [, , , resource,id,action]=url.pathname.split('/');
   const method=request.method;
@@ -559,20 +592,21 @@ async function actionsPublisher(request,env) {
   if (resource==='queue') {
     if (method==='GET' && !id) {
       const page=await env.BUCKET.list({prefix:base+'pending/',limit:20});
-      return json({ids:page.objects.map(object=>object.key.slice((base+'pending/').length))});
+      const ids=page.objects.map(object=>object.key.slice((base+'pending/').length));
+      const pending=await Promise.all(ids.map(async id=>await storage.get(base+'receipts/'+id)?null:id));
+      return json({ids:pending.filter(Boolean)});
     }
-    require(hash.test(id ?? '') && !action,'Invalid publishing job ID.');
+    require(hash.test(id ?? ''),'Invalid publishing job ID.');
+    if (method==='POST' && action==='progress') return json(await publisherProgress(storage,id,await bodyJSON(request,1024),identity));
+    require(!action,'Invalid publishing queue operation.');
     if (method==='GET') {
-      require(await storage.get(base+'pending/'+id),'Publishing job is not pending.',404);
+      require(await storage.get(base+'pending/'+id) && !(await storage.get(base+'receipts/'+id)),'Publishing job is not pending.',404);
       const object=await storage.get(base+'sources/'+id);
       return new Response(object?.body,{status:object?200:404,headers:{'cache-control':'private, no-store'}});
     }
     if (method==='POST') {
       const {release}=await bodyJSON(request,1024);
-      require(hash.test(release ?? ''),'Missing published release ID.');
-      await storage.put(base+'receipts/'+id,JSON.stringify({id,release}),null);
-      await env.BUCKET.delete(base+'pending/'+id);
-      return json({id,release});
+      return json(await publisherComplete(storage,id,release,identity));
     }
   }
   if (resource==='narration' && hash.test(id ?? '') && !action) {
@@ -659,7 +693,8 @@ const router = {
       if (path.startsWith('/api/atlas-content/') &&
           (env.ATLAS_CONTENT_AGENT_HASHES || env.ATLAS_CONTENT_EXTERNAL_AGENT ||
            env.ATLAS_CONTENT_PUBLISHER || env.ATLAS_FULL_AGENT_ACCESS === '1')) {
-        return await contentApi(request,env,(route,source)=>browserShell(new Request(new URL(route,request.url)),env,route,source));
+        return await contentApi(request,env,(route,source)=>browserShell(new Request(new URL(route,request.url)),env,route,source),undefined,
+          {status:id=>modernStatus(env,id),retry:id=>retryPublisher(env,id)});
       }
       if (path==='/mcp' && request.method==='POST') return await mcp(request,env);
       if (path==='/api/atlas-feedback') return await feedback(request,env,context);
@@ -668,7 +703,7 @@ const router = {
         const identity=await githubIdentity(request,env.ATLAS_ACTIONS_REPOSITORY_ID);
         require(identity.environment==='wonder-atlas-production' &&
           ['schedule','workflow_dispatch'].includes(identity.event_name),'Production workflow job required.',403);
-        return await actionsPublisher(request,env);
+        return await actionsPublisher(request,env,identity);
       }
       if (path.startsWith('/api/atlas-ci/')) {
         require(env.ATLAS_STORAGE_CUTOVER!=='r2','Legacy Actions publication is disabled.',410);

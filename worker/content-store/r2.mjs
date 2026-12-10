@@ -4,7 +4,7 @@ export function r2Store(bucket) {
     async get(key, range) {
       const object = await bucket.get(key, range ? {range} : undefined);
       if (!object) return null;
-      return {version: object.etag, size: object.size, body: object.body, json: () => object.json()};
+      return {version: object.etag, size: object.size, uploaded: object.uploaded, body: object.body, json: () => object.json()};
     },
     async put(key, body, expected) {
       const onlyIf = expected === null
