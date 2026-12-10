@@ -81,7 +81,7 @@ Status: open
 ### 2026-12-10 — Review the four cutaway pilots and record their narration
 
 Roadmap milestone `visual-cutaways` asks for at least four reviewed pilots. The
-volcano, castle, moon rocket and human body cutaways in `dist/cutaway-data.js`
+volcano, castle, moon rocket and human body cutaways in the R2 browser asset `/cutaway-data.js` (hydrate into an ignored private authoring checkout)
 are AI-written text and original SVG drawings with sources listed per pilot; an
 agent fact-check corrected one detail, but every pilot is still
 `review: {status: 'pending'}`. A person should check each part's label, detail

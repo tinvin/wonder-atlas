@@ -9,10 +9,11 @@ const catalogScripts = new Set([
   '/images.js', '/expansion-photos.js', '/expansion.js', '/astro-data.js', '/atlas-volume2.js',
   '/atlas-volume2-art.js', '/immune-data.js', '/immune-art.js', '/astro-photos.js', '/quiz-art.js',
   '/galaxy-map.js', '/atlas-content.js', '/quiz-bank.js', '/quiz-data.js', '/quiz-volume2.js', '/immune-quiz.js',
-  '/stories-data.js', '/reading-data.js', '/core-data.js'
+  '/stories-data.js', '/reading-data.js', '/core-data.js', '/scale-data.js', '/cutaway-data.js'
 ]);
-// The question bank is additive: the quiz UI already supports an absent bank.
-const optionalScripts = new Set(['/quiz-bank.js']);
+// Optional feature data may be absent during a rollback or first publication.
+// Keep the rest of the application and its offline cache working in that case.
+const optionalScripts = new Set(['/quiz-bank.js', '/scale-data.js', '/cutaway-data.js', '/how-it-works-data.js']);
 const suffixes = new Map([
   ['webp', 'image/webp'], ['avif', 'image/avif'], ['jpg', 'image/jpeg'], ['jpeg', 'image/jpeg'],
   ['png', 'image/png'], ['gif', 'image/gif'], ['mp3', 'audio/mpeg'], ['m4a', 'audio/mp4'],
@@ -27,8 +28,10 @@ function mediaType(path) {
   return mediaPath.test(path) ? suffixes.get(path.split('.').at(-1)) : undefined;
 }
 
+const catalogScript = path => catalogScripts.has(path) || /^\/[A-Za-z0-9_-]+-data\.js$/.test(path);
+
 export function contentPath(path) {
-  return typeof path === 'string' && (catalogScripts.has(path) || mediaType(path));
+  return typeof path === 'string' && (catalogScript(path) || mediaType(path));
 }
 
 function contentTag(reference) {
@@ -191,7 +194,7 @@ export class BrowserProjection {
     const required = new Set(JSON.parse(shell[1]).map(route => route.split('?')[0]).filter(contentPath));
     for (const match of html.matchAll(/<script src="(\/?[^"\s]+)"/g)) {
       const route = '/' + match[1].replace(/^\//, '').split('?')[0];
-      if (catalogScripts.has(route)) required.add(route);
+      if (catalogScript(route)) required.add(route);
     }
     for (const route of required) check(files[route] || optionalScripts.has(route), 422, 'Browser release lacks ' + route);
   }
@@ -215,7 +218,7 @@ export class BrowserProjection {
     if (!special) {
       const reference = files[path];
       if (!reference) return response(null, {}, 404);
-      return this.serveAsset(request, reference, catalogScripts.has(path), active.audience === 'owner');
+      return this.serveAsset(request, reference, catalogScript(path), active.audience === 'owner');
     }
     if (path === '/offline-manifest.json') {
       const requested = new URL(request.url).searchParams.get('v');
@@ -262,7 +265,7 @@ export class BrowserProjection {
       })
       .replace(/(<script src=")(\/?[^"\s]+)(")/g, (match, before, route, after) => {
         const path = '/' + route.replace(/^\//, '');
-        check(!catalogScripts.has(path.split('?')[0]) || Boolean(files[path.split('?')[0]]),
+        check(!catalogScript(path.split('?')[0]) || Boolean(files[path.split('?')[0]]),
           503, 'Published catalog is missing a browser script.');
         const updated = versionURL(path, files, manifestHash);
         return updated === path ? match : before + updated + after;

@@ -173,3 +173,20 @@ A local compile (`content.mjs`, narration) needs the browser data files, `core-d
 - Content: [atlas-content.yml](../.github/workflows/atlas-content.yml) runs every five minutes (GitHub schedules are best effort) or on dispatch and updates the reviewed browser release only.
 - Worker: deploy through Sites with its existing binding and secrets. Package using `npm run build:shell`; never deploy a Worker through the frontend route. Keep the previous version for rollback.
 - Queue: `npm run queue -- cancel JOB_HASH "reason"` requires maintenance scope; the source remains private and the receipt is terminal. If a job is finalizing, wait and inspect status before retrying cancellation.
+
+## Visual explorer data
+All top-level `*-data.js` scripts, including the three visual explorer bundles, are R2 browser assets, not frontend code.
+They retain their original browser URLs; the shell and offline cache receive
+content-versioned URLs from the active release. The features are additive so
+a missing dataset during a rollback does not break the rest of the shell.
+Code-only CI validates the wiring and denylist; private content tests run
+when the scripts are hydrated into the ignored `dist/` paths. Run
+`node --test scripts/cutaways.test.mjs scripts/scale.test.mjs` in that
+hydrated checkout before publishing any data edit. Use the storage stage
+command with a manifest of changed files and hashes to publish them, and
+verify both assets through authenticated browser preview. Do not commit
+the manifest, actual data, artwork or narration to public Git.
+
+Frontend Actions deploy on main pushes that change the code shell; Worker
+deployments require Sites. The hourly Sites reconciliation covers Worker
+revisions, not routine frontend pushes. Content releases remain independent.

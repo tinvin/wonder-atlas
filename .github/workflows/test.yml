@@ -33,5 +33,6 @@ jobs:
             base="$(git merge-base "origin/$ATLAS_DEFAULT_BRANCH" "$ATLAS_CHECK_HEAD" || true)"
           fi
           npm run check:public -- --range "${base:-$ATLAS_CHECK_BASE}" "$ATLAS_CHECK_HEAD"
+      - run: npm run check:public -- --tree
       - run: npm test
       - run: npm run build:shell

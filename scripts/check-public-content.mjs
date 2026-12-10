@@ -91,6 +91,11 @@ function checkRange(base, head, knownRemote=[]) {
 try {
   const [mode='--staged',...args] = process.argv.slice(2);
   if (mode==='--staged' && !args.length) checkDiff('staged',['--cached']);
+  else if (mode==='--tree' && !args.length) {
+    for (const path of git('ls-files','-z').split('\0').filter(Boolean)) {
+      if (privatePath(path)) problems.add('tree: R2 content path '+JSON.stringify(path));
+    }
+  }
   else if (mode==='--message' && args.length===1) {
     const message = readFileSync(args[0],'utf8').split('\n').filter(line=>!line.startsWith('#')).join('\n');
     if (hasFranchise(message)) problems.add('staged: franchise term in commit message');
@@ -103,7 +108,7 @@ try {
       checkRange(base,head,knownRemote);
     }
   } else if (mode==='--range' && args.length===2) checkRange(...args);
-  else throw new Error('Use --staged, --message <file>, --outgoing, or --range <base> <head>.');
+  else throw new Error('Use --staged, --tree, --message <file>, --outgoing, or --range <base> <head>.');
 
   if (problems.size) {
     console.error('Public repository check failed. Move catalog material to R2 or remove it from the proposed commits.');

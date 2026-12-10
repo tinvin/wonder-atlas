@@ -69,3 +69,16 @@ test('commit message check catches known names and skips standard Git comments',
   write('message',marker+'\n');
   assert.equal(check(['--message','message']).status,1);
 });
+
+test('visual-explorer content paths cannot enter Git or remain tracked',t=>{
+  const {cwd,git,check,write}=fixture(t);
+  mkdirSync(join(cwd,'dist'));
+  for (const file of ['scale-data.js','cutaway-data.js','example-data.js']) {
+    write('dist/'+file,'neutral synthetic test');
+    git('add','dist/'+file);
+  }
+  assert.equal(check().status,1);
+  assert.equal(check(['--tree']).status,1);
+  git('rm','--cached','-f','dist/scale-data.js','dist/cutaway-data.js','dist/example-data.js');
+  assert.equal(check(['--tree']).status,0);
+});

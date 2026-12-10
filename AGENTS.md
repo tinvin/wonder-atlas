@@ -27,7 +27,8 @@ Enable the public-content Git hooks once per checkout with
 `git config --local core.hooksPath .githooks`. If the checkout already uses
 custom hooks, keep them and run the checks below or call these hooks from them.
 
-- Before committing, run `npm run check:public` on the staged changes.
+- Before committing, run `npm run check:public` on the staged changes and `npm run check:public -- --tree` against the complete tracked path list.
+- All top-level `dist/*-data.js` datasets are private R2 assets. Hydrate them with `scripts/export-authoring-tree.mjs` into a private authoring checkout to run their content validations. Never add them to Git.
 - Before pushing, run `npm run check:public -- --range <remote-tip> HEAD`, or let
   the pre-push hook scan outgoing history. Use a zero commit ID for a new branch.
 - For connector, API, or browser commits, validate the exact proposed changes and

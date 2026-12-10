@@ -7,7 +7,7 @@ export const LIVE_RELEASE = 'https://dj-wonder-atlas.vinm286.chatgpt.site/api/at
 
 const GENERATED = [
   /^dist\/(?:media|audio|icons|client|server|\.openai)\//,
-  /^dist\/(?:atlas-content|stories-data|core-data|quiz-bank|reading-data)\.js$/,
+  /^dist\/(?:atlas-content|stories-data|core-data|quiz-bank|[a-zA-Z0-9_-]+-data)\.js$/,
   /^content\/(sections|hubs|accepted-packs)\//,
   /^content\/(catalog-index\.tsv|narration-lock\.json|stories-lock\.json|build-cache\.json)$/,
   /^roadmap\//,

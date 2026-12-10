@@ -28,6 +28,7 @@ jobs:
       - uses: actions/setup-node@v6
         with:
           node-version: 22
+      - run: npm run check:public -- --tree
       - run: npm test
       - run: SOURCE_DATE_EPOCH=$(git show -s --format=%ct HEAD) npm run build:shell
       - run: node scripts/atlas-actions-frontend.mjs

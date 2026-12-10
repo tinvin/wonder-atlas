@@ -2,17 +2,22 @@
 // Validates the interactive cutaway pilots: data shape, layers, hotspot placement and wiring.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 
 const dist = new URL('../dist/', import.meta.url);
 const read = file => readFileSync(new URL(file, dist), 'utf8');
 const sandbox = {};
 sandbox.globalThis = sandbox;
-runInNewContext(read('cutaway-data.js'), sandbox);
-runInNewContext(read('how-it-works-data.js'), sandbox);
+const hydrated = ['cutaway-data.js','how-it-works-data.js'].every(file=>existsSync(new URL(file,dist)));
+if (hydrated) {
+  runInNewContext(read('cutaway-data.js'), sandbox);
+  runInNewContext(read('how-it-works-data.js'), sandbox);
+  assert.ok(sandbox.CutawayCore, 'Hydrated data must expose CutawayCore');
+}
 const core = sandbox.CutawayCore;
-const machines = core.pilots.filter(p => core.isMechanism(p));
+const machines = core?.pilots.filter(p => core.isMechanism(p));
+const dataTest = (name, fn) => test(name, {skip: !hydrated && 'hydrate private R2 data for content validation'}, fn);
 
 // Every combination of a pilot's layer toggles, plus the default.
 function layerStates(pilot) {
@@ -21,16 +26,16 @@ function layerStates(pilot) {
     Object.fromEntries(ids.map((id, i) => [id, Boolean(mask >> i & 1)])));
 }
 
-test('every pilot is well formed', () => {
+dataTest('every pilot is well formed', () => {
   assert.deepEqual([...core.validate()], []);
 });
 
-test('ships at least the four planned pilots', () => {
+dataTest('ships at least the four planned pilots', () => {
   const ids = core.pilots.map(p => p.id);
   for (const id of ['volcano', 'castle', 'moon-rocket', 'human-body']) assert.ok(ids.includes(id), id);
 });
 
-test('negative: validation catches broken pilots', () => {
+dataTest('negative: validation catches broken pilots', () => {
   const pilot = core.pilots[0];
   const saved = pilot.hotspots[0].x;
   pilot.hotspots[0].x = 1.4;
@@ -41,7 +46,7 @@ test('negative: validation catches broken pilots', () => {
   }
 });
 
-test('dots never overlap, whatever layers are showing', () => {
+dataTest('dots never overlap, whatever layers are showing', () => {
   // The smallest iPad layout is landscape, with the details beside the picture (about 625 px wide):
   // a 48 px dot plus a small gap covers 100 of the 1200 picture units.
   for (const pilot of core.pilots) for (const state of layerStates(pilot)) for (const apart of core.canPullApart(pilot) ? [false, true] : [false]) {
@@ -54,7 +59,7 @@ test('dots never overlap, whatever layers are showing', () => {
   }
 });
 
-test('default view shows every part that is not drawn only with the picture closed', () => {
+dataTest('default view shows every part that is not drawn only with the picture closed', () => {
   for (const pilot of core.pilots) {
     const state = core.initialLayers(pilot);
     for (const h of pilot.hotspots) {
@@ -64,7 +69,7 @@ test('default view shows every part that is not drawn only with the picture clos
   }
 });
 
-test('layer toggles hide and reveal their parts', () => {
+dataTest('layer toggles hide and reveal their parts', () => {
   const body = core.find('human-body');
   const shown = state => body.hotspots.filter(h => core.visible(h, state)).map(h => h.id);
   assert.ok(!shown({organs: false, bones: true}).includes('heart'));
@@ -74,7 +79,7 @@ test('layer toggles hide and reveal their parts', () => {
   assert.ok(closed.includes('keep') && !closed.includes('great-hall'));
 });
 
-test('narration covers every intro and part with unique clip ids', () => {
+dataTest('narration covers every intro and part with unique clip ids', () => {
   const clips = core.narration();
   const expected = core.pilots.reduce((n, p) => n + 1 + p.hotspots.length + (p.steps || []).length, 0);
   assert.equal(Object.keys(clips).length, expected);
@@ -84,7 +89,7 @@ test('narration covers every intro and part with unique clip ids', () => {
   }
 });
 
-test('artwork is self-contained SVG with balanced groups and no ids', () => {
+dataTest('artwork is self-contained SVG with balanced groups and no ids', () => {
   for (const pilot of core.pilots) {
     const svg = core.svg(pilot);
     assert.ok(!/\sid="/.test(svg), pilot.id);
@@ -109,14 +114,14 @@ test('the page loads the cutaways before the router and routes to them', () => {
 });
 
 test('browser scripts avoid syntax newer than Safari 15', () => {
-  for (const file of ['cutaway-data.js', 'how-it-works-data.js', 'cutaways.js']) {
+  for (const file of hydrated ? ['cutaway-data.js', 'how-it-works-data.js', 'cutaways.js'] : ['cutaways.js']) {
     const source = read(file);
     assert.ok(!/\?\?=|\|\|=|&&=|\bstatic\s*\{|this\.#/i.test(source), file);
     assert.ok(!/\.at\(|structuredClone|replaceAll\(/.test(source), file);
   }
 });
 
-test('reviews name who checked the facts and when', () => {
+dataTest('reviews name who checked the facts and when', () => {
   const pilot = core.pilots[0];
   const saved = pilot.review;
   try {
@@ -131,7 +136,7 @@ test('reviews name who checked the facts and when', () => {
   assert.equal(core.reviewed({review: {status: 'pending'}}), false);
 });
 
-test('recorded clips come from the narration index and fall back to the device voice only when a file fails', () => {
+dataTest('recorded clips come from the narration index and fall back to the device voice only when a file fails', () => {
   assert.equal(core.clipFile('cutaway-volcano', {'cutaway-volcano': 'cutaway-volcano-0123456789ab.mp3'}), 'audio/cutaway-volcano-0123456789ab.mp3');
   assert.equal(core.clipFile('cutaway-volcano', {}), null);
   assert.equal(core.clipFile('cutaway-volcano', null), null);
@@ -143,7 +148,7 @@ test('recorded clips come from the narration index and fall back to the device v
   assert.equal(core.speakInstead({name: 'NotAllowedError'}), false);
 });
 
-test('the narration build records every cutaway line as a current clip', async () => {
+dataTest('the narration build records every cutaway line as a current clip', async () => {
   const {cutawayNarration} = await import('./supplemental-narration.mjs');
   const clips = cutawayNarration(new URL('../dist', import.meta.url).pathname);
   assert.deepEqual(clips, {...core.narration()});
@@ -162,7 +167,7 @@ test('the viewer plays recorded clips through the shared narrator', () => {
 
 // ---- How it works: exploded diagrams and numbered sequences ----
 
-test('ships at least three how-it-works machines with numbered steps', () => {
+dataTest('ships at least three how-it-works machines with numbered steps', () => {
   const ids = machines.map(p => p.id);
   for (const id of ['jet-engine', 'pin-lock', 'rocket-stages']) assert.ok(ids.includes(id), id);
   for (const p of machines) {
@@ -172,7 +177,7 @@ test('ships at least three how-it-works machines with numbered steps', () => {
   assert.equal(core.isMechanism(core.find('volcano')), false);
 });
 
-test('every component is its own artwork part, and every part is used by a step or a dot', () => {
+dataTest('every component is its own artwork part, and every part is used by a step or a dot', () => {
   for (const p of machines) {
     const art = core.svg(p);
     const parts = [...art.matchAll(/data-cutaway-part="([^"]+)"/g)].map(m => m[1]);
@@ -183,7 +188,7 @@ test('every component is its own artwork part, and every part is used by a step 
   }
 });
 
-test('pulling apart moves dots and leader targets with their component', () => {
+dataTest('pulling apart moves dots and leader targets with their component', () => {
   const jet = core.find('jet-engine');
   const fan = jet.hotspots.find(h => h.id === 'fan');
   assert.deepEqual({...core.spotAt(jet, fan, false)}, {x: fan.x, y: fan.y, tx: fan.tx, ty: fan.ty});
@@ -195,7 +200,7 @@ test('pulling apart moves dots and leader targets with their component', () => {
   assert.equal(core.spotAt(lock, housing, true).tx, housing.tx, 'a part without a shift stays put');
 });
 
-test('steps light their parts and switch layers without losing the others', () => {
+dataTest('steps light their parts and switch layers without losing the others', () => {
   const lock = core.find('pin-lock');
   const start = core.initialLayers(lock);
   assert.deepEqual({...core.stepLayers(lock, 0, start)}, {key: false});
@@ -210,14 +215,14 @@ test('steps light their parts and switch layers without losing the others', () =
   assert.equal(core.stepLayers(rocket, 1, core.initialLayers(rocket)).flame, true);
 });
 
-test('step narration has its own clip ids and says the step number', () => {
+dataTest('step narration has its own clip ids and says the step number', () => {
   const jet = core.find('jet-engine');
   const clips = core.narration();
   assert.equal(clips['cutaway-jet-engine-step-suck'], 'Step 1. Suck. ' + jet.steps[0].text);
   assert.equal(core.stepClip(jet, jet.steps[2]), 'cutaway-jet-engine-step-bang');
 });
 
-test('negative: validation catches broken machines', () => {
+dataTest('negative: validation catches broken machines', () => {
   const lock = core.find('pin-lock');
   const step = lock.steps[0];
   const saved = step.parts;

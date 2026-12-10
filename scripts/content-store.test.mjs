@@ -849,7 +849,9 @@ test('frontend CD is independent of content and accepts only complete code shell
   const html='<time id="site-build" datetime="2026-01-01T00:00:00Z"></time>';
   const sw='var ATLAS_SHELL = ["/","/app.js"];\nvar ATLAS_BUILD = "2026-01-01";\nvar ATLAS_MANIFEST = "/offline-manifest.json";';
   const files={'/index.html':html,'/sw.js':sw,'/app.js':'console.log("sample");'};
-  await assert.rejects(publishFrontend(env,identity,{files:{...files,'/atlas-content.js':'private'}}),/Invalid code-only/);
+  for (const path of ['/atlas-content.js','/scale-data.js','/cutaway-data.js','/how-it-works-data.js','/example-data.js']) {
+    await assert.rejects(publishFrontend(env,identity,{files:{...files,[path]:'private'}}),/Invalid code-only/);
+  }
   await assert.rejects(publishFrontend(env,identity,{files:{'/index.html':html,'/sw.js':sw}}),/Missing frontend shell asset/);
   assert.equal((await publishFrontend(env,identity,{files})).sha,identity.sha);
   assert.equal(await (await frontendAsset(new Request(origin+'/app.js'),env,'/app.js')).text(),files['/app.js']);
@@ -858,15 +860,34 @@ test('frontend CD is independent of content and accepts only complete code shell
   assert.equal(await frontendAsset(new Request(origin+'/app.js'),env,'/app.js'),null);
 });
 
-test('an optional quiz bank does not block an otherwise complete shell',async()=>{
+test('optional feature bundles do not block an otherwise complete shell',async()=>{
   const {BrowserProjection}=await import('../worker/content-store/browser.mjs');
-  const html='<time id="site-build" datetime="2026-01-01T00:00:00Z"></time><script src="quiz-bank.js"></script>';
-  const sw='var ATLAS_SHELL = ["/","/quiz-bank.js"];\nvar ATLAS_BUILD = "2026-01-01";\nvar ATLAS_MANIFEST = "/offline-manifest.json";';
+  const html='<time id="site-build" datetime="2026-01-01T00:00:00Z"></time><script src="quiz-bank.js"></script><script src="scale-data.js"></script><script src="cutaway-data.js"></script>';
+  const sw='var ATLAS_SHELL = ["/","/quiz-bank.js","/scale-data.js","/cutaway-data.js"];\nvar ATLAS_BUILD = "2026-01-01";\nvar ATLAS_MANIFEST = "/offline-manifest.json";';
   const projection=new BrowserProjection();
   projection.verifyShell(html,sw,{});
   projection.active=async()=>({enabled:true,audience:'public',files:{},publishedAt:'2026-01-02T00:00:00Z'});
   const rendered=await projection.fetch(new Request(origin+'/'), '/', async()=>new Response(html));
-  assert.doesNotMatch(await rendered.text(),/quiz-bank\.js/);
+  assert.doesNotMatch(await rendered.text(),/(?:quiz-bank|cutaway-data|scale-data)\.js/);
   const service=await projection.fetch(new Request(origin+'/sw.js'),'/sw.js',async()=>new Response(sw));
-  assert.doesNotMatch(await service.text(),/quiz-bank\.js/);
+  assert.doesNotMatch(await service.text(),/(?:quiz-bank|cutaway-data|scale-data)\.js/);
+});
+
+test('visual explorer scripts are versioned with their R2 release in HTML and offline shell',async()=>{
+  const {BrowserProjection,contentPath}=await import('../worker/content-store/browser.mjs');
+  const paths=['/scale-data.js','/cutaway-data.js','/how-it-works-data.js'];
+  const html='<time id="site-build" datetime="2026-01-01T00:00:00Z"></time>'+paths.map(p=>'<script src="'+p.slice(1)+'"></script>').join('');
+  const sw='var ATLAS_SHELL = '+JSON.stringify(['/',...paths])+';\nvar ATLAS_BUILD = "2026-01-01";\nvar ATLAS_MANIFEST = "/offline-manifest.json";';
+  const files=Object.fromEntries(paths.map(p=>[p,{hash:'a'.repeat(64)}]));
+  const projection=new BrowserProjection();
+  projection.verifyShell(html,sw,files);
+  projection.active=async()=>({enabled:true,audience:'owner',files,publishedAt:'2026-01-02T00:00:00Z'});
+  const page=await (await projection.fetch(new Request(origin+'/'), '/', async()=>new Response(html),true)).text();
+  const service=await (await projection.fetch(new Request(origin+'/sw.js'),'/sw.js',async()=>new Response(sw),true)).text();
+  for(const path of paths){
+    assert.ok(contentPath(path));
+    assert.ok(page.includes(path.slice(1)+'?v='+'a'.repeat(12)));
+    assert.ok(service.includes(path+'?v='+'a'.repeat(12)));
+  }
+  assert.equal((await projection.fetch(new Request(origin+'/'), '/', async()=>new Response(html))).status,403);
 });

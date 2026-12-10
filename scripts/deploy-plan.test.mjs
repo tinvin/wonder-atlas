@@ -6,7 +6,7 @@ const idle = { active: false, lastFinished: null };
 const base = { live: 'a'.repeat(40), head: 'b'.repeat(40), runs: idle };
 
 test('generated files, roadmap and notes are not source', () => {
-  for (const f of ['dist/atlas-content.js', 'content/sections/x.json', 'content/narration-lock.json', 'roadmap/INDEX.md', 'CONTENT.md', 'briefs/story.md'])
+  for (const f of ['dist/atlas-content.js', 'dist/scale-data.js', 'dist/cutaway-data.js', 'content/sections/x.json', 'content/narration-lock.json', 'roadmap/INDEX.md', 'CONTENT.md', 'briefs/story.md'])
     assert.equal(isSource(f), false, f);
   for (const f of ['dist/index.html', 'dist/quiz.js', 'scripts/package-worker.mjs', '.github/workflows/atlas-frontend.yml'])
     assert.equal(isSource(f), true, f);
