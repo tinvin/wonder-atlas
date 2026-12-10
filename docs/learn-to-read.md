@@ -111,3 +111,12 @@ back to browser speech.
 `node scripts/reading.mjs audio` lists the pilot's audition worklist: every
 phoneme its lesson files teach, every key, practice and tricky word, and a blend for
 each blending word, as `missing`, `pending`, `rejected` or `approved`.
+
+`node scripts/reading-audio.mjs narrate` records every missing word, sentence and
+prompt clip from `$READING_SRC` with the Atlas Kokoro voice (`ATLAS_KOKORO_DIR`),
+updates `audio-lock.json` and marks each new clip `pending` for audition; `check`
+reports coverage and `redo <id>` marks a clip `rejected` for re-recording. It never
+records isolated phonemes or blends. A text that writes a sound as `/k/` or `k-s` is
+recorded only from a reviewed spoken version in `$READING_SRC/spoken.json` (displayed
+text → what the voice says, naming the sound through a whole word such as "the
+sound in cat"); without one it is listed for a human recording.

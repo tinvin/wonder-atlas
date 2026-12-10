@@ -64,7 +64,7 @@ def render(model_dir, output_dir):
         waveform, rate = narrator.create(
             speech, voice=PROFILE['voice'], speed=PROFILE['speed'], lang=lang,
             is_phonemes=bool(parts))
-        minimum_seconds = 0.35 if job['id'].startswith(('section:', 'heading:', 'quiz-', 'passport-')) else 1
+        minimum_seconds = 0.35 if job['id'].startswith(('section:', 'heading:', 'reading:', 'quiz-', 'passport-')) else 1
         if len(waveform) < minimum_seconds * rate or not np.isfinite(waveform).all():
             raise ValueError('Invalid or incomplete clip for ' + job['id'])
         destination = output_dir / job['file']

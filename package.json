@@ -38,6 +38,7 @@
     "build:content": "npm run taxonomy:check && npm run content:build && npm run stories:build && node scripts/stamp-build.mjs",
     "reading:build": "node scripts/reading.mjs build",
     "reading:check": "node scripts/reading.mjs check",
+    "reading:narrate": "node scripts/reading-audio.mjs narrate",
     "check:public": "node scripts/check-public-content.mjs",
     "try:quiz": "node scripts/quiz-sample.mjs && node scripts/preview.mjs",
     "queue": "node scripts/queue.mjs"
