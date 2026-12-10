@@ -14,8 +14,12 @@ for (const location of managedWorlds) {
     for (const item of cards) entries.push({group:'shelf:'+route,at:item.provenance?.generatedAt,kind:'picture',item,route,title:location.name});
   }
 }
-for (const story of window.WonderStoryData || []) {
-  entries.push({group:'stories',at:story.provenance?.generatedAt,kind:'story',story,route:'stories',title:'Illustrated Stories'});
+// Only the newest few stories: a re-dated batch of older stories would otherwise fill the row.
+const storyLimit = 3;
+const datedStories = (window.WonderStoryData || []).map((story,order)=>({story,order,time:core.addedTime(story.provenance?.generatedAt)}))
+  .filter(({time})=>time!==null).sort((a,b)=>b.time-a.time||a.order-b.order).slice(0,storyLimit);
+for (const {story} of datedStories) {
+  entries.push({group:'stories',at:story.provenance.generatedAt,kind:'story',story,route:'stories',title:'Illustrated Stories'});
 }
 for (const pilot of window.CutawayCore?.pilots || []) {
   entries.push({group:'cutaways',at:pilot.provenance?.createdAt,kind:'cutaway',pilot,route:'cutaways',title:'Cutaways'});
