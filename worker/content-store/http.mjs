@@ -80,6 +80,13 @@ function allow(credential, scope) {
   check(credential.scopes.includes(scope), 403, 'Agent lacks the ' + scope + ' scope.');
 }
 
+// For routes outside the content API that reuse its agent credentials.
+export async function agentWithScope(request, env, scope) {
+  const credential = await agent(request, env);
+  allow(credential, scope);
+  return credential;
+}
+
 function expectedVersion(request) {
   const match = /^"([a-f0-9]{64})"$/.exec(request.headers.get('if-match') ?? '');
   if (match && !request.headers.has('if-none-match')) return match[1];
