@@ -170,9 +170,16 @@ now checks only a branch's own commits, so nothing is blocked. Removing it from
 history needs a force-push of `main`, which the repository rules forbid, so it
 is the owner's call whether to leave it.
 
+Update 2026-12-10: three visual explorer datasets were also present in older
+public commits. They have been removed from the current tree and the guard now
+rejects any top-level data-script path. Historical copies remain subject to the
+same no-force-push rule.
+
 Status: open
 
 ## Done
+
+- 2026-12-10 — Visual explorer storage cutover: GitHub main 2e78c36, Worker v60 and frontend Actions run 48543428372 (attempt 2) verified live. Three data scripts are restricted R2 records; browser release ac611a58 contains all three with original checksums and versioned offline references. Code-only CI and private data tests passed. Hourly Sites reconciliation now deploys Worker changes only. No physical-device QA performed.
 
 - 2026-12-10 — Frontend/Worker/content deployment separation: frontend Actions run 48465603683 succeeded and the live release endpoint reported frontend 1f587e7, with the independent content pointer unchanged. Worker v58 is live. Optional quiz script no longer blocks a shell release before a bank exists; content and infrastructure deploy independently.
 
