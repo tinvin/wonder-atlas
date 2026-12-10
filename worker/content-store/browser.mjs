@@ -11,6 +11,8 @@ const catalogScripts = new Set([
   '/galaxy-map.js', '/atlas-content.js', '/quiz-bank.js', '/quiz-data.js', '/quiz-volume2.js', '/immune-quiz.js',
   '/stories-data.js', '/reading-data.js', '/core-data.js'
 ]);
+// The question bank is additive: the quiz UI already supports an absent bank.
+const optionalScripts = new Set(['/quiz-bank.js']);
 const suffixes = new Map([
   ['webp', 'image/webp'], ['avif', 'image/avif'], ['jpg', 'image/jpeg'], ['jpeg', 'image/jpeg'],
   ['png', 'image/png'], ['gif', 'image/gif'], ['mp3', 'audio/mpeg'], ['m4a', 'audio/mp4'],
@@ -191,7 +193,7 @@ export class BrowserProjection {
       const route = '/' + match[1].replace(/^\//, '').split('?')[0];
       if (catalogScripts.has(route)) required.add(route);
     }
-    for (const route of required) check(files[route], 422, 'Browser release lacks ' + route);
+    for (const route of required) check(files[route] || optionalScripts.has(route), 422, 'Browser release lacks ' + route);
   }
 
   async fetch(request, path, legacy, owner = false, preview = false) {
@@ -229,7 +231,10 @@ export class BrowserProjection {
       const stamp = /var ATLAS_BUILD = "([^"]+)";/.exec(source);
       check(shell && stamp && /var ATLAS_MANIFEST = "[^"]+";/.test(source), 503,
         'Service worker shell template is incompatible.');
-      const routes = JSON.parse(shell[1]).map(route => versionURL(route, files, manifestHash));
+      const routes = JSON.parse(shell[1]).filter(route => {
+        const path=route.split('?')[0];
+        return !optionalScripts.has(path) || Boolean(files[path]);
+      }).map(route => versionURL(route, files, manifestHash));
       check(routes.every(route => {
         const path = route.split('?')[0];
         return path === '/offline-manifest.json' || !contentPath(path) || Boolean(files[path]);
@@ -251,6 +256,10 @@ export class BrowserProjection {
     const html = stampTime(stampTime(stampTime(source, 'site-build',
       this.stamp(code, active.publishedAt), 'Build '), 'site-code', code, 'Code: '),
       'site-content', active.publishedAt, 'Content: ')
+      .replace(/<script src="(\/?[^"\s]+)"><\/script>/g, (match, route) => {
+        const path='/'+route.replace(/^\//,'').split('?')[0];
+        return optionalScripts.has(path) && !files[path] ? '' : match;
+      })
       .replace(/(<script src=")(\/?[^"\s]+)(")/g, (match, before, route, after) => {
         const path = '/' + route.replace(/^\//, '');
         check(!catalogScripts.has(path.split('?')[0]) || Boolean(files[path.split('?')[0]]),

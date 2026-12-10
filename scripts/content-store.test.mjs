@@ -857,3 +857,16 @@ test('frontend CD is independent of content and accepts only complete code shell
   env.ATLAS_FRONTEND_CD='0';
   assert.equal(await frontendAsset(new Request(origin+'/app.js'),env,'/app.js'),null);
 });
+
+test('an optional quiz bank does not block an otherwise complete shell',async()=>{
+  const {BrowserProjection}=await import('../worker/content-store/browser.mjs');
+  const html='<time id="site-build" datetime="2026-01-01T00:00:00Z"></time><script src="quiz-bank.js"></script>';
+  const sw='var ATLAS_SHELL = ["/","/quiz-bank.js"];\nvar ATLAS_BUILD = "2026-01-01";\nvar ATLAS_MANIFEST = "/offline-manifest.json";';
+  const projection=new BrowserProjection();
+  projection.verifyShell(html,sw,{});
+  projection.active=async()=>({enabled:true,audience:'public',files:{},publishedAt:'2026-01-02T00:00:00Z'});
+  const rendered=await projection.fetch(new Request(origin+'/'), '/', async()=>new Response(html));
+  assert.doesNotMatch(await rendered.text(),/quiz-bank\.js/);
+  const service=await projection.fetch(new Request(origin+'/sw.js'),'/sw.js',async()=>new Response(sw));
+  assert.doesNotMatch(await service.text(),/quiz-bank\.js/);
+});

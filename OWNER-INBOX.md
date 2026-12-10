@@ -48,6 +48,8 @@ as Sites settings, secret values or approvals.
 
 Update 2026-12-10: Worker version 56 deployed from main through 5127df7. Queue status, private source recovery and progress endpoints are live; the build now includes the flag module. The authenticated queue API and historical receipt were verified. Other end-to-end checks above remain open.
 
+Update 2026-12-10: version 57 deployed. Owner session has full scopes; valid browser flag POST returned 201, authenticated GET returned the test flag, DELETE returned 200, and subsequent GET confirmed removal. The model-review key is not available in this session. Live R2 is active and the reading script exists; the quiz bank is absent, so a validated quiz job is still required to verify that kind end-to-end. Backup export/restore, full parity and physical iPad offline validation remain open.
+
 Status: open
 
 ### 2026-12-10 — Scheduled publisher has never run
@@ -59,7 +61,7 @@ dispatches the workflow. The redundant repository-variable job gate was removed;
 drain the whole queue, so any one run catches up, but agents without Actions
 access depend on the schedule.
 
-Update 2026-12-10: authenticated retry now persists dispatch status. A production retry returned github_dispatch_unconfirmed; an older manual run was active and another was waiting. Scheduling and dispatch connectivity still need investigation.
+Update 2026-12-10: authenticated retry now persists dispatch status. A production retry returned github_dispatch_unconfirmed; an older manual run was active and another was waiting. Scheduling and dispatch connectivity still need investigation. GitHub reports the workflow active but zero schedule runs; manual dispatches are still pending/in progress. Five-minute schedule and runtime release gate are committed. Neither the workflow active state nor a successful manual run establishes that cron actually executes.
 
 Status: open
 
@@ -73,31 +75,15 @@ is the owner's call whether to leave it.
 
 Status: open
 
-### 2026-12-10 — Scoped roadmap notes and blocked claims
-
-Scoped notes updates and claim release with a recorded reason are implemented in
-the roadmap API and `npm run next`. Clean up obsolete agent guidance and verify
-the deployed operations. Preserve unrelated notes and tasks.
-
-Status: code implemented; live verification and stale private notes audit pending
-
-### 2026-12-10 — Cancel obsolete publish jobs
-
-Implement maintenance-scoped cancellation with reason, preserve source and
-terminal receipt, and resolve the obsolete job beginning `e76fcd9b` after
-deployment. Respect an in-flight final publication; never roll back content by
-cancelling a job.
-
-Status: code implemented; live cancellation pending
-
 ### 2026-12-10 — Separate frontend, content and Worker deployments
 
 Restore frontend CD using the checked code-only shell and a separate R2 pointer.
 Keep schedule and build rules in Git, leave the content publisher separate,
 and deploy Worker changes via Sites. See [deployment lanes](docs/atlas-storage.md#separate-deployment-lanes).
 
-Status: code implemented; Worker rollout, frontend enablement and Actions verification pending
+Status: Worker v57 deployed and frontend enabled; first Actions run rejected the shell because the optional quiz bundle is absent. Fix prepared to exclude that bundle from rendered HTML and offline inventory until content is published. Verify next Actions run.
 
 ## Done
 
-_Nothing yet._
+- 2026-12-10 — Scoped roadmap notes and blocked claims: API, CLI, concurrency tests and all three private note scopes updated live; 184 tasks preserved. Blocked release reason covered by unit tests.
+- 2026-12-10 — Publish-job cancellation: maintenance-scoped API/CLI and tests; obsolete job `e76fcd9b…` cancelled and its terminal receipt verified live. Source retained.

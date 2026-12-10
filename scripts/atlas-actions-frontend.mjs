@@ -18,7 +18,11 @@ const identity=await fetch(tokenURL,{headers:{authorization:'Bearer '+process.en
 if (!identity.ok) throw new Error('Frontend workflow identity unavailable.');
 const authorization='Bearer '+(await identity.json()).value;
 const response=await fetch(origin+'/api/atlas-actions/frontend',{method:'POST',headers:{authorization,'content-type':'application/json'},body:JSON.stringify({files})});
-if (!response.ok) throw new Error('Frontend API returned HTTP '+response.status);
+if (!response.ok) {
+  const problem=await response.json().catch(()=>null);
+  const reason=typeof problem?.error==='string' && /^[A-Za-z0-9 ._/-]{1,120}$/.test(problem.error) ? ': '+problem.error : '';
+  throw new Error('Frontend API returned HTTP '+response.status+reason);
+}
 const published=await response.json();
 if (published.sha!==process.env.GITHUB_SHA) throw new Error('Frontend revision mismatch.');
 const live=await fetch(origin+'/api/atlas-actions/frontend',{headers:{authorization}});
