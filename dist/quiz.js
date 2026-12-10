@@ -837,7 +837,7 @@ function showAtlasView() {
   const special = specialExhibits[route];
   const exhibitOpen = Boolean(special) || route==='#exhibit';
   const storyOpen = route==='#stories' || route.indexOf('#story/')===0;
-  const readingOpen = route==='#learn-to-read';
+  const readingOpen = route==='#learn-to-read' || route.startsWith('#learn-to-read/');
   const scaleOpen = route==='#scale-explorer';
   const cutawayOpen = route==='#cutaways' || route.indexOf('#cutaways/')===0;
   const home = !quizOpen && !shelfWorld && !exhibitOpen && !storyOpen && !readingOpen && !scaleOpen && !cutawayOpen;

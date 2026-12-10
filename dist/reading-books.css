@@ -1,0 +1,87 @@
+/* Learn to Read: My Books shelf and reader. */
+.rb-shelfwrap{display:grid;gap:18px}
+.rb-shelfhead,.rb-modehead,.rb-qhead{display:flex;align-items:center;gap:12px}
+.rb-lede{margin:0;color:var(--dim);font-size:1.15rem}
+.rb-group{display:grid;gap:10px}
+.rb-unit{display:block;margin-top:2px;font-size:1rem;font-weight:600;color:var(--dim)}
+.rb-shelf{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:14px}
+.rb-book{display:grid;gap:6px;width:100%;min-height:48px;padding:8px 8px 12px;border-radius:18px;border:2px solid var(--line);background:#0d1929;color:var(--paper);text-align:left;cursor:pointer;font:inherit}
+.rb-book:hover,.rb-book:focus-visible{border-color:#ffd183;background:#22344b}
+.rb-book.is-read{border-color:#5f9f80}
+.rb-book.is-locked{cursor:default;opacity:.7}
+.rb-book.is-locked .rb-cover img{filter:grayscale(.8) brightness(.6)}
+.rb-cover{position:relative;display:block;aspect-ratio:4/3;border-radius:12px;overflow:hidden;background:#22344b}
+.rb-cover img{display:block;width:100%;height:100%;object-fit:cover}
+.rb-lock,.rb-tick{position:absolute;display:grid;place-items:center;width:40px;height:40px;border-radius:50%;font-size:1.3rem;font-weight:900}
+.rb-lock{inset:0;margin:auto;width:56px;height:56px;background:rgba(13,25,41,.85);font-size:1.8rem}
+.rb-tick{top:6px;right:6px;background:#83d6a8;color:#10261c}
+.rb-btitle{font:800 1.25rem/1.2 system-ui,sans-serif}
+.rb-bstatus{font-size:.95rem;color:var(--dim)}
+/* start screen */
+.rb-start{display:grid;gap:18px;grid-template-columns:minmax(0,1fr)}
+.rb-startart{margin:0;border-radius:18px;overflow:hidden;background:#fff;max-width:520px;justify-self:center;width:100%}
+.rb-startart img,.rb-art img{display:block;width:100%;height:auto;aspect-ratio:4/3}
+.rb-startmain{display:grid;gap:14px;align-content:start}
+.rb-cover-title{margin:0;text-align:center;color:var(--paper)}
+.rb-note,.rb-credit{margin:0;color:var(--dim)}
+.rb-credit{font-size:.9rem}
+.rb-resume{justify-content:flex-start}
+.rb-modes{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.rb-mode{display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto;column-gap:12px;align-items:center;min-height:84px;padding:12px 16px;border-radius:18px;border:2px solid #718399;background:#0d1725;color:var(--paper);text-align:left;font:inherit;cursor:pointer}
+.rb-mode:hover,.rb-mode:focus-visible{border-color:#ffd183;background:#22344b}
+.rb-mode.is-default{border-color:#ffd183;box-shadow:0 0 0 2px #ffd183 inset}
+.rb-mode-icon{grid-row:1/3;font-size:2.2rem;line-height:1}
+.rb-mode-label{font:800 1.3rem/1.2 system-ui,sans-serif}
+.rb-mode-desc{color:var(--dim);font-size:1rem}
+.rb-adult,.rb-auto{display:inline-flex;align-items:center;gap:10px;min-height:48px;color:var(--paper);font-size:1.05rem;cursor:pointer}
+.rb-adult input,.rb-auto input{width:26px;height:26px}
+/* reader */
+.rb-reader{display:grid;gap:12px}
+.rb-bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px}
+.rb-modechip{display:inline-flex;gap:8px;align-items:center;padding:6px 14px;border-radius:999px;background:#0d1929;border:1px solid var(--line);color:var(--paper);font-weight:800}
+.rb-stage{outline:none}
+.rb-page{display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
+.rb-art{margin:0;border-radius:18px;overflow:hidden;background:#fff;width:100%;max-width:620px;justify-self:center}
+.rb-textwrap{display:grid;gap:12px;align-content:center}
+.rb-who{margin:0;justify-self:start;padding:4px 14px;border-radius:999px;background:#3a2f52;color:#e6d9ff;font-weight:800}
+.rb-who.is-you{background:#254f43;color:#c9f5dc}
+.rb-text{margin:0;color:var(--paper);font:700 clamp(1.9rem,5.4vw,2.8rem)/1.6 system-ui,sans-serif;word-spacing:.12em}
+.rb-text.is-long{font-size:clamp(1.25rem,3.2vw,1.6rem);line-height:1.55;font-weight:600}
+.rb-w{display:inline;padding:0 .08em;margin:0;border:0;border-radius:10px;background:none;color:inherit;font:inherit;line-height:inherit;letter-spacing:inherit;cursor:default;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;touch-action:manipulation}
+button.rb-w,.rb-w.is-tappable{cursor:pointer;min-height:48px;padding:.05em .12em}
+button.rb-w:focus-visible,.rb-w.is-tappable:focus-visible{outline:3px solid #ffd183;outline-offset:2px}
+.rb-w.is-reading{background:#f8d399;color:#261b11;box-shadow:0 0 0 3px #f8d399}
+.rb-w.is-sounding{background:#22344b}
+.rb-c.reading-g{padding:0}
+.rb-hp{position:relative;display:inline-block}
+.rb-hp::before{content:'\2665';position:absolute;left:50%;top:-.35em;transform:translateX(-50%);font-size:.42em;line-height:1;color:#ff8fa3}
+.rb-tools{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.rb-tools .btn[aria-pressed=true]{background:#f8d399;color:#261b11;border-color:#f8d399}
+.rb-nav{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:12px}
+.rb-nav .btn{min-width:88px;min-height:64px;font-size:1.6rem;border-radius:18px}
+.rb-nav .btn[hidden]{display:none}
+.rb-count{text-align:center;color:var(--dim);font-weight:800;font-size:1.1rem}
+/* after the book */
+.rb-after{display:grid;gap:16px;justify-items:center;text-align:center;min-height:240px;align-content:center}
+.rb-vocab{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;width:100%}
+.rb-vcard{display:grid;gap:10px;justify-items:center;padding:16px;border-radius:18px;border:2px solid var(--line);background:#0d1929}
+.rb-vword,.rb-vmeaning{margin:0;color:var(--paper)}
+.rb-vmeaning{font-size:1.25rem;line-height:1.45}
+.rb-qcount{margin:0;color:var(--dim);font-weight:800}
+.rb-q{text-align:left}
+.rb-opt{display:flex;align-items:center;gap:8px}
+.rb-option{font-size:clamp(1.4rem,4.5vw,2rem)}
+.rb-option:disabled{cursor:default}
+.rb-burst{margin:0;font-size:3.4rem;line-height:1}
+.rb-done .reading-actions{max-width:640px}
+@media(prefers-reduced-motion:no-preference){
+  .rb-w{transition:background-color .15s ease,box-shadow .15s ease,color .15s ease}
+  .rb-c.reading-g{transition:background-color .12s ease}
+  .rb-book:active,.rb-mode:active{transform:scale(.98)}
+}
+@media(orientation:landscape) and (min-width:900px){
+  .rb-page{grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);align-items:center}
+  .rb-start{grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);align-items:start}
+  .rb-art{max-width:none}
+}
+@media(max-width:550px){.rb-shelf{grid-template-columns:repeat(auto-fill,minmax(140px,1fr))}.rb-nav .btn{min-width:72px}}
