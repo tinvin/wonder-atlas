@@ -52,6 +52,10 @@ GitHub CI repeats the check after it receives the commits.
 
 ## Merging
 
-Agents may merge their work into `main` and push it without asking first, once
+Merge finished work into `main` and push it by default, without asking first, once
 `npm test`, `npm run build:shell` and `npm run check:public` pass. Rebase onto
 `origin/main` and fast-forward so main stays linear; never force-push main.
+
+Pushing to `main` is how changes ship: frontend Actions publish the code shell, and the
+hourly Sites sync deploys Worker changes from `main`. A routine Worker change needs no
+owner inbox item.
