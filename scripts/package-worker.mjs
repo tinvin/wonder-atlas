@@ -1,6 +1,7 @@
 // Prepare the existing static app as the built-in fallback for the release Worker.
 import { copyFileSync, cpSync, mkdirSync, readdirSync, readFileSync, existsSync, rmSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import {contentHash, shellList} from './offline-shell.mjs';
 import { contentPath } from '../worker/content-store/browser.mjs';
 import { stampTime } from '../worker/content-store/release-time.mjs';
@@ -48,10 +49,15 @@ if (shellOnly) {
   writeFileSync(join(baseline, 'index.html'), shellHTML);
 }
 copyFileSync('worker/index.mjs','dist/server/index.js');
-copyFileSync('worker/passcode.mjs','dist/server/passcode.mjs');
+for (const name of readdirSync('worker')) {
+  if (name.endsWith('.mjs') && name!=='index.mjs') copyFileSync(join('worker',name),join(output,'server',name));
+}
 cpSync('worker/content-store','dist/server/content-store',{recursive:true});
 copyFileSync('.openai/hosting.json','dist/.openai/hosting.json');
 writeFileSync('dist/server/wrangler.json',JSON.stringify({
   main:'index.js',compatibility_date:'2026-11-01',
   assets:{directory:'../client',binding:'ASSETS',run_worker_first:true}
 })+'\n');
+
+// A build must not silently omit a Worker import.
+await import(pathToFileURL(resolve(output,'server','index.js')).href);
