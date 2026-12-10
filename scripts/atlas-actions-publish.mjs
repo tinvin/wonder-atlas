@@ -5,6 +5,7 @@ import {basename, dirname, join} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {createHash} from 'node:crypto';
 import {publishContent} from './atlas-publish-content.mjs';
+import {publishQuiz, readQuiz} from './atlas-quiz.mjs';
 import {readPack, readStory} from './sources.mjs';
 import {cardSpeech, headingSpeech, sectionSpeech, recordingInput, speechHash, speechPlans, storySpeech} from './narration-text.mjs';
 import {storyFingerprint} from './story-review.mjs';
@@ -246,7 +247,7 @@ async function publishJob(id) {
     stage = 'read-release';
     const active = await (await request('browser-release')).json();
     if (!active?.enabled) throw new Error('Browser release is unavailable.');
-    if (job.kind!=='structure') {
+    if (!['structure','quiz'].includes(job.kind)) {
       const overrides = await request('pronunciation');
       const dictionary = join(folder,'pronunciation.json');
       await writeFile(dictionary,Buffer.from(await overrides.arrayBuffer()));
@@ -259,12 +260,14 @@ async function publishJob(id) {
     const base = await (await request('browser-preview?path=/atlas-content.js')).text();
     const taxonomy = readBinding(base,'const atlasTaxonomy');
     stage = 'prepare-'+job.kind;
-    const edits = job.kind==='structure' ? readStructure(job.source,active.id) : job.kind==='card' ? await prepareCards(request,folder,dist,file,
+    const edits = job.kind==='quiz' ? readQuiz(job.source,active.id)
+      : job.kind==='structure' ? readStructure(job.source,active.id) : job.kind==='card' ? await prepareCards(request,folder,dist,file,
       readBinding(base,'const atlasContentSections'),taxonomy)
       : await prepareStory(request,folder,dist,file,taxonomy,job.review);
     stage = 'publish';
-    const result = await publishContent(request,{...edits,expected:active.id,kind:job.kind,source:id,
-      provenance:{...edits.provenance,source:id}},dist);
+    const result = job.kind==='quiz' ? await publishQuiz(request,edits,active.id,id)
+      : await publishContent(request,{...edits,expected:active.id,kind:job.kind,source:id,
+        provenance:{...edits.provenance,source:id}},dist);
     stage = 'complete-job';
     await request('queue/'+id,{method:'POST',body:JSON.stringify({release:result.release}),headers:jsonHeaders});
     console.log(id,result.release);

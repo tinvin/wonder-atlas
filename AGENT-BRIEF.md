@@ -103,6 +103,8 @@ npm run ship -- /private/story.md --r2 --review /private/story-review.json
 # Queue a structure update, or apply it directly with --now
 npm run ship -- /private/structure.json --r2
 npm run ship -- /private/structure.json --r2 --now
+# Queue a compiled question bank (see CONTENT.md) for the browser release
+npm run ship -- /private/quiz-bank.js --meta /private/quiz-meta.json --r2
 ```
 
 A direct publish returns a release hash. A queued publish returns a job hash.

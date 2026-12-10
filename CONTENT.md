@@ -29,3 +29,25 @@ Positions are zero based. A hub cover points to a real content section, and a hu
 needs a child. New sections are introduced with cards. A route title change
 preserves its ID and existing aliases. An optional `expected` pins a structure
 update to a reviewed browser release.
+
+## Publish a question bank
+
+A compiled question bank (`quiz-bank.js`, one `const atlasQuizBank = {...};`
+assignment with `version` 2 and unique item IDs, at most 192 KiB) reaches the
+browser release as a `quiz` job. Supply a private meta file with the job's
+provenance and the license of the bank; the license is never inferred and
+`unreviewed` is refused:
+
+```json
+{
+  "provenance": {"model": "your-actual-model", "generatedAt": "2026-01-01T00:00:00Z"},
+  "license": {"id": "CC0-1.0", "source": "https://example.org/license", "attribution": "Optional credit"},
+  "expected": "optional-reviewed-release-id"
+}
+```
+
+`npm run ship -- /private/quiz-bank.js --meta /private/quiz-meta.json --r2`
+checks the bank and queues it. The publisher parses the assignment as JSON
+without running it, and stages `/quiz-bank.js` against the active release with
+the supplied license and provenance. A stale `expected` fails the job at
+`prepare-quiz`.

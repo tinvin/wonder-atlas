@@ -8,8 +8,9 @@ import {publishContent} from './atlas-publish-content.mjs';
 import {readPack, readStory} from './sources.mjs';
 import {storyFingerprint} from './story-review.mjs';
 import {validProvenance} from '../worker/index.mjs';
+import {readQuiz} from './atlas-quiz.mjs';
 
-const usage = 'npm run ship -- <source-file> --r2 [<reviewed-delta.json> --assets <directory>]';
+const usage = 'npm run ship -- <source-file> --r2 [<reviewed-delta.json> --assets <directory>]\n       npm run ship -- <quiz-bank.js> --meta <license-and-provenance.json> --r2';
 
 try {
   const args = process.argv.slice(2);
@@ -17,22 +18,30 @@ try {
   if (r2 < 0) throw new Error(usage);
   args.splice(r2, 1);
   const {values,positionals} = parseArgs({args,allowPositionals:true,options:{
-    assets:{type:'string'}, review:{type:'string'}, now:{type:'boolean'}
+    assets:{type:'string'}, review:{type:'string'}, now:{type:'boolean'}, meta:{type:'string'}
   }});
   if ((values.assets ? positionals.length!==2 : positionals.length!==1) ||
       (values.review && values.assets)) throw new Error(usage);
   const [file,deltaPath] = positionals.map(file=>resolve(file));
   if (!(await stat(file)).isFile()) throw new Error('Supply a source file.');
-  const name = basename(file);
+  const isBank = file.endsWith('.js');
+  if (isBank ? !values.meta || values.assets || values.review || values.now : values.meta) throw new Error(usage);
+  const name = isBank ? 'quiz-bank.json' : basename(file);
   if (!/^[a-z0-9-]{1,96}\.(md|json)$/.test(name)) throw new Error('Supply a stable ID as the source filename.');
-  const source = await readFile(file,'utf8');
+  const bank = isBank ? {...JSON.parse(await readFile(resolve(values.meta),'utf8')),kind:'quiz',script:await readFile(file,'utf8')} : null;
+  const source = bank ? JSON.stringify(bank) : await readFile(file,'utf8');
   const document = name.endsWith('.json') ? JSON.parse(source) : null;
+  const isQuiz = document?.kind==='quiz';
   const isStructure = document?.kind==='structure';
-  const isStory = !isStructure && (document ? document.version!==1 : !/^#(?: |\t)/m.test(source));
-  const kind = isStructure ? 'structure' : isStory ? 'story' : 'card';
+  const isStory = !isStructure && !isQuiz && (document ? document.version!==1 : !/^#(?: |\t)/m.test(source));
+  const kind = isQuiz ? 'quiz' : isStructure ? 'structure' : isStory ? 'story' : 'card';
   const story = isStory ? readStory(file) : null;
-  const {pack,problems} = isStory || isStructure ? {} : readPack(file);
-  if (isStructure ? !document.structure || !validProvenance(document.provenance)
+  const {pack,problems} = isStory || isStructure || isQuiz ? {} : readPack(file);
+  if (isQuiz) {
+    if (values.assets || values.review || values.now) throw new Error(usage);
+    readQuiz(source);
+  }
+  else if (isStructure ? !document.structure || !validProvenance(document.provenance)
     : isStory ? story.draft || !Array.isArray(story.scenes) || !story.scenes.length || !validProvenance(story.provenance)
     : problems.length || !pack.sections?.length || !validProvenance(pack.provenance)) {
     throw new Error('Supply publishable source with model and timestamp provenance.');

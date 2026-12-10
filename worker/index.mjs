@@ -599,7 +599,7 @@ async function actionsPublisher(request,env) {
   const validRecord=resource==='records' && /^browser-[a-f0-9]{64}$/.test(id ?? '');
   const permitted=(resource==='browser-release' && !id && ['GET','POST'].includes(method)) ||
     (resource==='browser-preview' && !id && method==='GET' &&
-      /^(?:\/(?:audio|media)\/|\/(?:atlas-content|stories-data)\.js$)/.test(url.searchParams.get('path') ?? '')) ||
+      /^(?:\/(?:audio|media)\/|\/(?:atlas-content|stories-data|quiz-bank)\.js$)/.test(url.searchParams.get('path') ?? '')) ||
     (resource==='blobs' && hash.test(id ?? '') && !action && method==='PUT') ||
     (validRecord && (!action && ['GET','PUT'].includes(method) || action==='media' && method==='GET'));
   require(permitted,'Publisher operation is outside its scope.',403);
@@ -609,7 +609,7 @@ async function actionsPublisher(request,env) {
     require(!value.promote && !value.pause && value.audience===undefined &&
       Array.isArray(value.changes) && value.changes.length &&
       value.changes.every(change=>/^browser-[a-f0-9]{64}$/.test(change?.record ?? '') &&
-        /^(?:\/(?:audio|media)\/|\/(?:atlas-content|stories-data)\.js$)/.test(change?.path ?? '')),
+        /^(?:\/(?:audio|media)\/|\/(?:atlas-content|stories-data|quiz-bank)\.js$)/.test(change?.path ?? '')),
       'Publisher can update content on the active release only.',403);
     request=new Request(url,{method,headers:{'content-type':'application/json'},body:JSON.stringify(value)});
   } else request=new Request(url,request);

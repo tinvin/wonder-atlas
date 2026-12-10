@@ -680,7 +680,8 @@ test('the queued publisher pins the replacement repo ID and keeps authoring data
   assert.deepEqual((await listed.json()).ids,[id]);
   assert.deepEqual(await (await call('queue/'+id)).json(),job);
   assert.equal((await call('records/any?job='+id)).status,403);
-  assert.equal((await call('browser-release?job='+id,{},{
+  assert.notEqual((await call('browser-preview?path=%2Fquiz-bank.js&job='+id)).status,403);
+  assert.equal((await call('browser-preview?path=%2Fquiz-data.js&job='+id)).status,403);  assert.equal((await call('browser-release?job='+id,{},{
     method:'POST',body:JSON.stringify({promote:true})
   })).status,403);
 
@@ -694,6 +695,9 @@ test('the queued publisher pins the replacement repo ID and keeps authoring data
   assert.equal((await call('queue/'+id)).status,404);
   assert.ok(bucket.objects.has('publisher/v1/sources/'+id));
   assert.ok(bucket.objects.has('publisher/v1/receipts/'+id));
+  const quiz = {kind:'quiz',name:'quiz-bank.json',source:'{}'};
+  assert.equal((await request('publish-queue',{method:'POST',body:JSON.stringify(quiz)})).status,202);
+  assert.equal((await request('publish-queue',{method:'POST',body:JSON.stringify({...quiz,kind:'other'})})).status,422);
 });
 
 test('roadmap claims are atomic, private to the holder, and reusable on release', async ()=>{
