@@ -36,3 +36,9 @@ custom hooks, keep them and run the checks below or call these hooks from them.
 The scanner covers known franchise terms, generated catalog paths, and binary
 additions. Review staged changes for franchise material outside the known list.
 GitHub CI repeats the check after it receives the commits.
+
+## Merging
+
+Agents may merge their work into `main` and push it without asking first, once
+`npm test`, `npm run build:shell` and `npm run check:public` pass. Rebase onto
+`origin/main` and fast-forward so main stays linear; never force-push main.
