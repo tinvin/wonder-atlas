@@ -18,6 +18,28 @@ files or docs involved, say what is blocked until it's done, and end with
 
 ## Open
 
+### 2026-12-10 — Learn to Read sources, audition and publish
+
+The ported Learn to Read app expects `window.ReadingData` built by
+`node scripts/reading.mjs build` from the private sources (curriculum, lexicon,
+lessons, books, audio lock and review). Those sources are not in R2 or any
+branch agents can reach, and the live `/reading-data.js` is still the older
+two-lesson pilot, which the current app does not read, so `#learn-to-read`
+shows "Reading missions are on the way". Roadmap milestone
+`reading-foundations` added stages, reference mapping, irregular segments and
+an audition gate (see [docs/learn-to-read.md](docs/learn-to-read.md)); to finish
+it someone with the sources needs to:
+
+- put the sources where agents can read them (R2 or a private store) and
+  record where;
+- add `stage` and `ref` (and `deviation` where needed) to each curriculum lesson
+  and review `node scripts/reading.mjs sequence` against the reference;
+- record and audition the pilot clips listed by `node scripts/reading.mjs audio`
+  (a person must listen; no unaudited isolated phoneme speech is published);
+- build and queue `reading-data.js` as a `reading` job, with clips first.
+
+Status: open
+
 ### 2026-12-10 — Verify the Wonder Passport on a physical iPad Air 2
 
 Roadmap milestone `passport-8-device-verification` needs a real iPad Air 2 on
