@@ -33,6 +33,15 @@
     return hubs.length === 1 ? '#passport/' + encodeURIComponent(hubs[0]) : '#passport';
   }
 
+  // The new stamp's picture (so a child who cannot read sees what they earned), else its kind icon.
+  function sealFor(stamp, kind) {
+    var pic = '';
+    try { pic = stamp.picture || (global.WonderPassport && global.WonderPassport.picture ? global.WonderPassport.picture(stamp) : ''); } catch (e) {}
+    return '<span class="passport-seal passport-moment-seal' + (pic ? ' has-picture' : '') + '" aria-hidden="true">' +
+      (pic ? '<img class="passport-seal-picture" src="' + escape(pic) + '" alt="" decoding="async" draggable="false"><span class="passport-seal-badge">' + ICONS[kind] + '</span>'
+        : '<span class="passport-seal-icon">' + ICONS[kind] + '</span>') + '</span>';
+  }
+
   // The card for stamps earned together. line = WonderPassport.stampLine(stamps, ...): {clip, text, file}.
   function momentHtml(stamps, line) {
     var list = Array.isArray(stamps) ? stamps.filter(Boolean) : [];
@@ -41,7 +50,7 @@
     var names = list.slice(0, LISTED).map(function (s) { return '<li>' + escape(s.title || '') + '</li>'; }).join('') +
       (list.length > LISTED ? '<li>and ' + (list.length - LISTED) + ' more</li>' : '');
     return '<div class="passport-moment-card is-earned passport-' + kind + '">' +
-      '<span class="passport-seal passport-moment-seal" aria-hidden="true"><span class="passport-seal-icon">' + ICONS[kind] + '</span></span>' +
+      sealFor(list[0], kind) +
       '<div class="passport-moment-text">' +
       '<p class="passport-kicker" id="passport-moment-title">' + (many ? list.length + ' new stamps' : 'New stamp') + '</p>' +
       (many ? '<ul class="passport-moment-names">' + names + '</ul>'

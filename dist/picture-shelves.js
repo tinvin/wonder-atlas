@@ -383,6 +383,20 @@ function passportShelves(route) {
   });
 }
 window.WonderPassport.shelves = passportShelves;
+// Pictures for passport stamps (children who cannot read find a stamp by its picture).
+let passportCardPictures = null;
+window.WonderPassport.cardPicture = id => {
+  if (!passportCardPictures) {
+    passportCardPictures = new Map();
+    for (const location of shelfWorlds.values()) for (const shelf of groupsForWorld(location)) for (const item of shelf.items) {
+      const cardId = passportCardId(item);
+      if (passportCardPictures.has(cardId)) continue;
+      try { const art = photo(item); if (art?.file) passportCardPictures.set(cardId,art.file); } catch {}
+    }
+  }
+  return passportCardPictures.get(id) ?? '';
+};
+window.WonderPassport.sectionPicture = route => shelfDirectory.get(route)?.cover?.file ?? '';
 window.WonderPassport.shelfRoutes = () => [...shelfWorlds.keys()].filter(route=>passportShelves(route).length);
 for (const kind of ['photo','narration']) {
   get('shelf-flag-'+kind).addEventListener('click',event=>{

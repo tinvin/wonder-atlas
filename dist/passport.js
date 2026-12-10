@@ -40,6 +40,17 @@
     return stamp.kind === 'shelf' && rest.indexOf('/') >= 0 ? rest.slice(rest.lastIndexOf('/') + 1) : rest;
   }
 
+  // The stamp's face: its picture in a round seal with a small kind badge, or the kind icon when
+  // there is no picture. Children who cannot read find a stamp by what it shows.
+  function sealHtml(stamp, kind, extra) {
+    var icon = KINDS[kind].icon, pic = stamp && stamp.picture;
+    return '<span class="passport-seal' + (pic ? ' has-picture' : '') + (extra ? ' ' + extra : '') + '" aria-hidden="true">' +
+      (pic ? '<img class="passport-seal-picture" src="' + escape(pic) + '" alt="" loading="lazy" decoding="async" draggable="false">' +
+        '<span class="passport-seal-badge">' + icon + '</span>'
+        : '<span class="passport-seal-icon">' + icon + '</span>') +
+      '</span>';
+  }
+
   // One stamp slot. The visible text plus a visually hidden state is the accessible name.
   function stampHtml(stamp) {
     var kind = kindOf(stamp), info = KINDS[kind], earned = !!stamp.earned;
@@ -47,8 +58,7 @@
     // A place that is only a raw route id (the pseudo-hub 'stories') says nothing to a child.
     var place = stamp.place && stamp.place !== title && stamp.place !== stamp.hub ? stamp.place : '';
     var where = place ? info.name + ' · ' + place : info.name;
-    var inner =
-      '<span class="passport-seal" aria-hidden="true"><span class="passport-seal-icon">' + info.icon + '</span></span>' +
+    var inner = sealHtml(stamp, kind) +
       '<span class="passport-stamp-text">' +
       '<span class="passport-stamp-title">' + escape(title) + '</span>' +
       '<span class="sr">' + (earned ? ', stamp collected' : ', stamp still to collect') + '. </span>' +
@@ -80,7 +90,9 @@
   function hubPageHtml(page, number) {
     var anchor = hubAnchor(page.hub), stamps = page.stamps || [];
     return '<section class="passport-page" id="' + anchor + '" aria-labelledby="' + anchor + '-title">' +
-      '<div class="passport-page-head"><span class="passport-kicker">Page ' + number + '</span>' +
+      '<div class="passport-page-head">' +
+      (page.picture ? '<img class="passport-page-picture" src="' + escape(page.picture) + '" alt="" loading="lazy" decoding="async" draggable="false">' : '') +
+      '<span class="passport-kicker">Page ' + number + '</span>' +
       '<h3 class="passport-page-title" id="' + anchor + '-title" tabindex="-1">' + escape(page.title) + '</h3>' +
       hearHtml('data-hear-hub', page.hub, 'Hear this page’s name') +
       '<p class="passport-page-count">' + countLine(stamps) + '</p></div>' +
@@ -101,7 +113,9 @@
       return head + '<p class="passport-empty">Your passport is ready. Stamps will appear here as you listen, play and explore.</p>';
     }
     var contents = '<nav class="passport-contents" aria-label="Passport pages"><ul>' + pages.map(function (p) {
-      return '<li><a class="btn" href="#passport/' + escape(p.hub) + '">' + escape(p.title) + '</a></li>';
+      return '<li><a class="btn passport-tab" href="#passport/' + escape(p.hub) + '">' +
+        (p.picture ? '<img src="' + escape(p.picture) + '" alt="" loading="lazy" decoding="async" draggable="false">' : '') +
+        '<span>' + escape(p.title) + '</span></a></li>';
     }).join('') + '</ul></nav>';
     return head + contents + '<div class="passport-book">' + pages.map(function (p, i) { return hubPageHtml(p, i + 1); }).join('') + '</div>';
   }
@@ -151,7 +165,28 @@
     return global.WonderPassport;
   }
 
-  var api = { openingTracks: openingTracks, hearTracks: hearTracks, focusKey: focusKey, hubAnchor: hubAnchor, dayLabel: dayLabel, stampTitle: stampTitle, stampHtml: stampHtml, hubPageHtml: hubPageHtml, pageHtml: pageHtml, parseRoute: parseRoute };
+  // Adds picture (a file path) to every stamp and page: the page uses its hub's cover, or else its
+  // first stamp's picture. passport = WonderPassport (picture(stamp), sectionPicture(route)).
+  function withPictures(pages, passport) {
+    return (Array.isArray(pages) ? pages : []).map(function (page) {
+      if (!page || !page.stamps) return page;
+      var stamps = page.stamps.map(function (s) {
+        var out = {}, k;
+        for (k in s) if (Object.prototype.hasOwnProperty.call(s, k)) out[k] = s[k];
+        try { out.picture = passport.picture ? passport.picture(s) : ''; } catch (e) { out.picture = ''; }
+        return out;
+      });
+      var cover = '';
+      try { cover = passport.sectionPicture ? passport.sectionPicture(page.hub) : ''; } catch (e) {}
+      for (var i = 0; !cover && i < stamps.length; i++) cover = stamps[i].picture;
+      var copy = {}, key;
+      for (key in page) if (Object.prototype.hasOwnProperty.call(page, key)) copy[key] = page[key];
+      copy.stamps = stamps; copy.picture = cover || '';
+      return copy;
+    });
+  }
+
+  var api = { withPictures: withPictures, sealHtml: sealHtml, openingTracks: openingTracks, hearTracks: hearTracks, focusKey: focusKey, hubAnchor: hubAnchor, dayLabel: dayLabel, stampTitle: stampTitle, stampHtml: stampHtml, hubPageHtml: hubPageHtml, pageHtml: pageHtml, parseRoute: parseRoute };
   if (typeof module !== 'undefined' && module.exports) { module.exports = api; return; }
 
   var doc = global.document;
@@ -164,7 +199,9 @@
     var passport = global.WonderPassport;
     if (!passport || !passport.book) return [];
     try { if (passport.awardDue) passport.awardDue(); } catch (e) {}
-    try { return passport.book(); } catch (e) { return []; }
+    var pages;
+    try { pages = passport.book(); } catch (e) { return []; }
+    return withPictures(pages, passport);
   }
   var drawn = [];
   function render() {

@@ -182,3 +182,29 @@ test('children who cannot read hear the page, each page name and each stamp with
   assert.doesNotMatch(read('passport.js'), /speechSynthesis/);
   assert.match(read('passport.js'), /speak\(openingTracks\(drawn, current\.hub\)\);/);
 });
+
+test('stamps and pages show pictures so children who cannot read know what each is', () => {
+  const defs = passport.stampDefinitions(catalog);
+  const book = passport.passportBook(defs, passport.createStore(null).state, taxonomy);
+  const pictures = { 'card:card-t1': 'img/tails.webp', 'story:story-drift': 'img/drift.webp' };
+  const fake = {
+    picture: s => pictures[s.art.subject] || '',
+    sectionPicture: route => (route === 'hub-sky' ? 'img/sky.webp' : ''),
+  };
+  const drawn = page.withPictures(book, fake);
+  const sky = drawn.find(p => p.hub === 'hub-sky');
+  assert.equal(sky.picture, 'img/sky.webp');
+  const tails = sky.stamps.find(s => s.kind === 'shelf');
+  assert.equal(tails.picture, 'img/tails.webp');
+  const html = page.stampHtml(tails);
+  assert.match(html, /<img class="passport-seal-picture" src="img\/tails\.webp" alt=""/);
+  assert.match(html, /passport-seal-badge/);
+  // A page without a hub cover falls back to its first stamp's picture.
+  assert.equal(drawn.find(p => p.hub === 'hub-sea').picture, 'img/drift.webp');
+  // No picture: the kind icon, as before.
+  assert.doesNotMatch(page.stampHtml(sky.stamps.find(s => s.kind === 'quiz')), /<img/);
+  assert.match(page.pageHtml(drawn), /class="passport-page-picture" src="img\/sky\.webp"/);
+  assert.match(page.pageHtml(drawn), /passport-tab"[^>]*><img src="img\/sky\.webp"/);
+  // withPictures never changes the book it was given.
+  assert.equal(book[0].stamps[0].picture, undefined);
+});

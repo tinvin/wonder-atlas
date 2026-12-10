@@ -523,6 +523,26 @@ else{
   if(Array.isArray(global.WonderStoryData))catalog.stories=global.WonderStoryData;
   return catalog;
  };
+ // A picture for a stamp, so children who cannot read know what it is. art.subject is
+ // 'card:<id>' (shelf), 'section:<route>' (quiz) or 'story:<id>'. picture-shelves.js adds
+ // cardPicture and sectionPicture; stories come straight from WonderStoryData. '' when unknown.
+ api.picture=function(stamp){
+  var subject=stamp&&stamp.art&&typeof stamp.art.subject==='string'?stamp.art.subject:'',cut=subject.indexOf(':');
+  var kind=subject.slice(0,cut),key=subject.slice(cut+1),file='';
+  try{
+   if(kind==='card'&&api.cardPicture)file=api.cardPicture(key);
+   else if(kind==='section'&&api.sectionPicture)file=api.sectionPicture(key);
+   else if(kind==='story'&&Array.isArray(global.WonderStoryData)){
+    for(var i=0;i<global.WonderStoryData.length;i++){
+     var s=global.WonderStoryData[i];
+     if(s&&s.id===key&&s.scenes&&s.scenes[0]&&s.scenes[0].image){file=s.scenes[0].image.file;break;}
+    }
+   }
+  }catch(e){}
+  if(!file&&stamp&&stamp.route&&api.sectionPicture){try{file=api.sectionPicture(stamp.route);}catch(e){}}
+  if(!file&&stamp&&stamp.hub&&api.sectionPicture){try{file=api.sectionPicture(stamp.hub);}catch(e){}}
+  return typeof file==='string'?file:'';
+ };
  api.stamps=function(){return stampDefinitions(api.catalog());};
  api.book=function(){var catalog=api.catalog();return passportBook(stampDefinitions(catalog),api.store.state,catalog.taxonomy);};
  // Awards every stamp the progress so far has earned and announces each new one with a
