@@ -7,6 +7,7 @@ import {createHash} from 'node:crypto';
 import {publishContent} from './atlas-publish-content.mjs';
 import {publishQuiz, readQuiz} from './atlas-quiz.mjs';
 import {publishReading, readReading} from './atlas-reading.mjs';
+import {commandDetail} from './publish-diagnostics.mjs';
 import {readPack, readStory} from './sources.mjs';
 import {cardSpeech, headingSpeech, sectionSpeech, recordingInput, speechHash, speechPlans, storySpeech} from './narration-text.mjs';
 import {storyFingerprint} from './story-review.mjs';
@@ -295,7 +296,8 @@ async function publishJob(id) {
     console.log(id,result.release);
   } catch (error) {
     const code=reason(error);
-    console.error(id,'failed at',stage+':',code);
+    const detail=commandDetail(error);
+    console.error(id,'failed at',stage+':',code+(detail?' ('+detail+')':''));
     await progress('failed',code);
     process.exitCode = 1;
   } finally {

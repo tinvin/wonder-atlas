@@ -142,6 +142,14 @@ dispatches the workflow. The redundant repository-variable job gate was removed;
 drain the whole queue, so any one run catches up, but agents without Actions
 access depend on the schedule.
 
+Update 2026-12-10 12:10 UTC: still zero `schedule` runs, and no publisher run
+at all since 03:57, so for about eight hours nothing drained the queue. The
+backlog itself cleared (15 jobs in run 48462348924, the 4 it lost to HTTP 422
+retried in 48468313663). One story job (`3669c73e…`) is left, failed at
+`images`; its pictures all download outside Actions, so a host probably refuses
+the runner. Failed commands now log the scene and HTTP status, so the next run
+shows which picture.
+
 Update 2026-12-10: authenticated retry now persists dispatch status. A production retry returned github_dispatch_unconfirmed; an older manual run was active and another was waiting. Scheduling and dispatch connectivity still need investigation. GitHub reports the workflow active but zero schedule runs; manual dispatches are still pending/in progress. Five-minute schedule and runtime release gate are committed. Neither the workflow active state nor a successful manual run establishes that cron actually executes. At the last check the public Actions API still returned zero schedule runs; older manually dispatched runs were in progress/pending. The available GitHub connector has no workflow scheduling/settings mutation or fresh workflow dispatch operation; the owner should inspect Actions scheduling and the dispatch credential.
 
 Status: open
