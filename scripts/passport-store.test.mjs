@@ -192,3 +192,89 @@ test('source avoids syntax newer than Safari 15 supports', () => {
     assert.doesNotMatch(source.replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, ''), pattern);
   }
 });
+
+// Feeds a listen meter the time updates a player would send while playing from `from` to `to`.
+function play(meter, track, from, to, duration, step = 0.25) {
+  let heard = false;
+  for (let t = from; t <= to + 1e-9; t += step) heard = meter.update(track, Math.min(t, to), duration, true) || heard;
+  return heard;
+}
+
+test('a card is heard once playback passes 80 percent of the clip', () => {
+  const meter = passport.createListenMeter();
+  assert.equal(play(meter, 'entry-1', 0, 7.5, 10), false);
+  assert.equal(play(meter, 'entry-1', 7.5, 8.25, 10), true);
+  // Reported once per track; carrying on to the end does not report again.
+  assert.equal(play(meter, 'entry-1', 8.25, 10, 10), false);
+  assert.equal(meter.update('entry-1', 10, 10, true), false);
+});
+
+test('playing to the end counts, including a final ended update', () => {
+  const meter = passport.createListenMeter();
+  assert.equal(play(meter, 'entry-2', 0, 3, 4), false);
+  assert.equal(meter.update('entry-2', 4, 4, true), true);
+});
+
+test('opening a card, pausing or seeking to the end never counts as heard', () => {
+  const meter = passport.createListenMeter();
+  assert.equal(meter.update('entry-3', 0, 10, true), false);
+  // A paused scrub across the whole clip.
+  for (let t = 0; t <= 10; t += 0.25) assert.equal(meter.update('entry-3', t, 10, false), false);
+  // A jump straight to the end while playing.
+  meter.update('entry-3', 0.5, 10, true);
+  assert.equal(meter.update('entry-3', 10, 10, true), false);
+  // A seek event forgets the position, so the next update is not counted either.
+  meter.update('entry-3', 1, 10, true);
+  meter.skip();
+  assert.equal(meter.update('entry-3', 1.25, 10, true), false);
+});
+
+test('replaying the same part does not add up to heard', () => {
+  const meter = passport.createListenMeter();
+  for (let round = 0; round < 4; round++) {
+    meter.skip();
+    assert.equal(play(meter, 'entry-4', 0, 5, 10), false);
+  }
+  assert.equal(play(meter, 'entry-4', 5, 8, 10), true);
+});
+
+test('switching cards resets the meter and unknown durations wait', () => {
+  const meter = passport.createListenMeter();
+  assert.equal(play(meter, 'entry-5', 0, 6, NaN), false);
+  assert.equal(play(meter, 'entry-6', 0, 3, 10), false);
+  assert.equal(meter.track, 'entry-6');
+  assert.equal(play(meter, 'entry-5', 0, 4, 5), true);
+  assert.equal(meter.update('entry-7', Number.NaN, 5, true), false);
+});
+
+test('replaying a heard card through the store neither duplicates nor loses progress', () => {
+  const storage = memoryStorage();
+  const store = passport.createStore(storage, fixedNow);
+  assert.equal(store.markHeard('card-alpha'), true);
+  assert.equal(store.markHeard('card-alpha'), false);
+  assert.deepEqual(JSON.parse(storage.getItem(KEY)).heardCards, ['card-alpha']);
+});
+
+test('shelf progress is computed from the live card list', () => {
+  assert.equal(passport.shelfId('section-one', 'Shelf A'), 'section-one/Shelf A');
+  const heard = ['card-a', 'card-b', 'card-gone'];
+  assert.deepEqual(passport.shelfProgress(['card-a', 'card-b'], heard),
+    { total: 2, heard: 2, remaining: [], finished: true });
+  // A newly published card reopens the shelf; earlier progress is kept.
+  assert.deepEqual(passport.shelfProgress(['card-a', 'card-b', 'card-new'], heard),
+    { total: 3, heard: 2, remaining: ['card-new'], finished: false });
+  assert.deepEqual(passport.shelfProgress(['card-a', 'card-a'], heard),
+    { total: 1, heard: 1, remaining: [], finished: true });
+  assert.equal(passport.shelfProgress([], heard).finished, false);
+  assert.equal(passport.shelfProgress(['card-a'], null).finished, false);
+});
+
+test('the picture reader records heard cards only from narration playback', () => {
+  const source = readFileSync(new URL('../dist/picture-shelves.js', import.meta.url), 'utf8');
+  assert.match(source, /for \(const event of \['timeupdate','ended','seeking'\]\) audioPlayer\.addEventListener\(event,recordPassportListening\)/);
+  assert.match(source, /passportListen\.update\(activeTrack,audioPlayer\.currentTime,audioPlayer\.duration,playing\)/);
+  // markHeard is called from the listening handler only, never when a card is opened.
+  assert.equal(source.match(/markHeard\(/g).length, 1);
+  assert.doesNotMatch(source.slice(source.indexOf('function openShelfReader'), source.indexOf("pictureReader.addEventListener('close'")), /markHeard|passport/i);
+  assert.match(source, /window\.WonderPassport\.shelves = passportShelves/);
+});

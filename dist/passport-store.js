@@ -4,6 +4,7 @@
    Every storage call is guarded, so private mode or a full disk never breaks the Atlas; a corrupt or
    unknown-version value resets only this key. The journal ('wonder-atlas-journal') and story resume
    positions ('atlas-story:<id>') belong to other code and are only ever read here.
+   It also holds the pure rules for 'heard' (a listen meter) and shelf progress, so they can be tested.
    Plain ES5 for iPadOS 15 Safari; shared by the browser (window.WonderPassport) and node tests. */
 (function(global){
 'use strict';
@@ -58,6 +59,68 @@ function merge(a,b){
   for(key in stamps)if(own(stamps,key)&&(!own(out.stamps,key)||Date.parse(stamps[key])<Date.parse(out.stamps[key])))out.stamps[key]=stamps[key];
  });
  return out;
+}
+
+// A card counts as heard once its narration has really played through this share of the clip.
+var HEARD_FRACTION=0.8;
+// Position jumps larger than this between two time updates are seeks, not listening.
+var MAX_STEP=1.5;
+
+// Tracks which stretches of one narration clip have actually played. update() is fed the
+// player's track id, current time, duration and whether it is playing (timeupdate and ended);
+// it returns true once per track when the played time reaches HEARD_FRACTION of the clip.
+// Seeking, skipping ahead or a paused scrub never count; replaying a part never counts twice.
+function createListenMeter(fraction){
+ fraction=fraction>0&&fraction<=1?fraction:HEARD_FRACTION;
+ var track=null,last=null,spans=[],reported=false;
+ function reset(id){track=id===undefined?null:id;last=null;spans=[];reported=false;}
+ // Adds [from,to] to the sorted, non-overlapping list of played spans.
+ function cover(from,to){
+  var out=[],i;
+  for(i=0;i<spans.length;i++){
+   var span=spans[i];
+   if(span[1]<from||span[0]>to)out.push(span);
+   else{from=Math.min(from,span[0]);to=Math.max(to,span[1]);}
+  }
+  out.push([from,to]);
+  out.sort(function(a,b){return a[0]-b[0];});
+  spans=out;
+ }
+ function played(duration){
+  var total=0;
+  for(var i=0;i<spans.length;i++)total+=Math.max(0,Math.min(spans[i][1],duration)-spans[i][0]);
+  return total;
+ }
+ function update(id,time,duration,playing){
+  if(id!==track)reset(id);
+  if(typeof time!=='number'||!isFinite(time)||time<0){last=null;return false;}
+  if(playing&&last!==null&&time>last&&time-last<=MAX_STEP)cover(last,time);
+  last=time;
+  if(reported||typeof duration!=='number'||!isFinite(duration)||duration<=0)return false;
+  if(played(duration)<duration*fraction-1e-6)return false;
+  reported=true;
+  return true;
+ }
+ return {
+  update:update,
+  // Forget the last position (on seeking) so the jump is not counted as listening.
+  skip:function(){last=null;},
+  reset:reset,
+  get track(){return track;}
+ };
+}
+
+// Shelf identity: the route of the section plus its compiled shelf title.
+function shelfId(route,title){return String(route)+'/'+String(title);}
+
+// Progress of one shelf from its live card list. New cards simply reopen a finished shelf;
+// heard ids for cards no longer on the shelf are ignored, never removed.
+function shelfProgress(cardIds,heardCards){
+ var heard=Object.create(null),i;
+ if(Array.isArray(heardCards))for(i=0;i<heardCards.length;i++)if(isId(heardCards[i]))heard[heardCards[i]]=true;
+ var cards=uniq(cardIds,isId),remaining=[];
+ for(i=0;i<cards.length;i++)if(!heard[cards[i]])remaining.push(cards[i]);
+ return {total:cards.length,heard:cards.length-remaining.length,remaining:remaining,finished:cards.length>0&&!remaining.length};
 }
 
 function parse(text){try{return JSON.parse(text);}catch(e){return undefined;}}
@@ -138,7 +201,8 @@ function createStore(storage,now){
  };
 }
 
-var api={KEY:KEY,VERSION:VERSION,fresh:fresh,normalize:normalize,merge:merge,createStore:createStore};
+var api={KEY:KEY,VERSION:VERSION,HEARD_FRACTION:HEARD_FRACTION,fresh:fresh,normalize:normalize,merge:merge,createStore:createStore,
+ createListenMeter:createListenMeter,shelfId:shelfId,shelfProgress:shelfProgress};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;
 else{
  var storage=null;
