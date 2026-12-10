@@ -139,6 +139,14 @@
       '<details class="cutaway-sources"><summary>Sources &amp; picture notes</summary><ul>' + sources + '</ul>' +
       '<p>Picture: an original drawing made for Wonder Atlas. Parts are simplified and not drawn to scale.</p>' +
       (core.reviewed(p) ? '<p>Facts checked ' + escape(String(p.review.at).slice(0, 10)) + '.</p>' : '') + '</details>';
+    // A quiet report control for the drawing and the part or step on screen (see feedback.js).
+    if (window.AtlasReport) el('.cutaway-detail').appendChild(window.AtlasReport.button(function () {
+      if (pilot !== p) return null;
+      var part = selected >= 0 ? p.hotspots[selected] : null, st = current >= 0 && p.steps ? p.steps[current] : null;
+      return { kind: 'cutaway', id: p.id, title: p.title,
+        position: part ? 'Part ' + (selected + 1) : st ? 'Step ' + (current + 1) : '',
+        text: [el('#cutaway-detail-title').textContent, el('#cutaway-detail-text').textContent].filter(Boolean).join(': ') || p.intro, alt: p.alt };
+    }, { noun: 'drawing', className: 'report-corner' }));
     place();
     applyLayers();
     select(-1, false);

@@ -1,30 +1,99 @@
-.feedback-flag { display: none !important; }
-.atlas-editor .feedback-flag { display: inline-grid !important; place-items: center; min-width: 44px; }
-.atlas-editor .feedback-flag[hidden] { display: none !important; }
-#shelf-flag-photo { position: absolute; top: .65rem; left: .65rem; z-index: 2; }
-#feedback-dialog { z-index: 1200; }
-#feedback-dialog label { display: block; }
-#feedback-note {
-  width: 100%;
-  margin: .35rem 0 .75rem;
-  padding: .5rem;
-  font: inherit;
+/* The report control is deliberately quiet: a small, faint flag that needs a one-second hold. */
+.report-flag {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  min-width: 36px;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
   color: inherit;
-  background: var(--panel);
-  border: 1px solid var(--line);
-  border-radius: .5rem;
+  opacity: .38;
+  cursor: pointer;
+  font: 15px/1 system-ui, sans-serif;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  touch-action: none;
+  transition: opacity .2s;
 }
-.feedback-actions [hidden] { display: none !important; }
-.feedback-actions { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .5rem; }
-.feedback-confirmation {
+.report-flag[hidden] { display: none; }
+.report-flag:hover, .report-flag:focus-visible, .report-flag.is-holding { opacity: .9; }
+.report-flag:focus-visible { outline: 2px solid currentColor; outline-offset: 1px; }
+.report-flag.is-reported { opacity: .25; cursor: default; }
+.report-flag svg { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); pointer-events: none; }
+.report-flag-ring {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-dasharray: 100.6;
+  stroke-dashoffset: 100.6;
+}
+.report-flag.is-holding .report-flag-ring { stroke-dashoffset: 0; transition: stroke-dashoffset 1000ms linear; }
+.report-flag-icon { pointer-events: none; }
+.report-flag-tip {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 6px);
+  z-index: 5;
+  padding: .3rem .55rem;
+  border-radius: .4rem;
+  white-space: nowrap;
+  font-size: .8rem;
+  color: #fff5e4;
+  background: rgba(16, 27, 48, .92);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity .15s;
+}
+.report-flag.show-tip { opacity: .9; }
+.report-flag.show-tip .report-flag-tip { opacity: 1; visibility: visible; }
+
+/* Corner placement used where a control floats over a picture or panel. */
+.report-flag.report-corner { position: absolute; z-index: 3; right: .35rem; bottom: .35rem; color: #fff; text-shadow: 0 1px 3px rgba(0,0,0,.8); }
+.report-flag.report-corner svg { filter: drop-shadow(0 1px 2px rgba(0,0,0,.6)); }
+
+.report-dialog { z-index: 1200; max-width: min(30rem, 92vw); color: var(--paper, #fff5e4); background: var(--panel, #1b2636); border: 1px solid var(--line, #3a4a60); border-radius: .75rem; padding: 1.1rem 1.25rem; }
+.report-dialog::backdrop { background: rgba(0, 0, 0, .55); }
+.report-dialog h2 { margin: 0 0 .25rem; font-size: 1.35rem; }
+#report-context { margin: 0 0 .75rem; color: var(--dim, #c9d4e2); font-size: .95rem; }
+.report-reasons { border: 0; margin: 0 0 .75rem; padding: 0; display: grid; gap: .15rem; }
+.report-reasons legend { font-weight: 600; margin-bottom: .35rem; padding: 0; }
+.report-reasons label { display: flex; gap: .55rem; align-items: center; min-height: 40px; cursor: pointer; }
+.report-reasons input { width: 1.15rem; height: 1.15rem; flex: none; }
+.report-dialog label[for="report-note"] { display: block; font-size: .95rem; }
+#report-note { width: 100%; box-sizing: border-box; margin: .35rem 0 .5rem; padding: .5rem; font: inherit; color: inherit; background: rgba(0,0,0,.2); border: 1px solid var(--line, #3a4a60); border-radius: .5rem; }
+#report-status { min-height: 1.3em; margin: 0 0 .25rem; color: #f6c8a9; }
+#report-status:empty { min-height: 0; }
+.report-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .5rem; }
+.report-confirmation {
   position: fixed;
   z-index: 1201;
   bottom: 1rem;
   left: 50%;
   transform: translateX(-50%);
+  margin: 0;
   padding: .65rem 1rem;
   border-radius: .5rem;
-  color: var(--paper);
-  background: var(--panel);
-  border: 1px solid var(--line);
+  color: var(--paper, #fff5e4);
+  background: var(--panel, #1b2636);
+  border: 1px solid var(--line, #3a4a60);
 }
+.exhibit-report { margin-left: auto; align-self: center; }
+/* Hold the control's size against containers that style every button inside them. */
+.report-flag.report-flag { width: 36px; height: 36px; min-width: 36px; min-height: 36px; padding: 0; flex: none; align-self: center; }
+.qz-actions { position: relative; }
+.quiz-report.report-flag { position: absolute; right: .25rem; top: 50%; transform: translateY(-50%); }
+.rl-top:has(.rl-report) { grid-template-columns: 1fr auto; }
+.rl-top .rl-progress { grid-column: 1; }
+.rl-top .rl-itembar { grid-column: 1 / -1; }
+.rl-top .rl-report { grid-column: 2; grid-row: 1; }
+.rb-bar .rb-report { margin-left: auto; }
+.scale-card, .cutaway-detail { position: relative; }
+.cutaway-detail .report-corner { top: .35rem; bottom: auto; }

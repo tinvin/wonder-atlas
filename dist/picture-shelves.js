@@ -274,7 +274,6 @@ function renderShelfPage() {
   setPictureZoom(false);
   shelfReaderImage.innerHTML = art ? '<div class="zoom-stage">'+picture(art,art.title ?? item.name)+'</div>' : '';
   shelfZoom.hidden = !art;
-  get('shelf-flag-photo').hidden = !art;
   pictureReader.scrollTop = 0;
   get('shelf-reader-description').textContent = item.description;
   get('shelf-reader-fact').textContent = item.fact;
@@ -283,7 +282,7 @@ function renderShelfPage() {
   source.hidden = !item.link;
   if (item.link) source.href = item.link;
   updateBookmark(item);
-  closeFlagForm();
+  window.AtlasReport.refresh();
   updateReaderAudio();
 }
 
@@ -342,7 +341,6 @@ function openShelfReader(card,items) {
 
 pictureReader.addEventListener('close',()=>{
   setPictureZoom(false);
-  closeFlagForm();
   if (activeTrack===readerTrack()) audioPlayer.pause();
   if (readerOrigin?.isConnected && !readerOrigin.closest('[hidden]')) {
     readerOrigin.parentElement.scrollLeft = readerShelfScroll;
@@ -398,11 +396,16 @@ window.WonderPassport.cardPicture = id => {
 };
 window.WonderPassport.sectionPicture = route => shelfDirectory.get(route)?.cover?.file ?? '';
 window.WonderPassport.shelfRoutes = () => [...shelfWorlds.keys()].filter(route=>passportShelves(route).length);
-for (const kind of ['photo','narration']) {
-  get('shelf-flag-'+kind).addEventListener('click',event=>{
-    window.AtlasFeedback.card(kind,readerItem(),shelfReaderImage.querySelector('img')?.getAttribute('src'),event.currentTarget);
-  });
-}
+// A quiet report control for the picture on screen (see feedback.js).
+const shelfReport = window.AtlasReport.button(()=>{
+  const item = readerItems?.[readerIndex];
+  if (!item) return null;
+  const art = photo(item);
+  return {kind:'card', id:item.id || discovery(item), title:item.name,
+    text:[item.description,item.fact].filter(Boolean).join(' '),
+    image:art?.file, alt:art?.alt, audio:'audio/'+((typeof atlasSupplementalNarration==='undefined' ? undefined : atlasSupplementalNarration[readerTrack()]) ?? item.narrationFile ?? readerTrack()+'.mp3')};
+},{noun:'picture'});
+document.querySelector('#picture-reader .shelf-reader-tools').appendChild(shelfReport);
 
 get('shelf-listen').addEventListener('click',()=>{
   if (activeTrack===readerTrack() && !audioPlayer.paused) audioPlayer.pause();
@@ -435,8 +438,7 @@ shelfPageStrip.addEventListener('click',event=>{
 
 pictureReader.addEventListener('keydown',event=>{
   if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
-  // Arrow keys inside the report form (radio buttons, note) must not turn the page.
-  if ((event.target===shelfReaderImage && pictureZoom.zoomed) || event.target.closest?.('#picture-flag') || (event.key!=='ArrowLeft' && event.key!=='ArrowRight')) return;
+  if ((event.target===shelfReaderImage && pictureZoom.zoomed) || (event.key!=='ArrowLeft' && event.key!=='ArrowRight')) return;
   event.preventDefault();
   showShelfPage(readerIndex+(event.key==='ArrowRight' ? 1 : -1));
 });
@@ -455,156 +457,3 @@ function updateBookmark(item) {
   button.title=saved?'Remove bookmark':'Bookmark picture';
 }
 
-// Reporting a picture for review. A report needs a press-and-hold on the button (or keyboard
-// activation), then a chosen reason and an explicit send, so a stray tap sends nothing.
-const flagBox = get('picture-flag');
-const flagButton = get('picture-flag-button');
-const flagForm = get('picture-flag-form');
-const flagStatus = get('picture-flag-status');
-const flagSend = get('picture-flag-send');
-const flagHint = get('picture-flag-hint');
-const FLAG_HOLD_MS = 1000;
-const flagSentKey = 'wonder-atlas-flagged';
-const flagDeviceKey = 'wonder-atlas-device';
-const flagHoldHint = 'Press and hold for one second if this picture is wrong, unrelated or low quality.';
-let flagHoldTimer = 0;
-let flagHintTimer = 0;
-let flagSending = false;
-
-// Only cards with a stable ID and a picture can be reported.
-const canFlag = item => Boolean(item?.id && photo(item)?.file);
-const randomHex = () => Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join('');
-function flaggedCards() {
-  try { return new Set(JSON.parse(localStorage.getItem(flagSentKey)||'[]')); } catch { return new Set(); }
-}
-// One random ID per browser lets the server cap repeats. It is not tied to a person.
-function flagDevice() {
-  try {
-    let id = localStorage.getItem(flagDeviceKey);
-    if (!/^[a-f0-9]{32}$/.test(id ?? '')) {
-      id = randomHex();
-      localStorage.setItem(flagDeviceKey,id);
-    }
-    return id;
-  } catch { return randomHex(); }
-}
-
-function markFlagButton(item) {
-  const available = canFlag(item);
-  flagBox.hidden = !available;
-  if (!available) return;
-  const flagged = flaggedCards().has(item.id);
-  flagButton.hidden = !flagForm.hidden;
-  flagButton.classList.toggle('is-flagged',flagged);
-  flagButton.setAttribute('aria-disabled',String(flagged));
-  get('picture-flag-text').textContent = flagged ? 'Reported for review' : 'Report this picture';
-  flagHint.textContent = flagged ? 'Thanks. This picture has been sent for review.' : flagHoldHint;
-}
-
-function showFlagHint(message) {
-  clearTimeout(flagHintTimer);
-  flagHint.textContent = message;
-  flagHintTimer = setTimeout(()=>markFlagButton(readerItem()),2500);
-}
-
-function cancelFlagHold() {
-  clearTimeout(flagHoldTimer);
-  flagHoldTimer = 0;
-  flagButton.classList.remove('is-holding');
-}
-
-function openFlagForm() {
-  const item = readerItem();
-  if (!canFlag(item) || flaggedCards().has(item.id)) return;
-  cancelFlagHold();
-  flagForm.reset();
-  flagStatus.textContent = '';
-  flagForm.hidden = false;
-  flagButton.hidden = true;
-  flagHint.hidden = true;
-  flagForm.querySelector('input[type=radio]').focus();
-}
-
-function closeFlagForm() {
-  cancelFlagHold();
-  const hadFocus = flagForm.contains(document.activeElement);
-  flagForm.reset();
-  flagForm.hidden = true;
-  flagStatus.textContent = '';
-  flagHint.hidden = false;
-  clearTimeout(flagHintTimer);
-  if (readerItems?.length) markFlagButton(readerItem());
-  if (hadFocus && !flagButton.hidden) flagButton.focus({preventScroll:true});
-}
-
-flagButton.addEventListener('pointerdown',event=>{
-  if (!event.isPrimary || event.button!==0 || flagButton.getAttribute('aria-disabled')==='true' || flagHoldTimer) return;
-  // Stops text selection and the long-press menu on touch screens while the hold is running.
-  event.preventDefault();
-  flagButton.classList.add('is-holding');
-  flagHoldTimer = setTimeout(()=>{
-    flagHoldTimer = 0;
-    flagButton.classList.remove('is-holding');
-    openFlagForm();
-  },FLAG_HOLD_MS);
-});
-for (const eventName of ['pointerup','pointerleave','pointercancel']) {
-  flagButton.addEventListener(eventName,()=>{
-    if (!flagHoldTimer) return;
-    cancelFlagHold();
-    showFlagHint('Keep holding for a second to report this picture.');
-  });
-}
-flagButton.addEventListener('contextmenu',event=>event.preventDefault());
-// Pointer presses are handled by the hold above. Keyboard and assistive-technology activation
-// reports detail 0, so those open the form directly without a hold.
-flagButton.addEventListener('click',event=>{
-  if (event.detail===0) openFlagForm();
-});
-get('picture-flag-cancel').addEventListener('click',()=>{
-  closeFlagForm();
-  flagButton.focus({preventScroll:true});
-});
-
-function markFlagged(id) {
-  const flagged = flaggedCards();
-  flagged.add(id);
-  try { localStorage.setItem(flagSentKey,JSON.stringify([...flagged])); } catch {}
-}
-
-flagForm.addEventListener('submit',async event=>{
-  event.preventDefault();
-  if (flagSending) return;
-  const item = readerItem();
-  const reason = new FormData(flagForm).get('flag-reason');
-  if (!canFlag(item)) return;
-  if (!reason) {
-    flagStatus.textContent = 'Choose what is wrong first.';
-    flagForm.querySelector('input[type=radio]').focus();
-    return;
-  }
-  const art = photo(item);
-  flagSending = true;
-  flagSend.disabled = true;
-  flagStatus.textContent = 'Sending…';
-  try {
-    const response = await fetch('/api/atlas-flags',{
-      method:'POST',
-      headers:{'content-type':'application/json'},
-      body:JSON.stringify({
-        cardId:item.id, clientId:flagDevice(), reason, image:art.file,
-        title:item.name, description:item.description ?? '', alt:art.alt ?? '',
-        note:get('picture-flag-note').value.trim()
-      })
-    });
-    if (!response.ok) throw new Error('Report rejected: '+response.status);
-    markFlagged(item.id);
-    closeFlagForm();
-    flagButton.focus({preventScroll:true});
-  } catch {
-    flagStatus.textContent = "Couldn't send the report. Check your connection and try again.";
-  } finally {
-    flagSending = false;
-    flagSend.disabled = false;
-  }
-});

@@ -149,6 +149,14 @@ function renderQuizPath() {
       '<span aria-hidden="true">'+(last?'🚩':'🐾')+'</span></li>';
   }).join('');
 }
+// A quiet report control for the question on screen (see feedback.js).
+get('qz-actions').appendChild(window.AtlasReport.button(()=>{
+  const q = quizRound?.q;
+  if (!q || get('qz-actions').hidden) return null;
+  const img = document.querySelector('#qz-subject img, #qz-explain img');
+  return {kind:'quiz', id:q.id, title:q.ask, text:[q.ask,q.why].filter(Boolean).join(' '),
+    image:img?.getAttribute('src'), alt:img?.getAttribute('alt')};
+},{noun:'question',className:'quiz-report'}));
 function quizShowRound(show) {
   for (const id of ['qz-ask','quiz-board','qz-actions']) get(id).hidden = !show;
   quizScreen.hidden = show;
@@ -226,6 +234,7 @@ function renderQuizQuestion(narrate=true) {
   get('qz-hint').disabled = false;
   get('qz-explain').hidden = true;
   get('quiz-feedback').textContent = '';
+  window.AtlasReport.refresh();
   if (q.boss) { quizSfx.play('boss'); quizMascot.pose('gasp',1800); }
   if (narrate) playQuizQuestion();
 }

@@ -177,6 +177,15 @@
       '<div class="reading-stage rl-stage"></div></div>';
     var stage = body.querySelector('.rl-stage');
     app.setActive(true);
+    // A quiet report control for the step on screen (see feedback.js).
+    if (window.AtlasReport) body.querySelector('.rl-top').appendChild(window.AtlasReport.button(function () {
+      if (my !== token) return null;
+      var step = steps[ls.step], item = step && step.items[ls.item];
+      var said = item && (item.word || (item.sentence && (item.sentence.text || item.sentence)) || (item.rd && (item.rd.text || item.rd)) ||
+        (item.skill && item.skill.grapheme) || (item.tricky && (item.tricky.word || item.tricky)) || '');
+      return { kind: 'lesson', id: c.id || 'mission-' + n, title: 'Mission ' + n + (c.title ? ': ' + c.title : ''),
+        position: step ? step.label + ' ' + (ls.item + 1) : 'Mission ' + n, text: typeof said === 'string' ? said : '' };
+    }, { noun: 'activity', className: 'rl-report' }));
     function persist() {
       if (opts.revisit) return;
       p.lessonState = ls; p.step = ls.step; p.item = ls.item;

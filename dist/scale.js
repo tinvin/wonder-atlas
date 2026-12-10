@@ -99,6 +99,11 @@
     ['intro','card','icon','measure','name','size','alt','prev','person','ruler','ticks','marks','here','slider','listen','note','source','say','list','status',
      'smaller','bigger','down10','up10','person-go','go-down','go-up','go-down-pic','go-up-pic','stage','stage-small','stage-big','kid-name',
      'kid-listen','kid-me','trail'].forEach(function (id) { nodes[id] = document.getElementById('scale-' + id); });
+    // A quiet report control for the checkpoint on screen (see feedback.js).
+    if (window.AtlasReport) nodes.card.appendChild(window.AtlasReport.button(function () {
+      var c = cps[current];
+      return c ? { kind: 'scale', id: c.id, title: c.name, text: [c.measure, core.sizeText(c), c.say, c.note].filter(Boolean).join(' ') } : null;
+    }, { noun: 'checkpoint', className: 'report-corner' }));
     nodes.list.innerHTML = cps.map(function (c, i) {
       return '<li><button type="button" class="scale-item" data-i="' + i + '"><span class="scale-item-icon" aria-hidden="true">' + c.icon + '</span>' +
         '<span class="scale-item-name">' + escape(c.name) + '</span><span class="scale-item-size">' + escape(core.sizeText(c)) + '</span>' +
@@ -182,6 +187,7 @@
     nodes.source.textContent = 'Source: ' + c.source;
     nodes.say.textContent = 'Narration: ' + c.say;
     nodes.listen.setAttribute('aria-label', 'Listen to ' + c.name);
+    if (window.AtlasReport) window.AtlasReport.refresh();
     Array.prototype.forEach.call(nodes.list.querySelectorAll('.scale-item'), function (b, i) {
       b.classList.toggle('is-current', i === current);
       if (i === current) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current');

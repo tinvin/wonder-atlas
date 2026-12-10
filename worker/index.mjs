@@ -3,7 +3,7 @@ import {contentApi, mintAgentAccess} from './content-store/http.mjs';
 import {BrowserProjection} from './content-store/browser.mjs';
 import {Catalog, ContentError, idPattern} from './content-store/catalog.mjs';
 import {r2Store} from './content-store/r2.mjs';
-import {flagRoute} from './flags.mjs';
+import {flagKey,flagRoute,validateFlag} from './flags.mjs';
 import {publishFrontend,frontendAsset,frontendStatus} from './frontend.mjs';
 import {publisherStatus,publisherProgress,publisherComplete,publisherList,enqueuePublisher,publisherDispatch,narrationJob} from './content-store/publisher-queue.mjs';
 
@@ -287,56 +287,33 @@ function owner(request,env) {
 }
 
 const feedbackId = /^[a-f0-9]{32}$/;
-const pendingFeedback = 'feedback/pending/';
-const feedbackKey = (prefix,id) => prefix+id+'.json';
+// Editor reports from pages cached before the public report control. They join the same private R2
+// review queue as reader flags (flags/), under an all-zero browser ID, and are never sent to GitHub.
+const editorClient = '0'.repeat(32);
+const editorReasons = {photo:{accuracy:'wrong-picture',quality:'low-quality'},
+  narration:{accuracy:'wrong-fact',quality:'sounds-wrong',pronunciation:'sounds-wrong'}};
 
-async function feedback(request,env,context) {
+async function feedback(request,env) {
   if (request.method==='GET') return json({editor:owner(request,env)});
   require(request.method==='POST','Method not allowed.',405);
   require(owner(request,env),'Editor sign-in required.',403);
   require(request.headers.get('origin')===new URL(request.url).origin,'Use the Wonder Atlas site to report feedback.',403);
   const input=await bodyJSON(request,10000);
   require(input && typeof input==='object' && !Array.isArray(input),'Invalid feedback.');
-  const {id,kind,reason,type,scene,seconds}=input;
-  require(typeof id==='string' && feedbackId.test(id) &&
-    ['photo','narration'].includes(kind) && (['accuracy','quality'].includes(reason) || kind==='narration' && reason==='pronunciation') &&
-    ['card','story'].includes(type),'Invalid feedback.');
-  const report={id,kind,reason,type,reportedAt:new Date().toISOString()};
-  for (const [field,limit] of Object.entries({item:160,title:160,section:100,route:180,asset:600,line:1200,note:400,version:80})) {
-    require(input[field]===undefined || (typeof input[field]==='string' && input[field].length<=limit),'Invalid '+field+'.');
-    if (input[field]?.trim()) report[field]=input[field].trim();
-  }
-  require(report.item && report.title,'The reported item is missing.');
-  require(!report.route || /^#[a-z0-9_/-]+$/i.test(report.route),'Invalid item link.');
-  if (scene!==undefined) {
-    require(type==='story' && Number.isInteger(scene) && scene>0 && scene<=500,'Invalid story scene.');
-    report.scene=scene;
-  }
-  if (seconds!==undefined) {
-    require(kind==='narration' && Number.isFinite(seconds) && seconds>=0 && seconds<=86400,'Invalid playback time.');
-    report.seconds=seconds;
-  }
-  if (!await env.BUCKET.head(feedbackKey('feedback/sent/',id))) {
-    const saved=await env.BUCKET.put(feedbackKey(pendingFeedback,id),JSON.stringify(report),{onlyIf:{etagDoesNotMatch:'*'}});
-    if (saved) context.waitUntil(requestWorkflow(env,{sync_feedback:true},{feedbackId:id}));
-  }
+  const {id,kind,reason,type,scene}=input;
+  require(typeof id==='string' && feedbackId.test(id) && ['card','story'].includes(type) &&
+    typeof editorReasons[kind]?.[reason]==='string','Invalid feedback.');
+  const field=(name,limit)=>typeof input[name]==='string' ? input[name].trim().slice(0,limit) : '';
+  const asset=field('asset',200).replace(/^\/+/,'');
+  const flag=validateFlag({kind:type,target:field('item',120).replace(/[^A-Za-z0-9_.:-]+/g,'-').replace(/^[^A-Za-z0-9]+/,''),
+    position:Number.isInteger(scene) ? 'scene-'+scene : '',clientId:editorClient,reason:editorReasons[kind][reason],
+    [kind==='photo'?'image':'audio']:/^[A-Za-z0-9_][A-Za-z0-9_/.-]*$/.test(asset) ? asset : '',
+    route:/^#[A-Za-z0-9_/.:-]*$/.test(field('route',180)) ? field('route',180) : '',
+    title:field('title',160),text:field('line',1200),note:field('note',300)});
+  const now=new Date();
+  await r2Store(env.BUCKET).put(await flagKey(now.toISOString().slice(0,10),flag),
+    JSON.stringify({version:2,...flag,editor:true,receivedAt:now.toISOString()}),null);
   return json({id},202);
-}
-
-async function feedbackQueue(request,env,id) {
-  if (request.method==='GET' && !id) {
-    const {objects}=await env.BUCKET.list({prefix:pendingFeedback,limit:25});
-    const items=await Promise.all(objects.map(object=>storedJson(env.BUCKET,object.key)));
-    return json({items:items.filter(Boolean)});
-  }
-  if (request.method==='POST' && typeof id==='string' && feedbackId.test(id)) {
-    const {issue}=await bodyJSON(request,1000);
-    require(Number.isSafeInteger(issue) && issue>0,'Invalid feedback issue.');
-    await env.BUCKET.put(feedbackKey('feedback/sent/',id),JSON.stringify({issue}));
-    await env.BUCKET.delete(feedbackKey(pendingFeedback,id));
-    return json({id});
-  }
-  return json({error:'Unknown feedback route.'},404);
 }
 
 function validLink(raw) {
@@ -728,7 +705,7 @@ const router = {
           {status:id=>modernStatus(env,id),retry:id=>retryPublisher(env,id)});
       }
       if (path==='/mcp' && request.method==='POST') return await mcp(request,env);
-      if (path==='/api/atlas-feedback') return await feedback(request,env,context);
+      if (path==='/api/atlas-feedback') return await feedback(request,env);
       if (path==='/api/atlas-flags') return await flagRoute(request,env,bodyJSON);
       if (path==='/api/atlas-actions/frontend') {
         const identity=await githubIdentity(request,env.ATLAS_ACTIONS_REPOSITORY_ID,
@@ -755,7 +732,6 @@ const router = {
         if (operation==='shards' && id && request.method==='PUT') return await saveShard(request,env.BUCKET,id);
         if (operation==='publish' && request.method==='POST') return await publish(request,env.BUCKET,identity);
         if (operation==='queue') return await queue(request,env,id);
-        if (operation==='feedback') return await feedbackQueue(request,env,id);
         return json({error:'Unknown release route.'},404);
       }
       const passcodeViewer=browserSession && env.ATLAS_BROWSER_PASSCODE_ACCESS==='1';

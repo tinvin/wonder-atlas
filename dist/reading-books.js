@@ -156,6 +156,16 @@
       '<span class="rb-count" aria-hidden="true"></span>' +
       '<button type="button" class="btn primary rb-next" aria-label="Next page"><span aria-hidden="true">▶</span></button></nav></div>';
     app.on(body.querySelector('.rb-change'), 'click', function () { hush(); app.setActive(false); renderStart(body, b); });
+    // A quiet report control for the page or question on screen (see feedback.js).
+    if (window.AtlasReport) body.querySelector('.rb-bar').appendChild(window.AtlasReport.button(function () {
+      if (!S || S.b !== b) return null;
+      if (S.phase === 'pages') {
+        var pg = b.pages[S.page];
+        return { kind: 'book', id: b.id, position: 'Page ' + (S.page + 1), title: b.title, text: pg.text, image: art(pg.art), alt: pg.alt };
+      }
+      var Q = S.phase === 'questions' && b.questions && b.questions[S.q];
+      return { kind: 'book', id: b.id, position: Q ? 'Question ' + (S.q + 1) : 'After reading', title: b.title, text: Q ? Q.q : '' };
+    }, { noun: 'page', className: 'rb-report' }));
     app.on(body.querySelector('.rb-prev'), 'click', function () { turn(-1); });
     app.on(body.querySelector('.rb-next'), 'click', function () { turn(1); });
     swipe(body.querySelector('.rb-stage'));

@@ -99,7 +99,7 @@ main{padding:50px 0 70px}.section-head{display:flex;align-items:end;justify-cont
   <canvas id="qz-fx" class="qz-fx" aria-hidden="true"></canvas>
   <div id="qz-overlay" class="qz-overlay" role="dialog" aria-modal="true" aria-label="Reward" hidden></div>
 </section></main>
-<footer class="wrap"><div class="footer-line"><span>Wonder Atlas<time id="site-build" datetime="2026-12-08T23:45:45.511Z" hidden></time><span class="release-times"><time id="site-code" datetime=""></time><time id="site-content" datetime=""></time></span></span><a id="feedback-editor" class="source" href="?editor=1">Editor</a></div><p class="item-provenance" id="exhibit-provenance" hidden></p></footer>
+<footer class="wrap"><div class="footer-line"><span>Wonder Atlas<time id="site-build" datetime="2026-12-08T23:45:45.511Z" hidden></time><span class="release-times"><time id="site-code" datetime=""></time><time id="site-content" datetime=""></time></span></span></div><p class="item-provenance" id="exhibit-provenance" hidden></p></footer>
 <dialog id="picture-reader" aria-labelledby="shelf-reader-title">
   <div class="shelf-book-page">
     <div class="shelf-reader-header">
@@ -110,50 +110,31 @@ main{padding:50px 0 70px}.section-head{display:flex;align-items:end;justify-cont
     <div class="shelf-book-spread">
       <div id="shelf-reader-image"></div>
       <button class="btn" id="shelf-zoom" type="button" aria-label="Zoom picture in" aria-pressed="false" title="Zoom picture in"><span aria-hidden="true">🔍 +</span></button>
-      <button type="button" class="btn feedback-flag" id="shelf-flag-photo" aria-label="Flag photo" title="Flag photo">⚑</button>
     </div>
     <div class="shelf-reader-dock">
       <div id="shelf-page-strip" role="group" aria-label="Pictures on this shelf"></div>
       <div class="shelf-reader-tools">
         <button class="btn primary" id="shelf-listen">▶ Listen</button>
         <button class="btn" id="shelf-replay" aria-label="Replay narration">↻ Replay</button>
-        <button type="button" class="btn feedback-flag" id="shelf-flag-narration" aria-label="Flag narration" title="Flag narration">⚑</button>
         <button class="btn bookmark-toggle" id="shelf-collect" aria-label="Bookmark picture" title="Bookmark picture" aria-pressed="false">☆</button>
       </div>
       <details class="shelf-reader-transcript"><summary>Transcript &amp; sources</summary><p id="shelf-reader-description"></p><p id="shelf-reader-fact"></p><a id="shelf-reader-source" target="_blank" rel="noopener noreferrer">Learn more</a></details>
-      <div class="picture-flag" id="picture-flag" hidden>
-        <button type="button" class="picture-flag-button" id="picture-flag-button" aria-describedby="picture-flag-hint"><span class="picture-flag-fill" aria-hidden="true"></span><span class="picture-flag-label"><span aria-hidden="true">⚑</span> <span id="picture-flag-text">Report this picture</span></span></button>
-        <p class="picture-flag-hint" id="picture-flag-hint">Press and hold for one second if this picture is wrong, unrelated or low quality.</p>
-        <form class="picture-flag-form" id="picture-flag-form" hidden>
-          <fieldset>
-            <legend>What is wrong with this picture?</legend>
-            <label><input type="radio" name="flag-reason" value="wrong-picture"> It doesn't show what the words describe</label>
-            <label><input type="radio" name="flag-reason" value="not-relevant"> It isn't relevant to this topic</label>
-            <label><input type="radio" name="flag-reason" value="low-quality"> It is low quality, blurry or unclear</label>
-            <label><input type="radio" name="flag-reason" value="other"> Something else</label>
-          </fieldset>
-          <label class="picture-flag-note">Optional note (please don't include personal details) <textarea id="picture-flag-note" name="note" maxlength="300" rows="2"></textarea></label>
-          <div class="picture-flag-actions"><button type="button" class="btn" id="picture-flag-cancel">Cancel</button><button type="submit" class="btn primary" id="picture-flag-send">Send for review</button></div>
-          <p class="picture-flag-status" id="picture-flag-status" role="status"></p>
-        </form>
-      </div>
       <p class="item-provenance" id="shelf-reader-provenance"></p>
     </div>
   </div>
 </dialog>
 <dialog id="journal" class="journal-dialog" aria-labelledby="journal-title"><div class="journal-panel"><header class="journal-head"><h2 id="journal-title">Bookmarks</h2><form method="dialog"><button class="btn journal-close" aria-label="Close bookmarks" title="Close (Esc)" autofocus><span aria-hidden="true">✕</span><span class="journal-close-text">Close</span></button></form></header><div id="journal-content" class="journal-body"></div></div></dialog>
-<dialog id="feedback-dialog" aria-labelledby="feedback-title">
-  <h2 id="feedback-title">Flag feedback</h2>
-  <p id="feedback-context"></p>
-  <form id="feedback-form">
-    <label for="feedback-note">Note (optional)</label>
-    <textarea id="feedback-note" maxlength="400" rows="2"></textarea>
-    <p id="feedback-status" role="status" hidden></p>
-    <div class="feedback-actions">
-      <button type="submit" class="btn primary" name="reason" value="accuracy" autofocus>Accuracy</button>
-      <button type="submit" class="btn primary" name="reason" value="quality">Quality</button>
-      <button type="submit" class="btn primary" id="feedback-pronunciation" name="reason" value="pronunciation">Pronunciation</button>
-      <button type="button" class="btn" id="feedback-cancel">Cancel</button>
+<dialog id="report-dialog" class="report-dialog" aria-labelledby="report-title" data-heading-audio="off">
+  <form id="report-form">
+    <h2 id="report-title">Report a problem</h2>
+    <p id="report-context"></p>
+    <fieldset class="report-reasons" id="report-reasons"><legend>What's wrong?</legend></fieldset>
+    <label for="report-note">Anything else? (optional, no names or personal details)</label>
+    <textarea id="report-note" maxlength="300" rows="2"></textarea>
+    <p id="report-status" role="status"></p>
+    <div class="report-actions">
+      <button type="button" class="btn" id="report-cancel">Cancel</button>
+      <button type="submit" class="btn primary" id="report-send">Send for review</button>
     </div>
   </form>
 </dialog>
@@ -412,23 +393,16 @@ function render() {
       tile(option.name,photo(option),'data-item="'+i+'" '+pressed(index===i))
     ).join('')+'</div>';
   restoreMap();
-  const player = exhibit.querySelector('.player');
   const photoAsset = exhibit.querySelector('img.galaxy-current-photo, img.main-picture');
-  for (const kind of ['photo','narration']) {
-    if (kind==='photo' && !photoAsset) continue;
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.className = 'btn feedback-flag';
-    button.textContent = '⚑';
-    const label = 'Flag '+kind;
-    button.title = label;
-    button.setAttribute('aria-label',label);
-    button.onclick = event => {
-      event.stopPropagation();
-      window.AtlasFeedback.card(kind,item,photoAsset?.getAttribute('src'),button);
-    };
-    player.appendChild(button);
-  }
+  // A quiet report control for the card on screen. Older cards without a stable ID use their exhibit and name.
+  const narrationId = 'entry-'+item.track;
+  const report = window.AtlasReport.button(()=>({
+    kind:'card', id:item.id || world.id+':'+item.name, title:item.name,
+    text:[item.description,item.fact].filter(Boolean).join(' '),
+    image:photoAsset?.getAttribute('src'), alt:photoAsset?.getAttribute('alt'),
+    audio:'audio/'+((typeof atlasSupplementalNarration==='undefined' ? undefined : atlasSupplementalNarration[narrationId]) ?? item.narrationFile ?? narrationId+'.mp3')
+  }),{noun:'picture',className:'exhibit-report'});
+  exhibit.querySelector('.details .actions').appendChild(report);
   get('count').textContent = found.size;
   playerState();
 }
