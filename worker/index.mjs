@@ -3,6 +3,7 @@ import {contentApi, mintAgentAccess} from './content-store/http.mjs';
 import {BrowserProjection} from './content-store/browser.mjs';
 import {Catalog, ContentError, idPattern} from './content-store/catalog.mjs';
 import {r2Store} from './content-store/r2.mjs';
+import {flagRoute} from './flags.mjs';
 
 const githubIssuer = 'https://token.actions.githubusercontent.com';
 const githubAudience = 'https://dj-wonder-atlas.vinm286.chatgpt.site/atlas-release';
@@ -662,6 +663,7 @@ const router = {
       }
       if (path==='/mcp' && request.method==='POST') return await mcp(request,env);
       if (path==='/api/atlas-feedback') return await feedback(request,env,context);
+      if (path==='/api/atlas-flags') return await flagRoute(request,env,bodyJSON);
       if (path.startsWith('/api/atlas-actions/')) {
         const identity=await githubIdentity(request,env.ATLAS_ACTIONS_REPOSITORY_ID);
         require(identity.environment==='wonder-atlas-production' &&
