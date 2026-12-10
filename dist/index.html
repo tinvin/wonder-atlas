@@ -59,7 +59,7 @@ main{padding:50px 0 70px}.section-head{display:flex;align-items:end;justify-cont
 <section class="hero"><div class="hero-art" aria-hidden="true"></div><div class="hero-planet" aria-hidden="true"></div><div class="wrap"><span class="kicker">Field guide</span><h1>Wonder <em>Atlas</em></h1><p>Jump to a faraway galaxy, crack open Earth, and look for crystals. Where will you go first?</p><div class="actions"><button class="btn" id="welcome-audio">🔊 Listen</button><button class="btn" id="surprise">🎲 Surprise me</button><a class="btn" href="#quiz">🧩 Quiz</a><a class="btn" href="#passport">📔 My Passport</a></div></div></section>
 <main class="wrap">
 
-<section id="worlds" aria-labelledby="world-title"><div class="section-head"><h2 id="world-title">Explore the atlas</h2></div><div class="world-directory" id="world-list"></div></section>
+<section id="worlds" aria-labelledby="world-title"><section id="whats-new" class="whats-new" aria-labelledby="whats-new-title" hidden></section><div class="section-head"><h2 id="world-title">Explore the atlas</h2></div><div class="world-directory" id="world-list"></div></section>
 <section id="picture-shelves" aria-labelledby="shelves-title" hidden>
   <nav class="shelf-breadcrumbs" aria-label="Location in the atlas"><a class="shelf-back" id="shelf-up" href="#top">← Back</a><ol id="shelf-breadcrumbs"></ol></nav>
   <div class="shelf-heading"><h2 id="shelves-title" tabindex="-1"></h2><div class="actions" id="shelf-shortcuts"></div></div>
@@ -529,6 +529,8 @@ heroImage.src = 'hero.webp';
 <script src="cutaways.js"></script>
 <script src="passport.js"></script>
 <script src="passport-moment.js"></script>
+<script src="whats-new-core.js"></script>
+<script src="whats-new.js"></script>
 <script src="quiz-sfx.js"></script>
 <script src="quiz-mascot.js"></script>
 <script src="quiz-rewards.js"></script>

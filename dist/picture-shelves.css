@@ -194,3 +194,9 @@ body:has(#picture-reader[open]) { overflow:hidden; }
 #journal-open { color:var(--gold); font-size:1.25rem; }
 #journal-open #count { font-size:1rem; }
 
+.whats-new { margin-bottom:34px; }
+.whats-new-heading { min-width:0; }
+.whats-new-meta { color:#bdc8d4; font-size:.85rem; }
+.whats-new-meta a { color:#ffd183; }
+.whats-new a.shelf-card { text-decoration:none; }
+.whats-new .shelf-card svg { display:block; width:100%; height:auto; aspect-ratio:16/10; background:#f3ead8; }
