@@ -136,16 +136,12 @@ dataTest('reviews name who checked the facts and when', () => {
   assert.equal(core.reviewed({review: {status: 'pending'}}), false);
 });
 
-dataTest('recorded clips come from the narration index and fall back to the device voice only when a file fails', () => {
+dataTest('recorded clips come from the narration index', () => {
   assert.equal(core.clipFile('cutaway-volcano', {'cutaway-volcano': 'cutaway-volcano-0123456789ab.mp3'}), 'audio/cutaway-volcano-0123456789ab.mp3');
   assert.equal(core.clipFile('cutaway-volcano', {}), null);
   assert.equal(core.clipFile('cutaway-volcano', null), null);
   assert.equal(core.clipFile('toString', {}), null);
   assert.equal(core.clipFile('cutaway-volcano', {'cutaway-volcano': '../x.mp3'}), null);
-  assert.equal(core.speakInstead({name: 'NotSupportedError'}), true);
-  assert.equal(core.speakInstead(undefined), true);
-  assert.equal(core.speakInstead({name: 'AbortError'}), false);
-  assert.equal(core.speakInstead({name: 'NotAllowedError'}), false);
 });
 
 dataTest('the narration build records every cutaway line as a current clip', async () => {
@@ -158,11 +154,14 @@ dataTest('the narration build records every cutaway line as a current clip', asy
   assert.match(content, /\.\.\.Object\.entries\(current\)\.map\(\(\[id,text\]\)=>\(\{id,text,fileStem:id,supplemental:true,current:true\}\)\)/);
 });
 
-test('the viewer plays recorded clips through the shared narrator', () => {
+test('the viewer plays only recorded clips through the shared narrator, never the device voice', () => {
   const source = read('cutaways.js');
   assert.match(source, /core\.clipFile\(clip, typeof atlasSupplementalNarration === 'undefined' \? null : atlasSupplementalNarration\)/);
-  assert.match(source, /mine === turn && host && !host\.hidden && core\.speakInstead\(error\)/);
   assert.match(source, /function quiet\(\) \{\n    turn\+\+;/);
+  // A missing clip is a release error (the publisher and the frontend deploy gate prevent it), not a cue
+  // for another voice or a text-only mode.
+  assert.doesNotMatch(source, /speechSynthesis|SpeechSynthesisUtterance|speakInstead/);
+  assert.match(source, /console\.error\('Wonder Atlas: no recorded narration for ' \+ clip\)/);
 });
 
 // ---- How it works: exploded diagrams and numbered sequences ----
@@ -258,7 +257,7 @@ test('the viewer offers pull apart, reset and a step list, and motion is reduced
   assert.match(source, /id="cutaway-reset"/);
   assert.match(source, /class="btn cutaway-step" data-step=/);
   assert.match(source, /tile\.querySelectorAll\('\[data-cutaway-layer\]'\)/, 'thumbnails start with the default layers');
-  assert.match(source, /say\(core\.stepClip\(pilot, st\), core\.stepSpeech\(pilot, i\)\)/);
+  assert.match(source, /say\(core\.stepClip\(pilot, st\)\)/);
   const css = read('cutaways.css');
   // Transitions for parts and dots live only inside the no-preference block.
   const outside = css.replace(/@media\(prefers-reduced-motion:no-preference\)\{[\s\S]*?\n\}/g, '');

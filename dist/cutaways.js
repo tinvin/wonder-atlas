@@ -3,8 +3,9 @@
    Plain ES2017 for Safari 15. Hotspots are real buttons placed with percentages of the picture,
    so they stay on their part at any size; the same parts are also listed as buttons under the
    picture for screen readers, switch control and anyone who prefers a list.
-   Narration plays the prerecorded clip from atlasSupplementalNarration when it exists and
-   falls back to the device voice, so the feature still talks before its clips are rendered.
+   Narration plays only the prerecorded clip from atlasSupplementalNarration (the publisher records a
+   clip for every line, and the frontend deploy waits for it). There is no device voice: a missing clip
+   is a release error, reported in the console, never replaced by another voice.
    How-it-works pictures (how-it-works-data.js) add a pull-apart view, numbered steps that light
    up their parts, and a reset button. */
 (function () {
@@ -28,42 +29,31 @@
   function all(selector) { return Array.prototype.slice.call(host.querySelectorAll(selector)); }
 
   // ---- narration ----
-  // Each say() is a new turn; a clip that fails for an older turn (it was replaced) stays quiet.
+  // Each say() plays the line's recorded clip through the shared narrator. A newer say() or quiet()
+  // replaces it (the old play() then rejects with AbortError, which is expected).
   var turn = 0;
-  function stopSpeech() { try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch (e) {} }
-  function speak(text) {
-    var synth = window.speechSynthesis;
-    if (!synth || typeof SpeechSynthesisUtterance === 'undefined') return;
-    try {
-      var u = new SpeechSynthesisUtterance(text);
-      u.lang = 'en-US';
-      u.rate = 0.9;
-      synth.speak(u);
-    } catch (e) {}
-  }
-  function say(clip, text) {
-    stopSpeech();
+  function say(clip) {
     var mine = ++turn;
     var file = core.clipFile(clip, typeof atlasSupplementalNarration === 'undefined' ? null : atlasSupplementalNarration);
-    if (player && file) {
-      try {
-        player.pause();
-        player.src = file;
-        var started = player.play();
-        // A clip that cannot load (offline before it was cached, or removed) still talks.
-        // AbortError / NotAllowedError mean it was replaced or blocked: stay quiet.
-        if (started && started.catch) started.catch(function (error) {
-          if (mine === turn && host && !host.hidden && core.speakInstead(error)) speak(text);
-        });
-        return;
-      } catch (e) {}
-    }
     if (player) player.pause();
-    speak(text);
+    if (!file) {
+      if (window.console) console.error('Wonder Atlas: no recorded narration for ' + clip);
+      return;
+    }
+    if (!player) return;
+    try {
+      player.src = file;
+      var started = player.play();
+      if (started && started.catch) started.catch(function (error) {
+        var name = error && error.name;
+        if (mine === turn && name !== 'AbortError' && name !== 'NotAllowedError' && window.console) {
+          console.error('Wonder Atlas: narration ' + clip + ' did not play');
+        }
+      });
+    } catch (e) {}
   }
   function quiet() {
     turn++;
-    stopSpeech();
     if (player && !player.paused) player.pause();
   }
 
@@ -226,7 +216,7 @@
     el('#cutaway-replay').hidden = false;
     el('#cutaway-back').hidden = i === 0;
     el('#cutaway-next').textContent = i === n - 1 ? 'Back to step 1 ↻' : 'Next step ›';
-    if (speak) say(core.stepClip(pilot, st), core.stepSpeech(pilot, i));
+    if (speak) say(core.stepClip(pilot, st));
   }
 
   function reset() {
@@ -283,7 +273,7 @@
     replay.hidden = false;
     var order = visibleSpots();
     next.textContent = order.indexOf(i) === order.length - 1 ? 'Back to the first part ↻' : 'Next part ›';
-    if (speak) say(core.hotspotClip(pilot, h), h.label + '. ' + h.detail);
+    if (speak) say(core.hotspotClip(pilot, h));
   }
 
   function step(delta) {
@@ -319,7 +309,7 @@
         applyLayers();
       });
     });
-    el('#cutaway-listen').addEventListener('click', function () { say(core.introClip(pilot), pilot.title + '. ' + pilot.intro); });
+    el('#cutaway-listen').addEventListener('click', function () { say(core.introClip(pilot)); });
     el('#cutaway-replay').addEventListener('click', function () {
       if (current >= 0) showStep(current, true); else if (selected >= 0) select(selected, true);
     });

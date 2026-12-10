@@ -3,8 +3,9 @@
    into place and the line that goes with it, written out in full. It is not a dialog: nothing
    behind it is blocked, it never takes focus, it closes at once with its ✕ button, Escape or any
    route change, and each stamp gets its moment only once (stamps are awarded once).
-   The line is a prerecorded clip from the narration build (WonderPassport.stampLine and
-   atlasSupplementalNarration); there is no live speech. It plays by itself only when the stamp
+   The line is a prerecorded clip (WonderPassport.stampLine and atlasSupplementalNarration); there is
+   no live speech and no text-only mode: the publisher records a clip for every stamp line and the
+   frontend deploy waits for it, so a missing clip is a release error (reported in the console). It plays by itself only when the stamp
    came straight from a tap (finishing a quiz round), and then only after the Atlas's own speech
    for that tap has finished; otherwise the card's 🔊 button plays it. It stops when another
    Atlas recording starts and when the page is hidden.
@@ -221,6 +222,7 @@
     if (box.hidden) { shown = []; stop(); }
     shown.push(stamp);
     line = passport.stampLine(shown, taxonomy(), recordings());
+    if (line && !line.file && global.console) global.console.error('Wonder Atlas: no recorded narration for ' + line.clip);
     // Redrawing the card must not drop focus from the button a child (or VoiceOver) is on.
     var focused = null, active = doc.activeElement;
     if (focusIsInside() && active.hasAttribute) {

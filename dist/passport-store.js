@@ -465,7 +465,8 @@ function stampNarration(taxonomy){
 }
 // What to say for stamps earned together: {clip, text, file}. files is the recorded clip map
 // (atlasSupplementalNarration: clipId -> file name). Prefers the hub's own line, then the kind's
-// line; file is null when nothing is recorded yet, and the text is still shown.
+// line (both are recorded clips from stampNarration). file is null only when the release lacks the
+// clip, which the publisher's narration check and the frontend deploy gate do not allow.
 function stampLine(stamps,taxonomy,files){
  var list=Array.isArray(stamps)?stamps.filter(isPlain):[],recorded=isPlain(files)?files:{};
  function pick(clip,text){return {clip:clip,text:text,file:own(recorded,clip)&&isId(recorded[clip])?'audio/'+recorded[clip]:null};}
