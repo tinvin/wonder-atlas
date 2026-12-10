@@ -95,6 +95,14 @@ recorded yet, so the viewer uses the device voice. Run the content narration
 build in the private content checkout after the review (so the approved words
 are recorded) and publish. The milestone stays unfinished until both are done.
 
+The same applies to `visual-how-it-works`: the jet engine, lock and rocket in
+`dist/how-it-works-data.js` (shown under "How it works" on `#cutaways`) are also
+AI-written, original SVG and `pending`. Check each component's label, detail and
+dot, each numbered step's order and wording (`steps`), and the pulled-apart view,
+then approve them the same way. Their part and step lines
+(`cutaway-<pilot>-step-<step>`) are in the same narration build. The milestone
+needs at least three approved machines and their clips.
+
 Status: open
 
 ### 2026-12-10 — Bring the live Worker up to date with `main`
