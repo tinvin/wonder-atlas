@@ -40,13 +40,14 @@ test('a quiz bank needs a version, unique item IDs, a size cap and no credential
   assert.throws(() => readQuizBank(wrap({version: 2, items: [item('a', {ask: 'Bearer ' + 'a'.repeat(30)})]})), /credentials/);
 });
 
-test('a quiz job must carry its own provenance and license and match the pinned release', () => {
+test('a quiz job must carry provenance, may carry a license, and must match the pinned release', () => {
+  assert.equal(readQuiz(job({license: undefined}), 'r1').license, undefined);
   assert.equal(readQuiz(job(), 'r1').license.id, 'CC0-1.0');
   assert.equal(readQuiz(job({expected: 'r1'}), 'r1').provenance.model, 'test-model-1');
   assert.throws(() => readQuiz(job({expected: 'r0'}), 'r1'), /stale/);
   assert.doesNotThrow(() => readQuiz(job({expected: 'r0'})));
   for (const bad of [
-    {license: undefined}, {license: {}}, {license: {id: 'unreviewed'}}, {license: {id: 'CC0-1.0', extra: 1}},
+    {license: null}, {license: {}}, {license: {id: 'unreviewed'}}, {license: {id: 'CC0-1.0', extra: 1}},
     {license: {id: 'CC0-1.0', source: 'http://example.org/'}}, {provenance: undefined},
     {provenance: {model: 'unknown', generatedAt: '2026-01-01T00:00:00Z'}}, {kind: 'card'}
   ]) assert.throws(() => readQuiz(job(bad), 'r1'), /Invalid or stale/);
@@ -104,6 +105,13 @@ test('a quiz job is staged as a reviewed browser asset against the active releas
   assert.equal(fake.calls.filter(([method, route]) => method === 'POST' && route === 'browser-release').length, 1);
 });
 
+test('a quiz job without a license publishes a record with no license field', async () => {
+  const fake = fakeClient();
+  await publishQuiz(fake.request, readQuiz(job({license: undefined}), 'r1'), 'r1', 'a'.repeat(64));
+  const [[, record]] = [...fake.records];
+  assert.equal('license' in record && record.license !== undefined, false);
+});
+
 test('a quiz job is refused when the active release is not the reviewed one', async () => {
   const fake = fakeClient({id: 'r9', enabled: true});
   await assert.rejects(publishQuiz(fake.request, readQuiz(job()), 'r1', 'a'.repeat(64)), /Browser release changed/);
@@ -121,7 +129,9 @@ test('ship validates a quiz bank before it queues anything', async () => {
   await writeFile(file, bank([item('a'), item('a')]));
   assert.match(await ship(file, '--meta', meta), /Duplicate quiz item ID/);
   assert.match(await ship(file), /npm run ship/);
-  await writeFile(meta, JSON.stringify({provenance}));
   await writeFile(file, bank());
+  await writeFile(meta, JSON.stringify({license}));
   assert.match(await ship(file, '--meta', meta), /Invalid or stale quiz update/);
+  await writeFile(meta, JSON.stringify({provenance}));
+  assert.doesNotMatch(await ship(file, '--meta', meta), /Invalid or stale quiz update/);
 });

@@ -46,16 +46,18 @@ export function readQuizBank(script) {
   return bank;
 }
 
-// A quiz job is {kind:'quiz', provenance, license, expected?, script}. Nothing is invented: the
-// job must carry its own provenance and license. Pass `active` to enforce a pinned release.
+// A quiz job is {kind:'quiz', provenance, license?, expected?, script}. Nothing is invented: the
+// job must carry its own provenance, and a license only when one applies (it may accompany content,
+// as for other jobs). Pass `active` to enforce a pinned release.
 export function readQuiz(source, active) {
   const job = JSON.parse(source);
   const license = job?.license;
   if (job?.kind !== 'quiz' || !validProvenance(job.provenance) || (active !== undefined && job.expected && job.expected !== active) ||
-      !license || typeof license !== 'object' || Array.isArray(license) || !text(license.id, 120) || license.id === 'unreviewed' ||
-      (license.source !== undefined && !/^https:\/\/\S{1,2000}$/.test(license.source)) ||
-      (license.attribution !== undefined && !text(license.attribution, 2000)) ||
-      Object.keys(license).some(key => !['id', 'source', 'attribution'].includes(key))) {
+      (license !== undefined && (typeof license !== 'object' || license === null || Array.isArray(license) ||
+        !text(license.id, 120) || license.id === 'unreviewed' ||
+        (license.source !== undefined && !/^https:\/\/\S{1,2000}$/.test(license.source)) ||
+        (license.attribution !== undefined && !text(license.attribution, 2000)) ||
+        Object.keys(license).some(key => !['id', 'source', 'attribution'].includes(key))))) {
     throw new Error('Invalid or stale quiz update.');
   }
   readQuizBank(job.script);

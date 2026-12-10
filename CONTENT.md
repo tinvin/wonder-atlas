@@ -35,8 +35,8 @@ update to a reviewed browser release.
 A compiled question bank (`quiz-bank.js`, one `const atlasQuizBank = {...};`
 assignment with `version` 2 and unique item IDs, at most 192 KiB) reaches the
 browser release as a `quiz` job. Supply a private meta file with the job's
-provenance and the license of the bank; the license is never inferred and
-`unreviewed` is refused:
+provenance of the bank. A `license` is optional, as for other content; when
+present it is never inferred and `unreviewed` is refused:
 
 ```json
 {
