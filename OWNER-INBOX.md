@@ -47,6 +47,8 @@ carry it forward:
 Report what you found, what you changed, and what still needs the owner, such
 as Sites settings, secret values or approvals.
 
+Update 2026-12-10: Worker version 56 deployed from main through 5127df7. Queue status, private source recovery and progress endpoints are live; the build now includes the flag module. The authenticated queue API and historical receipt were verified. Other end-to-end checks above remain open.
+
 Status: open
 
 ### 2026-12-10 — Scheduled publisher has never run
@@ -58,6 +60,8 @@ dispatches the workflow. Check the repository's Actions settings for scheduled
 workflows and that the `ATLAS_STORAGE_CUTOVER` variable is `r2`. Dispatches now
 drain the whole queue, so any one run catches up, but agents without Actions
 access depend on the schedule.
+
+Update 2026-12-10: authenticated retry now persists dispatch status. A production retry returned github_dispatch_unconfirmed; an older manual run was active and another was waiting. Scheduling and dispatch connectivity still need investigation.
 
 Status: open
 
