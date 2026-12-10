@@ -327,6 +327,19 @@ audio.addEventListener('loadedmetadata',()=>{
 audio.addEventListener('play',()=>{updatePlayButton();status('');});
 audio.addEventListener('pause',()=>{updatePlayButton();save();});
 audio.addEventListener('ended',()=>{updatePlayButton();status('The end.');save();});
+// Wonder Passport: a story is finished on 'ended' after really playing up to it, never by jumping
+// to the end. Saved on the device only; resume positions are untouched.
+const passport=window.WonderPassport,ending=passport&&passport.createEndingGuard?passport.createEndingGuard():null;
+if(ending){
+ audio.addEventListener('timeupdate',()=>ending.update(audio.currentTime,!audio.paused));
+ audio.addEventListener('seeking',()=>ending.skip());
+ audio.addEventListener('emptied',()=>ending.skip());
+ audio.addEventListener('ended',()=>{
+  const duration=Number.isFinite(audio.duration)?audio.duration:story&&story.duration;
+  if(!story||!ending.ended(duration)||!passport.store.markStoryDone(story.id))return;
+  window.dispatchEvent(new CustomEvent('wonder-passport:story',{detail:{storyId:story.id}}));
+ });
+}
 audio.addEventListener('waiting',()=>status('Loading narration…'));
 audio.addEventListener('playing',()=>status(''));
 audio.addEventListener('error',()=>{if(story)status('Narration could not load. Check your connection and tap Play to retry.');});

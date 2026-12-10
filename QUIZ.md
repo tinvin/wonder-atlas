@@ -279,7 +279,11 @@ Review pile: boxes 1–5 per question. Right on the first try moves it up a box;
 }
 ```
 
-Passport coordination: a passport feature should read `sectionsDone` from this key instead of hooking the retired deck files.
+Passport coordination: the Wonder Passport does not read `sectionsDone`, which needs half the stars. When any round
+reaches its end screen, `quizPassport` in `quiz.js` records the section and level of every bank question answered in it,
+whatever the score, in the passport's `quizDone` (`wonder-atlas-passport`). A section's quiz is complete when each
+level its live questions offer has been played (`WonderPassport.quizSections()`); generated head-to-head and line-up
+questions don't count. A newly recorded level fires `wonder-passport:quiz` with `{sectionId, levels, finished}`.
 
 ## Rewards
 

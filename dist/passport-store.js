@@ -4,7 +4,8 @@
    Every storage call is guarded, so private mode or a full disk never breaks the Atlas; a corrupt or
    unknown-version value resets only this key. The journal ('wonder-atlas-journal') and story resume
    positions ('atlas-story:<id>') belong to other code and are only ever read here.
-   It also holds the pure rules for 'heard' (a listen meter) and shelf progress, so they can be tested.
+   It also holds the pure rules for 'heard' (a listen meter), shelf progress, quiz levels per section and
+   story endings, so they can be tested.
    Plain ES5 for iPadOS 15 Safari; shared by the browser (window.WonderPassport) and node tests. */
 (function(global){
 'use strict';
@@ -123,6 +124,70 @@ function shelfProgress(cardIds,heardCards){
  return {total:cards.length,heard:cards.length-remaining.length,remaining:remaining,finished:cards.length>0&&!remaining.length};
 }
 
+// Quiz levels. Every question in the compiled bank has a section route and a level (1-3).
+function isQuestion(q){return isPlain(q)&&!q.gen&&isId(q.section)&&isLevel(q.level);}
+
+// Levels each section offers, from the live question list: {<sectionId>:[sorted levels]}.
+// Generated questions (head-to-head, line-ups) are not part of a section's levels.
+function quizLevelsOffered(items){
+ var out={};
+ if(!Array.isArray(items))return out;
+ for(var i=0;i<items.length;i++){
+  var q=items[i];
+  if(!isQuestion(q))continue;
+  if(!own(out,q.section))out[q.section]=[];
+  if(out[q.section].indexOf(q.level)<0)out[q.section].push(q.level);
+ }
+ for(var id in out)if(own(out,id))out[id].sort(function(a,b){return a<b?-1:a>b?1:0;});
+ return out;
+}
+
+// The section levels a finished round played, one {section, level} per pair in first-seen order.
+// Any answer counts (right, helped or shown): finishing is what matters, not the score.
+function quizRoundLevels(answered){
+ var seen=Object.create(null),out=[];
+ if(!Array.isArray(answered))return out;
+ for(var i=0;i<answered.length;i++){
+  var q=answered[i];
+  if(!isQuestion(q))continue;
+  var key=q.section+'\u0000'+q.level;
+  if(!seen[key]){seen[key]=true;out.push({section:q.section,level:q.level});}
+ }
+ return out;
+}
+
+// A section quiz is complete when every level it offers now has been played. Levels added later
+// simply reopen it; played levels that are no longer offered are ignored, never removed.
+function quizProgress(offered,done){
+ var levels=uniq(offered,isLevel),remaining=[];
+ var played=Array.isArray(done)?done:[];
+ for(var i=0;i<levels.length;i++)if(played.indexOf(levels[i])<0)remaining.push(levels[i]);
+ return {total:levels.length,done:levels.length-remaining.length,remaining:remaining,finished:levels.length>0&&!remaining.length};
+}
+
+// Stories. A story is finished when its audio fires 'ended' after really playing up to it:
+// a jump to the very end does not count. update() is fed the media time on each time update,
+// skip() on seeking; ended(duration) says whether this ending counts.
+var STORY_TAIL=10;
+function createEndingGuard(tail){
+ tail=tail>0?tail:STORY_TAIL;
+ var last=null,played=0;
+ function skip(){last=null;played=0;}
+ function update(time,playing){
+  if(typeof time!=='number'||!isFinite(time)||time<0){last=null;return;}
+  if(playing&&last!==null&&time>last&&time-last<=MAX_STEP)played+=time-last;
+  else if(last!==null&&time<last)played=0;
+  last=time;
+ }
+ function ended(duration){
+  var need=typeof duration==='number'&&isFinite(duration)&&duration>0?Math.min(tail,duration/2):tail;
+  var counts=played>=need-1e-6;
+  skip();
+  return counts;
+ }
+ return {update:update,skip:skip,ended:ended,get played(){return played;}};
+}
+
 function parse(text){try{return JSON.parse(text);}catch(e){return undefined;}}
 
 // storage: a localStorage-like object (may be null or throw). now: () => Date, for tests.
@@ -202,7 +267,9 @@ function createStore(storage,now){
 }
 
 var api={KEY:KEY,VERSION:VERSION,HEARD_FRACTION:HEARD_FRACTION,fresh:fresh,normalize:normalize,merge:merge,createStore:createStore,
- createListenMeter:createListenMeter,shelfId:shelfId,shelfProgress:shelfProgress};
+ createListenMeter:createListenMeter,shelfId:shelfId,shelfProgress:shelfProgress,
+ quizLevelsOffered:quizLevelsOffered,quizRoundLevels:quizRoundLevels,quizProgress:quizProgress,
+ STORY_TAIL:STORY_TAIL,createEndingGuard:createEndingGuard};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;
 else{
  var storage=null;

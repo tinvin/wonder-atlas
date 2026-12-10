@@ -278,3 +278,117 @@ test('the picture reader records heard cards only from narration playback', () =
   assert.doesNotMatch(source.slice(source.indexOf('function openShelfReader'), source.indexOf("pictureReader.addEventListener('close'")), /markHeard|passport/i);
   assert.match(source, /window\.WonderPassport\.shelves = passportShelves/);
 });
+
+test('quiz levels offered per section come from the live question list', () => {
+  const items = [
+    { id: 'q1', section: 'hub/section-a', level: 2 },
+    { id: 'q2', section: 'hub/section-a', level: 1 },
+    { id: 'q3', section: 'hub/section-a', level: 2 },
+    { id: 'q4', section: 'hub/section-b', level: 3 },
+    { id: 'gen', section: 'hub/section-c', level: 1, gen: true },
+    { id: 'bad', section: '', level: 1 },
+    null,
+  ];
+  assert.deepEqual(passport.quizLevelsOffered(items), { 'hub/section-a': [1, 2], 'hub/section-b': [3] });
+  assert.deepEqual(passport.quizLevelsOffered(null), {});
+});
+
+test('a finished round records each section level it played, whatever the score', () => {
+  const answered = [
+    { id: 'q1', section: 'hub/section-a', level: 1 },
+    { id: 'q2', section: 'hub/section-a', level: 1 },
+    { id: 'q3', section: 'hub/section-b', level: 2 },
+    { id: 'gen', section: 'hub/section-a', level: 3, gen: true },
+    { id: 'q4', section: 'hub/section-a', level: 2 },
+  ];
+  assert.deepEqual(passport.quizRoundLevels(answered), [
+    { section: 'hub/section-a', level: 1 },
+    { section: 'hub/section-b', level: 2 },
+    { section: 'hub/section-a', level: 2 },
+  ]);
+  assert.deepEqual(passport.quizRoundLevels(undefined), []);
+});
+
+test('a section quiz is complete when every offered level was played, and new levels reopen it', () => {
+  const storage = memoryStorage();
+  const store = passport.createStore(storage, fixedNow);
+  for (const { section, level } of passport.quizRoundLevels([{ section: 'hub/section-a', level: 1 }, { section: 'hub/section-a', level: 2 }])) {
+    store.markQuizLevel(section, level);
+  }
+  assert.deepEqual(passport.quizProgress([1, 2], store.quizLevels('hub/section-a')),
+    { total: 2, done: 2, remaining: [], finished: true });
+  assert.equal(store.award('quiz:hub/section-a'), true);
+  // A level 3 question is published later: the quiz reopens, the stamp stays.
+  assert.deepEqual(passport.quizProgress([1, 2, 3], store.quizLevels('hub/section-a')),
+    { total: 3, done: 2, remaining: [3], finished: false });
+  assert.equal(store.hasStamp('quiz:hub/section-a'), true);
+  // Replaying a level adds nothing; a level no longer offered is ignored, not removed.
+  assert.equal(store.markQuizLevel('hub/section-a', 2), false);
+  assert.deepEqual(passport.quizProgress([2], [1, 2]), { total: 1, done: 1, remaining: [], finished: true });
+  assert.equal(passport.quizProgress([], [1]).finished, false);
+  assert.equal(passport.quizProgress(undefined, undefined).finished, false);
+});
+
+// Feeds an ending guard the time updates of a story playing from `from` to `to`.
+function playStory(guard, from, to, step = 0.25) {
+  for (let t = from; t <= to + 1e-9; t += step) guard.update(Math.min(t, to), true);
+}
+
+test('a story played through to its end is finished', () => {
+  const guard = passport.createEndingGuard();
+  playStory(guard, 0, 120);
+  assert.equal(guard.ended(120), true);
+});
+
+test('jumping to the end of a story never finishes it', () => {
+  const guard = passport.createEndingGuard();
+  playStory(guard, 0, 20);
+  guard.skip(); // seeking
+  playStory(guard, 119.99, 120);
+  assert.equal(guard.ended(120), false);
+  // A jump without a seeking event is not listening either.
+  guard.update(1, true);
+  guard.update(119.99, true);
+  assert.equal(guard.ended(120), false);
+  // A paused scrub to the end does not count.
+  for (let t = 100; t <= 120; t += 0.25) guard.update(t, false);
+  assert.equal(guard.ended(120), false);
+});
+
+test('a resumed story finishes when its last stretch really plays', () => {
+  const guard = passport.createEndingGuard();
+  guard.skip(); // the resume position is applied with a seek
+  playStory(guard, 100, 120);
+  assert.equal(guard.ended(120), true);
+  // Very short stories need half their length.
+  const short = passport.createEndingGuard();
+  playStory(short, 4, 8);
+  assert.equal(short.ended(8), true);
+  playStory(short, 6, 8);
+  assert.equal(short.ended(8), false);
+});
+
+test('a finished story is stored once without touching its resume position', () => {
+  const storage = memoryStorage({ 'atlas-story:story-one': JSON.stringify({ time: 0, version: 'v1', rate: 1 }) });
+  const store = passport.createStore(storage, fixedNow);
+  assert.equal(store.markStoryDone('story-one'), true);
+  assert.equal(store.markStoryDone('story-one'), false);
+  assert.deepEqual(JSON.parse(storage.getItem(KEY)).storiesDone, ['story-one']);
+  assert.equal(storage.getItem('atlas-story:story-one'), JSON.stringify({ time: 0, version: 'v1', rate: 1 }));
+});
+
+test('quiz rounds and the story player feed the passport without changing scoring or resume', () => {
+  const quizSource = readFileSync(new URL('../dist/quiz.js', import.meta.url), 'utf8');
+  const end = quizSource.slice(quizSource.indexOf('async function renderQuizEnd'), quizSource.indexOf('function quizJourneyStrip'));
+  assert.match(end, /round\.over = true; round\.ended = true; clearInterval\(quizTimer\);\n  quizPassport\(round\);/);
+  // The quiz's own star threshold for its section levels is unchanged.
+  assert.match(end, /if \(round\.filter && round\.stars>=possible\/2\) L\.addSectionLevel\(S,round\.filter,playedLevel\);/);
+  assert.match(quizSource, /quizRecord\(q,first\);\n  round\.answered\.push\(q\);/);
+  assert.equal(quizSource.match(/markQuizLevel\(/g).length, 1);
+  assert.match(quizSource, /quizPassportApi\.quizSections = quizPassportSections/);
+  const storySource = readFileSync(new URL('../dist/stories.js', import.meta.url), 'utf8');
+  assert.equal(storySource.match(/markStoryDone\(/g).length, 1);
+  assert.match(storySource, /audio\.addEventListener\('ended',\(\)=>\{\n  const duration=[^\n]*\n  if\(!story\|\|!ending\.ended\(duration\)\|\|!passport\.store\.markStoryDone\(story\.id\)\)return;/);
+  assert.match(storySource, /audio\.addEventListener\('seeking',\(\)=>ending\.skip\(\)\)/);
+  assert.doesNotMatch(storySource, /setItem\('wonder-atlas-passport'/);
+});

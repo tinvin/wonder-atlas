@@ -75,7 +75,7 @@ const quizTypes = () => L.unlockedTypes(L.levelFor(S.xp));
 function quizBuild(mode,filter) {
   const pool = quizPool(filter), types = quizTypes(), rnd = Math.random;
   const round = {mode,filter,index:0,stars:0,xp:0,combo:0,bestCombo:0,rights:0,firsts:0,questions:[],used:{},run:0,reveals:0,
-    level:S.hubLevel[filter || 'mix'] ?? 1,size:quizRoundSize,start:S.rounds,over:false};
+    level:S.hubLevel[filter || 'mix'] ?? 1,size:quizRoundSize,start:S.rounds,over:false,answered:[]};
   if (mode==='daily') {
     const day = L.rng(L.hash('daily:'+quizToday()));
     round.list = L.shuffle(quizItems.filter(q=>q.level<=2+Math.floor(L.levelFor(S.xp)/6)),day).slice(0,5);
@@ -424,6 +424,7 @@ function finishQuizQuestion(earned,first) {
   const round = quizRound, q = round.q;
   round.done = true;
   quizRecord(q,first);
+  round.answered.push(q);
   round.stars += earned;
   S.stars += earned;
   if (earned>0) round.rights++;
@@ -500,6 +501,7 @@ async function renderQuizEnd() {
   const round = quizRound;
   if (round.over && round.ended) return;
   round.over = true; round.ended = true; clearInterval(quizTimer);
+  quizPassport(round);
   const before = L.levelFor(S.xp);
   const lightning = round.mode==='lightning';
   const possible = lightning ? 0 : round.size*3;
@@ -544,6 +546,29 @@ function quizJourneyStrip(root) {
   return '<ol class="qz-journey" aria-label="Journey, stage '+stage+' of '+L.JOURNEY_STAGES+'">'+Array.from({length:L.JOURNEY_STAGES},(_,i)=>
     '<li class="'+(i<stage?'done':'')+((i+1)%4===0?' mark':'')+'" aria-hidden="true">'+(i===stage-1 ? '🦉' : (i+1)%4===0 ? (i===L.JOURNEY_STAGES-1 ? '🏆' : '🎁') : '·')+'</li>').join('')+'</ol>';
 }
+
+// Wonder Passport: a finished round records every section level it played, whatever the score.
+// A section quiz is complete once each level its questions offer has been played; levels added
+// later reopen it. Kept on the device in the passport store; quiz scoring is unchanged.
+const quizPassportApi = window.WonderPassport;
+function quizPassport(round) {
+  const passport = quizPassportApi;
+  if (!passport?.store) return;
+  const sections = new Set();
+  for (const {section,level} of passport.quizRoundLevels(round.answered)) if (passport.store.markQuizLevel(section,level)) sections.add(section);
+  if (!sections.size) return;
+  const offered = passport.quizLevelsOffered(quizItems);
+  for (const sectionId of sections) {
+    const levels = passport.store.quizLevels(sectionId);
+    window.dispatchEvent(new CustomEvent('wonder-passport:quiz',{detail:{sectionId,levels,finished:passport.quizProgress(offered[sectionId],levels).finished}}));
+  }
+}
+// Every section with quiz questions, in bank order: {id, levels, total, done, remaining, finished}.
+function quizPassportSections() {
+  const passport = quizPassportApi, offered = passport.quizLevelsOffered(quizItems);
+  return Object.keys(offered).map(id=>({id,levels:offered[id],...passport.quizProgress(offered[id],passport.store.quizLevels(id))}));
+}
+if (quizPassportApi) quizPassportApi.quizSections = quizPassportSections;
 
 // ----- Quiz home -----
 const quizDestinations = () => atlasTaxonomy.roots.filter(root=>quizPool(root).length>=5 || quizScopeCards(root).filter(id=>quizStats[id]).length>=4);
