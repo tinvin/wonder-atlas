@@ -9,8 +9,9 @@ import {readPack, readStory} from './sources.mjs';
 import {storyFingerprint} from './story-review.mjs';
 import {validProvenance} from '../worker/index.mjs';
 import {readQuiz} from './atlas-quiz.mjs';
+import {readReading} from './atlas-reading.mjs';
 
-const usage = 'npm run ship -- <source-file> --r2 [<reviewed-delta.json> --assets <directory>]\n       npm run ship -- <quiz-bank.js> --meta <license-and-provenance.json> --r2';
+const usage = 'npm run ship -- <source-file> --r2 [<reviewed-delta.json> --assets <directory>]\n       npm run ship -- <quiz-bank.js|reading-data.js> --meta <license-and-provenance.json> --r2';
 
 try {
   const args = process.argv.slice(2);
@@ -26,20 +27,22 @@ try {
   if (!(await stat(file)).isFile()) throw new Error('Supply a source file.');
   const isBank = file.endsWith('.js');
   if (isBank ? !values.meta || values.assets || values.review || values.now : values.meta) throw new Error(usage);
-  const name = isBank ? 'quiz-bank.json' : basename(file);
+  const isReading = isBank && basename(file) === 'reading-data.js';
+  const name = isReading ? 'reading-data.json' : isBank ? 'quiz-bank.json' : basename(file);
   if (!/^[a-z0-9-]{1,96}\.(md|json)$/.test(name)) throw new Error('Supply a stable ID as the source filename.');
-  const bank = isBank ? {...JSON.parse(await readFile(resolve(values.meta),'utf8')),kind:'quiz',script:await readFile(file,'utf8')} : null;
+  const bank = isBank ? {...JSON.parse(await readFile(resolve(values.meta),'utf8')),kind:isReading?'reading':'quiz',script:await readFile(file,'utf8')} : null;
   const source = bank ? JSON.stringify(bank) : await readFile(file,'utf8');
   const document = name.endsWith('.json') ? JSON.parse(source) : null;
-  const isQuiz = document?.kind==='quiz';
+  const isReadingJob = document?.kind==='reading';
+  const isQuiz = document?.kind==='quiz' || isReadingJob;
   const isStructure = document?.kind==='structure';
   const isStory = !isStructure && !isQuiz && (document ? document.version!==1 : !/^#(?: |\t)/m.test(source));
-  const kind = isQuiz ? 'quiz' : isStructure ? 'structure' : isStory ? 'story' : 'card';
+  const kind = isReadingJob ? 'reading' : isQuiz ? 'quiz' : isStructure ? 'structure' : isStory ? 'story' : 'card';
   const story = isStory ? readStory(file) : null;
   const {pack,problems} = isStory || isStructure || isQuiz ? {} : readPack(file);
   if (isQuiz) {
     if (values.assets || values.review || values.now) throw new Error(usage);
-    readQuiz(source);
+    (isReadingJob ? readReading : readQuiz)(source);
   }
   else if (isStructure ? !document.structure || !validProvenance(document.provenance)
     : isStory ? story.draft || !Array.isArray(story.scenes) || !story.scenes.length || !validProvenance(story.provenance)

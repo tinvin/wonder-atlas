@@ -12,7 +12,7 @@ const maxItems = 2000;
 const marker = 'const atlasQuizBank = ';
 const secret = /bearer\s+[\w.-]{20,}|-----BEGIN|\b(?:ghp|github_pat|sk)[_-][\w-]{16,}|ATLAS_CONTENT_TOKEN/i;
 const digest = bytes => createHash('sha256').update(bytes).digest('hex');
-const text = (value, max) => typeof value === 'string' && value.trim() === value && value.length > 0 && value.length <= max &&
+export const text = (value, max) => typeof value === 'string' && value.trim() === value && value.length > 0 && value.length <= max &&
   !/[\u0000-\u001f]/.test(value);
 
 // Accepts only comment lines, one `const atlasQuizBank = <JSON>;` assignment, and whitespace.
@@ -51,29 +51,38 @@ export function readQuizBank(script) {
 // as for other jobs). Pass `active` to enforce a pinned release.
 export function readQuiz(source, active) {
   const job = JSON.parse(source);
+  const license = readJobMeta(job, 'quiz', active);
+  readQuizBank(job.script);
+  return {script: job.script, license, provenance: job.provenance};
+}
+
+// Shared by data-script jobs: checks kind, provenance, pinned release and the optional license,
+// and returns the license.
+export function readJobMeta(job, kind, active) {
   const license = job?.license;
-  if (job?.kind !== 'quiz' || !validProvenance(job.provenance) || (active !== undefined && job.expected && job.expected !== active) ||
+  if (job?.kind !== kind || !validProvenance(job.provenance) || (active !== undefined && job.expected && job.expected !== active) ||
       (license !== undefined && (typeof license !== 'object' || license === null || Array.isArray(license) ||
         !text(license.id, 120) || license.id === 'unreviewed' ||
         (license.source !== undefined && !/^https:\/\/\S{1,2000}$/.test(license.source)) ||
         (license.attribution !== undefined && !text(license.attribution, 2000)) ||
         Object.keys(license).some(key => !['id', 'source', 'attribution'].includes(key))))) {
-    throw new Error('Invalid or stale quiz update.');
+    throw new Error('Invalid or stale ' + kind + ' update.');
   }
-  readQuizBank(job.script);
-  return {script: job.script, license, provenance: job.provenance};
+  return license;
 }
 
 // Stages the bank as a browser asset through the same record and release path as `storage stage`.
-export async function publishQuiz(request, {script, license, provenance}, expected, source) {
-  const scratch = await mkdtemp(join(tmpdir(), 'atlas-quiz-'));
+export const publishQuiz = (request, edits, expected, source) => publishScript(request, quizPath, edits, expected, source);
+
+export async function publishScript(request, path, {script, license, provenance}, expected, source) {
+  const scratch = await mkdtemp(join(tmpdir(), 'atlas-data-'));
   try {
-    await writeFile(join(scratch, quizPath), script);
+    await writeFile(join(scratch, path), script);
     const sha256 = digest(Buffer.from(script));
-    const files = [{path: quizPath, sha256, license, provenance: {...provenance, source}}];
+    const files = [{path, sha256, license, provenance: {...provenance, source}}];
     const {publication} = await importFiles(request, {source, expected, files}, scratch, true);
-    const live = await request('browser-preview?path=' + encodeURIComponent('/' + quizPath));
-    if (digest(Buffer.from(await live.arrayBuffer())) !== sha256) throw new Error('The release changed before the quiz bank could be verified.');
+    const live = await request('browser-preview?path=' + encodeURIComponent('/' + path));
+    if (digest(Buffer.from(await live.arrayBuffer())) !== sha256) throw new Error('The release changed before the data script could be verified.');
     return {release: publication.id};
   } finally {
     await rm(scratch, {recursive: true, force: true});

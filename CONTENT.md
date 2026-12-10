@@ -51,3 +51,38 @@ checks the bank and queues it. The publisher parses the assignment as JSON
 without running it, and stages `/quiz-bank.js` against the active release with
 the supplied license and provenance. A stale `expected` fails the job at
 `prepare-quiz`.
+
+## Publish Learn to Read data and media
+
+The compiled Learn to Read data (`reading-data.js`, built privately by
+`node scripts/reading.mjs build`, one `window.ReadingData={...};` assignment, at most
+384 KiB) reaches the browser release as a `reading` job. The meta file has the same
+fields as the question bank (required `provenance`, optional `license`, optional
+`expected`):
+
+`npm run ship -- /private/reading-data.js --meta /private/reading-meta.json --r2`
+
+The file must be named `reading-data.js`. The publisher parses the literal as JSON
+without running it, checks lesson, book and audio references, and stages
+`/reading-data.js` against the active release. The whole queue entry must fit the
+existing 512 KiB limit; a current build is about 320 KB, or about 360 KB as a job, so
+no limit change is needed. Past roughly 400 KB of data, split rarely used parts
+(like the full lexicon, already a separate media file) out of the script first.
+
+Media is not part of the job. Pictures (`/media/reading/*`) and clips
+(`/audio/reading/*`) are ordinary reviewed browser assets that the Actions identity
+may already stage by path prefix. Publish them with the existing direct path, in
+batches of at most 24 files per live release (the active release's `maxChanges`),
+with the data script last so the app never references a clip that is not live:
+
+```sh
+npm run storage -- stage "$ATLAS_SITE_ORIGIN" /private/reading-batch-017.json /private/build/dist
+```
+
+Each manifest has a `source`, the `expected` release ID and up to 24
+`{path, sha256, license?, provenance}` files, and
+`stage` uploads the bytes as blobs. About 2,100 clips need roughly 90 batches;
+generate the manifests with a small private script that sorts paths and chunks them.
+Rerunning a batch is safe because unchanged blobs are reused. A queued media kind is
+deliberately not provided: each queue entry is capped at 512 KiB, so bytes would
+need a second upload path and a reviewer-visible batch plan for little benefit.
