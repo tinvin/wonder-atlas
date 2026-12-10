@@ -22,6 +22,26 @@ files or docs involved, say what is blocked until it's done, and end with
 
 ## Open
 
+### 2026-12-10 — Deploy the Worker for automated feature narration
+
+Feature clips (`passport-*`, `cutaway-*`, later `scale-*`) are now recorded and
+published by the queued publisher (job kind `narration`, see "Feature narration"
+in [docs/atlas-storage.md](docs/atlas-storage.md)), and the features no longer
+fall back to the device voice or text only. The publisher needs Worker changes
+from the same commit: the Actions identity may queue its own `narration` job
+(`POST /api/atlas-actions/queue`), read the three explorer datasets through
+`browser-preview`, and report the `prepare-narration`/`verify-narration` stages
+and `narration_missing` reason.
+
+Until that Worker is live, the workflow's *Record feature narration* step fails
+(HTTP 400 on the queue request), so every publisher run shows as failed (queued
+jobs still publish) and the frontend deploy, which waits for that step, cannot
+put a new shell live. If the hourly Sites reconciliation does not pick it up,
+please deploy it. Then dispatch the publisher once and confirm
+`npm run narration:check` passes.
+
+Status: open
+
 ### 2026-12-10 — Put the Learn to Read sources in R2 and publish
 
 The ported Learn to Read app expects `window.ReadingData` built by
@@ -49,6 +69,10 @@ recorded yet, so the moment shows text only and has no Hear it button. A
 content build with narration in the private content checkout, then a publish,
 is needed for the live release to carry them.
 
+Update 2026-12-10: no private build is needed any more. The publisher records
+these clips itself once the Worker in "Deploy the Worker for automated feature
+narration" is live.
+
 Status: open
 
 ### 2026-12-10 — Record and publish cutaway and how-it-works narration
@@ -60,6 +84,11 @@ the device voice. Once the pilots are approved in the R2 `/cutaway-data.js`
 and `/how-it-works-data.js` (tracked on the roadmap milestones
 `visual-cutaways` and `visual-how-it-works`), run the narration build in the
 private content checkout and publish it.
+
+Update 2026-12-10: recording is automated (see "Deploy the Worker for automated
+feature narration") and the viewer no longer uses the device voice. Once the
+pilots are approved and published, the next publisher run records any line
+whose words changed; no private narration build is needed.
 
 Status: open
 
