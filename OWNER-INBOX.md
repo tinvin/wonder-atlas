@@ -177,6 +177,21 @@ same no-force-push rule.
 
 Status: open
 
+### 2026-12-10 — Explorer logic now lives only in private data files
+
+Commit `2e78c36` moved `scale-data.js`, `cutaway-data.js` and
+`how-it-works-data.js` to R2. Those files also hold the explorers' code
+(unit and ratio wording, slider maths, nearest/neighbour stepping, progress
+migration, layer and pull-apart state), not just data. That code is no longer
+reviewed in Git, and 22 tests in `scale.test.mjs` and `cutaways.test.mjs`
+now skip in CI, including pure logic tests. Decide whether to split the helpers
+into public shell scripts (for example `scale-core.js`, like
+`discovery-core.js`) with the data-only file in R2, or let CI hydrate the
+private files through the Actions identity. Until then, a change to that logic
+is checked only when someone runs the tests in a hydrated checkout.
+
+Status: open
+
 ## Done
 
 - 2026-12-10 — Visual explorer storage cutover: GitHub main 2e78c36, Worker v60 and frontend Actions run 48543428372 (attempt 2) verified live. Three data scripts are restricted R2 records; browser release ac611a58 contains all three with original checksums and versioned offline references. Code-only CI and private data tests passed. Hourly Sites reconciliation now deploys Worker changes only. No physical-device QA performed.
