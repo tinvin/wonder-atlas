@@ -110,9 +110,11 @@ npm run ship -- /private/quiz-bank.js --meta /private/quiz-meta.json --r2
 A direct publish returns a release hash. A queued publish returns a job hash.
 The [publisher workflow](https://github.com/tinvin/wonder-atlas/actions/workflows/atlas-content.yml)
 runs on its schedule. If you have GitHub Actions write access, dispatch it with
-that job hash for an immediate run. A successful run logs the job and release
+that job hash for an immediate run; that run publishes the named job first, then the
+rest of the queue, so a dispatch cancelled while waiting is covered by the next one. A successful run logs the job and release
 hashes. A failed run logs `<job> failed at <stage>: <reason>` (stages: read-job,
-read-release, images, narration-cache, narration, publish, complete-job). The job stays
+read-release, prepare-<kind>, images, narration-cache, narration-setup, narration,
+narration-upload, publish, complete-job). The job stays
 queued, so fix the cause and redispatch the same job hash, or resubmit a corrected pack.
 Check the live collection or the authenticated browser preview before
 completing the roadmap claim. If a release changes while you prepare a direct
