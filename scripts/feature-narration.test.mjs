@@ -322,3 +322,17 @@ test('every line the features play by id is a recorded feature line', () => {
     if (!id.startsWith('reading-')) assert.ok(text.split(/\s+/).length <= 18, id);
   }
 });
+
+test('clip checks retry a slow or conflicting answer before failing the run', async () => {
+  let calls = 0;
+  const flaky = async (route, {missing}) => {
+    calls++;
+    if (route.includes('slow') && calls < 3) throw Object.assign(new Error('The operation was aborted due to timeout'), {name: 'TimeoutError'});
+    if (route.includes('gone')) return missing ? null : undefined;
+    return {body: {cancel: async () => {}}};
+  };
+  const absent = await absentAudio(flaky, ['slow.mp3', 'gone.mp3', 'here.mp3'], {pause: 1});
+  assert.deepEqual([...absent], ['gone.mp3']);
+  const broken = async () => { throw new Error('Publishing API returned HTTP 500.'); };
+  await assert.rejects(absentAudio(broken, ['x.mp3'], {pause: 1}), /HTTP 500/);
+});

@@ -182,12 +182,24 @@ export const narrationIndex = content => ({supplemental: readBinding(content, 'a
   headings: readBinding(content, 'atlasHeadingNarration'), sections: readBinding(content, 'atlasSectionNarration')});
 
 // The clip files (names under audio/) that the release does not serve.
-export async function absentAudio(request, files) {
+// Every clip is checked (over a thousand requests), so one slow answer or a release that changes
+// mid-check must not fail the whole run: a request is retried a few times before its error counts.
+export async function absentAudio(request, files, {attempts = 3, pause = 2000} = {}) {
   const queue = [...new Set(files)], absent = new Set();
+  async function read(file) {
+    for (let attempt = 1; ; attempt++) {
+      try {
+        return await request('browser-preview?path=' + encodeURIComponent('/audio/' + file), {missing: true, headers: {range: 'bytes=0-0'}});
+      } catch (error) {
+        if (attempt >= attempts) throw error;
+        await new Promise(done => setTimeout(done, pause * attempt));
+      }
+    }
+  }
   async function worker() {
     while (queue.length) {
       const file = queue.shift();
-      const response = await request('browser-preview?path=' + encodeURIComponent('/audio/' + file), {missing: true, headers: {range: 'bytes=0-0'}});
+      const response = await read(file);
       if (!response) absent.add(file);
       else await response.body?.cancel?.();
     }
