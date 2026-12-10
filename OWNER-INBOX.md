@@ -18,6 +18,18 @@ files or docs involved, say what is blocked until it's done, and end with
 
 ## Open
 
+### 2026-12-10 — Record and publish the Wonder Passport stamp narration
+
+The stamp moment (`dist/passport-moment.js`, commit "Add the narrated Wonder
+Passport stamp moment") plays short `passport-*` clips listed by
+`stampNarration` in `dist/passport-store.js` and built by
+`passportNarration` in `scripts/supplemental-narration.mjs`. No clips are
+recorded yet, so the moment shows text only and has no Hear it button. A
+content build with narration in the private content checkout, then a publish,
+is needed for the live release to carry them.
+
+Status: open
+
 ### 2026-12-10 — Bring the live Worker up to date with `main`
 
 Several Worker and infrastructure changes are merged in code but not live yet,
