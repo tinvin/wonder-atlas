@@ -122,3 +122,13 @@ test('other methods are refused', async () => {
   const response = await flagRoute(new Request(origin + '/api/atlas-flags', {method: 'PUT'}), {BUCKET: memoryBucket()}, async () => ({})).catch(error => error);
   assert.equal(response.status, 405);
 });
+
+test('the reader script only looks up report controls that the page markup defines', async () => {
+  const {readFile} = await import('node:fs/promises');
+  const script = await readFile(new URL('../dist/picture-shelves.js', import.meta.url), 'utf8');
+  const html = await readFile(new URL('../dist/index.html', import.meta.url), 'utf8');
+  const ids = [...script.matchAll(/get\('(picture-flag[a-z-]*)'\)/g)].map(match => match[1]);
+  assert.ok(ids.length >= 6);
+  for (const id of ids) assert.ok(html.includes('id="' + id + '"'), id + ' is missing from index.html');
+  assert.match(script, /'\/api\/atlas-flags'/);
+});

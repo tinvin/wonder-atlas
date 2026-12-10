@@ -119,6 +119,22 @@ main{padding:50px 0 70px}.section-head{display:flex;align-items:end;justify-cont
         <button class="btn bookmark-toggle" id="shelf-collect" aria-label="Bookmark picture" title="Bookmark picture" aria-pressed="false">☆</button>
       </div>
       <details class="shelf-reader-transcript"><summary>Transcript &amp; sources</summary><p id="shelf-reader-description"></p><p id="shelf-reader-fact"></p><a id="shelf-reader-source" target="_blank" rel="noopener noreferrer">Learn more</a></details>
+      <div class="picture-flag" id="picture-flag" hidden>
+        <button type="button" class="picture-flag-button" id="picture-flag-button" aria-describedby="picture-flag-hint"><span class="picture-flag-fill" aria-hidden="true"></span><span class="picture-flag-label"><span aria-hidden="true">⚑</span> <span id="picture-flag-text">Report this picture</span></span></button>
+        <p class="picture-flag-hint" id="picture-flag-hint">Press and hold for one second if this picture is wrong, unrelated or low quality.</p>
+        <form class="picture-flag-form" id="picture-flag-form" hidden>
+          <fieldset>
+            <legend>What is wrong with this picture?</legend>
+            <label><input type="radio" name="flag-reason" value="wrong-picture"> It doesn't show what the words describe</label>
+            <label><input type="radio" name="flag-reason" value="not-relevant"> It isn't relevant to this topic</label>
+            <label><input type="radio" name="flag-reason" value="low-quality"> It is low quality, blurry or unclear</label>
+            <label><input type="radio" name="flag-reason" value="other"> Something else</label>
+          </fieldset>
+          <label class="picture-flag-note">Optional note (please don't include personal details) <textarea id="picture-flag-note" name="note" maxlength="300" rows="2"></textarea></label>
+          <div class="picture-flag-actions"><button type="button" class="btn" id="picture-flag-cancel">Cancel</button><button type="submit" class="btn primary" id="picture-flag-send">Send for review</button></div>
+          <p class="picture-flag-status" id="picture-flag-status" role="status"></p>
+        </form>
+      </div>
       <p class="item-provenance" id="shelf-reader-provenance"></p>
     </div>
   </div>
