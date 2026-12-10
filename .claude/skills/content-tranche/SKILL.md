@@ -45,7 +45,9 @@ If the user passes overrides (e.g. `/content-tranche units=2 tranches=3`), use t
 > the pack or story in a private directory outside the repo (never commit
 > content, franchise names, or media to Git), validate with `check-packs` /
 > story lint and the story visual review where applicable, ship with
-> `npm run ship`, verify the live release, then `complete` the claim. Use real
+> `npm run ship`, wait with `npm run queue -- watch <JOB>` until it reads
+> `published`, then `complete` the claim with that job's `release` (not the
+> live release: a later job may already have replaced it). Use real
 > sources, alt text, and credits; record `model: claude-haiku-5-5` and the true
 > UTC time. On any failure, `release` the lease. Do not touch other items or
 > Git. Final report, max 6 lines: `DONE|FAILED`, item ID, release/job hash,
