@@ -71,10 +71,9 @@ function checkRange(base, head, knownRemote=[]) {
   if (zero.test(head)) return;
   head = commitOf(head);
   const range = [head];
-  if (zero.test(base ?? '') || !base) {
-    for (const sha of knownRemote) {
-      try { range.push('^'+commitOf(sha)); } catch {}
-    }
+  // Commits the remote already has are public already, so only new ones are checked.
+  for (const sha of knownRemote) {
+    try { range.push('^'+commitOf(sha)); } catch {}
   }
   // A missing base still allows a conservative check of the complete outgoing history.
   if (base && !zero.test(base)) {
