@@ -39,3 +39,5 @@ jobs:
       - run: npm run check:public -- --tree
       - run: npm test
       - run: npm run build:shell
+      - name: Record tested Worker revision
+        run: node scripts/worker-revision.mjs . HEAD | tee -a "$GITHUB_STEP_SUMMARY"

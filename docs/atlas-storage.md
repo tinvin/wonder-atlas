@@ -173,7 +173,7 @@ A local compile (`content.mjs`, narration) needs the browser data files, `core-d
 
 - Frontend: [atlas-frontend.yml](../.github/workflows/atlas-frontend.yml) builds the code-only shell on main pushes that touch frontend inputs, then publishes the checked shell to R2 through the dedicated production OIDC route. The content pointer is unchanged. Set Sites variable `ATLAS_FRONTEND_CD=1` after deploying and verifying the Worker; disabling it restores the bundled shell. The live release endpoint includes the frontend revision independently of content.
 - Content: [atlas-content.yml](../.github/workflows/atlas-content.yml) runs every five minutes (GitHub schedules are best effort) or on dispatch and updates the reviewed browser release only.
-- Worker: deploy through Sites with its existing binding and secrets. Package using `npm run build:shell`; never deploy a Worker through the frontend route. Keep the previous version for rollback.
+- Worker: contributor changes go through GitHub code CI, then the owner-authorized Sites reconciler publishes the tested main revision with its existing binding and secrets. Never deploy a Worker through the frontend route. Keep the previous version for rollback. See the Worker delivery procedure below.
 - Queue: `npm run queue -- cancel JOB_HASH "reason"` requires maintenance scope; the source remains private and the receipt is terminal. If a job is finalizing, wait and inspect status before retrying cancellation.
 
 ## Visual explorer data
@@ -195,9 +195,35 @@ command with a manifest of changed files and hashes to publish them, and
 verify both assets through authenticated browser preview. Do not commit
 the manifest, actual data, artwork or narration to public Git.
 
-Frontend Actions deploy on main pushes that change the code shell; Worker
-deployments require Sites. The hourly Sites reconciliation covers Worker
-revisions, not routine frontend pushes. Content releases remain independent.
+### Worker delivery procedure
+
+1. Change Worker source or its runtime packaging inputs in GitHub. Anyone can
+   submit a pull request; only trusted maintainers may merge or push main.
+   No contributor needs production credentials.
+2. `Test Atlas code` runs on PRs and main pushes. It checks the public code,
+   runs tests, builds the shell, and records the tested Worker fingerprint.
+3. The Sites deployment controller requires a successful **push** CI run for
+   the exact current main SHA; PR CI alone is not sufficient. Compare the
+   Worker fingerprint of that commit with the latest successfully deployed
+   Sites source, using `node scripts/worker-revision.mjs <checkout> <sha>`.
+   The fingerprint includes the Worker tree, hosting and build inputs, and
+   relevant package configuration/lockfiles, not routine frontend or content.
+4. If different, check for unexplained Sites-only changes, package the pinned
+   commit with `npm run build:shell`, and use the supported Sites deployment
+   flow. Verify the live release and unchanged frontend and content pointers.
+   Skip if already deployed or if another deploy is underway. Never deploy
+   an untested revision, downgrade, force-push, or disclose runtime secrets.
+
+The [Worker classifier](../.github/workflows/atlas-worker-label.yml) compares
+the PR's runtime fingerprint with its merge base and applies the
+`worker-deploy` label only when it changes. It runs trusted base code and
+reads PR Git objects as data, without executing them. Wait for the classifier
+before merging a Worker PR. Only merges with this label wake the Sites
+controller. Routine frontend, content, and documentation PRs do not wake it.
+The daily Sites reconciliation is a low-frequency fallback for direct pushes,
+delayed CI, or missed events; use a labeled PR for prompt deployment.
+GitHub Actions does not hold Sites credentials and does not upload executable
+Worker code through an application endpoint. Content releases remain independent.
 
 ## Feature narration
 

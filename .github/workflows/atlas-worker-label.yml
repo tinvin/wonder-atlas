@@ -1,0 +1,69 @@
+name: Classify Worker changes
+on:
+  pull_request_target:
+    branches: [main]
+    types: [opened, reopened, synchronize, ready_for_review, edited]
+permissions: {}
+concurrency:
+  group: atlas-worker-label-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+jobs:
+  classify:
+    if: github.repository == 'tinvin/wonder-atlas'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      pull-requests: read
+      issues: write
+    steps:
+      # Run only trusted base code. Never check out or execute the PR's code
+      # in this privileged job; the PR's Git objects are read as data.
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+      - name: Classify runtime changes and update label
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          set -euo pipefail
+          [[ "$PR_NUMBER" =~ ^[0-9]+$ ]]
+          [[ "$PR_HEAD_SHA" =~ ^[a-f0-9]{40}$ ]]
+          [[ "$PR_BASE_SHA" =~ ^[a-f0-9]{40}$ ]]
+          git fetch --no-tags origin "refs/pull/$PR_NUMBER/head"
+          if [[ "$(git rev-parse FETCH_HEAD)" != "$PR_HEAD_SHA" ]]; then
+            echo "PR advanced; newer event will classify it."
+            exit 0
+          fi
+          base="$(git merge-base "$PR_BASE_SHA" "$PR_HEAD_SHA")"
+          before="$(node scripts/worker-revision.mjs . "$base" | jq -r .fingerprint)"
+          after="$(node scripts/worker-revision.mjs . "$PR_HEAD_SHA" | jq -r .fingerprint)"
+          endpoint="repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER"
+          current="$(gh api "$endpoint")"
+          if [[ "$(jq -r .head.sha <<< "$current")" != "$PR_HEAD_SHA" ||
+                "$(jq -r .base.sha <<< "$current")" != "$PR_BASE_SHA" ||
+                "$(jq -r .state <<< "$current")" != open ]]; then
+            echo "PR advanced or closed; no label update."
+            exit 0
+          fi
+          label=worker-deploy
+          labeled="$(jq -r --arg label "$label" 'any(.labels[]; .name == $label)' <<< "$current")"
+          if [[ "$before" != "$after" && "$labeled" == false ]]; then
+            if ! gh api "repos/$GITHUB_REPOSITORY/labels/$label" >/dev/null 2>&1; then
+              gh api --method POST "repos/$GITHUB_REPOSITORY/labels" \
+                -f "name=$label" -f color=1D76DB -f description='Worker runtime changes' >/dev/null ||
+                gh api "repos/$GITHUB_REPOSITORY/labels/$label" >/dev/null
+            fi
+            gh api --method POST "repos/$GITHUB_REPOSITORY/issues/$PR_NUMBER/labels" \
+              -f "labels[]=$label" >/dev/null
+          elif [[ "$before" == "$after" && "$labeled" == true ]]; then
+            gh api --method DELETE "repos/$GITHUB_REPOSITORY/issues/$PR_NUMBER/labels/$label" >/dev/null
+          fi
+          echo "Worker changed: $([[ "$before" != "$after" ]] && echo yes || echo no)"

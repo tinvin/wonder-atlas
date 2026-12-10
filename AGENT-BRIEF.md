@@ -154,8 +154,13 @@ Check the live collection or authenticated browser preview before completing the
 roadmap claim. If the release changes while preparing a delta, read the current
 release and recheck the delta before retrying.
 
+For normal Worker changes, submit a GitHub PR, wait for the Worker classifier
+to apply `worker-deploy`, and merge after CI passes. This wakes production
+delivery; direct pushes are picked up by the daily fallback. No manual
+deployment is normally needed. See the
+[Worker delivery procedure](docs/atlas-storage.md#worker-delivery-procedure).
 If a task is blocked on an action that needs Sites or GitHub credentials (a
-Worker deploy, a Sites secret or variable, an Actions setting or a missing
+failed Worker deploy, a Sites secret or variable, an Actions setting or a missing
 scope), add a request to
 [OWNER-INBOX.md](OWNER-INBOX.md) and mention it when you report back.
 
