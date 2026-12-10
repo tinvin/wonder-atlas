@@ -1,4 +1,5 @@
 import {readFileSync} from 'node:fs';
+import {createRequire} from 'node:module';
 import {join} from 'node:path';
 import {runInNewContext} from 'node:vm';
 import {headingSpeech} from './narration-text.mjs';
@@ -43,4 +44,11 @@ export function legacyNarration(dist) {
 export function supplementalNarration(dist) {
   const quiz = quizNarration(dist);
   return {...quiz, clips:{...quiz.clips, ...legacyNarration(dist)}};
+}
+
+// Wonder Passport stamp lines (dist/passport-store.js): one per stamp kind, per kind and hub, and one
+// for several stamps at once. taxonomy is the compiled taxonomy the browser gets as atlasTaxonomy, so
+// the hub names spoken here match the text the stamp moment shows.
+export function passportNarration(dist, taxonomy) {
+  return createRequire(import.meta.url)(join(dist, 'passport-store.js')).stampNarration(taxonomy);
 }

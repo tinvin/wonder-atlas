@@ -427,8 +427,56 @@ function passportBook(defs,state,taxonomy){
   put(hub,{id:id,kind:kind,hub:hub,earned:true,retired:true,date:s.stamps[id]});
  }
  return hubOrder(t,hubs).filter(function(hub){return groups[hub];}).map(function(hub){
-  return {hub:hub,title:hub===STORIES_HUB&&!own(t.titles,hub)?'Stories':routeTitle(t,hub),stamps:groups[hub]};
+  return {hub:hub,title:hubTitle(t,hub),stamps:groups[hub]};
  });
+}
+
+// ----- Stamp narration -----
+// The spoken line for a new stamp. Each line is recorded ahead of time by the narration build
+// (scripts/supplemental-narration.mjs -> content:narrate, Kokoro voice, narration lock) under a clip
+// id: one per stamp kind ('passport-shelf'), one per kind and hub ('passport-shelf-<hub>') and one
+// for several stamps at once ('passport-many'). The browser plays only those recordings; there is
+// no live speech synthesis. The same text is shown on screen as the line's text equivalent.
+var MANY_CLIP='passport-many';
+var MANY_LINE='New stamps for your passport! Open My Passport to see them all.';
+function speakable(title){return String(title).replace(/&/g,' and ').replace(/\s+/g,' ').replace(/^\s+|\s+$/g,'');}
+function hubTitle(taxonomy,hub){
+ var t=taxonomyParts(taxonomy);
+ return hub===STORIES_HUB&&!own(t.titles,hub)?'Stories':routeTitle(t,hub);
+}
+// 'A new stamp for your Sky page! You listened to every card on this shelf!' (or 'your passport').
+function stampSpeech(kind,title){
+ var text=STAMP_TEXT[kind];
+ if(!text)return '';
+ var name=isId(title)?speakable(title):'';
+ return 'A new stamp for '+(name?'your '+name+' page':'your passport')+'! '+text.line;
+}
+// Every stamp clip the build should record: {clipId: text}. Hubs are the taxonomy roots plus the
+// 'stories' page; story stamps can land on any hub, shelf and quiz stamps never on 'stories'.
+function stampNarration(taxonomy){
+ var t=taxonomyParts(taxonomy),clips={},hubs=hubOrder(t,[STORIES_HUB]),i,k;
+ for(k=0;k<STAMP_KINDS.length;k++)clips['passport-'+STAMP_KINDS[k]]=stampSpeech(STAMP_KINDS[k],null);
+ clips[MANY_CLIP]=MANY_LINE;
+ for(i=0;i<hubs.length;i++)for(k=0;k<STAMP_KINDS.length;k++){
+  if(hubs[i]===STORIES_HUB&&STAMP_KINDS[k]!=='story')continue;
+  clips['passport-'+STAMP_KINDS[k]+'-'+hubs[i]]=stampSpeech(STAMP_KINDS[k],hubTitle(t,hubs[i]));
+ }
+ return clips;
+}
+// What to say for stamps earned together: {clip, text, file}. files is the recorded clip map
+// (atlasSupplementalNarration: clipId -> file name). Prefers the hub's own line, then the kind's
+// line; file is null when nothing is recorded yet, and the text is still shown.
+function stampLine(stamps,taxonomy,files){
+ var list=Array.isArray(stamps)?stamps.filter(isPlain):[],recorded=isPlain(files)?files:{};
+ function pick(clip,text){return {clip:clip,text:text,file:own(recorded,clip)&&isId(recorded[clip])?'audio/'+recorded[clip]:null};}
+ if(!list.length)return null;
+ if(list.length>1)return pick(MANY_CLIP,MANY_LINE);
+ var stamp=list[0],kind=STAMP_TEXT[stamp.kind]?stamp.kind:null;
+ if(!kind)return pick(MANY_CLIP,MANY_LINE);
+ var hubClip='passport-'+kind+'-'+stamp.hub,hubLine=pick(hubClip,stampSpeech(kind,hubTitle(taxonomy,stamp.hub)));
+ if(hubLine.file)return hubLine;
+ var kindLine=pick('passport-'+kind,stampSpeech(kind,null));
+ return kindLine.file?kindLine:hubLine;
 }
 
 var api={KEY:KEY,VERSION:VERSION,HEARD_FRACTION:HEARD_FRACTION,fresh:fresh,normalize:normalize,merge:merge,createStore:createStore,
@@ -436,7 +484,8 @@ var api={KEY:KEY,VERSION:VERSION,HEARD_FRACTION:HEARD_FRACTION,fresh:fresh,norma
  quizLevelsOffered:quizLevelsOffered,quizRoundLevels:quizRoundLevels,quizProgress:quizProgress,
  STORY_TAIL:STORY_TAIL,createEndingGuard:createEndingGuard,
  STAMP_KINDS:STAMP_KINDS,STORIES_HUB:STORIES_HUB,stampId:stampId,hubOf:hubOf,storyHub:storyHub,
- stampDefinitions:stampDefinitions,stampMet:stampMet,stampsDue:stampsDue,awardStamps:awardStamps,passportBook:passportBook};
+ stampDefinitions:stampDefinitions,stampMet:stampMet,stampsDue:stampsDue,awardStamps:awardStamps,passportBook:passportBook,
+ hubTitle:hubTitle,stampSpeech:stampSpeech,stampNarration:stampNarration,stampLine:stampLine,MANY_CLIP:MANY_CLIP};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;
 else{
  var storage=null;

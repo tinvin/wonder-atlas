@@ -33,3 +33,23 @@ a.passport-stamp:hover,a.passport-stamp:focus-visible{border-color:var(--gold);b
 .is-open .passport-stamp-note{color:#e0e7ef}
 @media(max-width:540px){.passport-stamps{grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px}.passport-seal{width:80px;height:80px}.passport-stamp{min-height:180px}}
 @media(prefers-reduced-motion:no-preference){a.passport-stamp{transition:background-color .15s,border-color .15s}}
+/* Stamp moment (passport-moment.js): a small card, never a dialog. Opacity and transform only. */
+.passport-moment{position:fixed;left:0;right:0;bottom:max(16px,env(safe-area-inset-bottom));z-index:10050;display:flex;justify-content:center;padding:0 12px;pointer-events:none}
+.passport-moment-slot{width:min(520px,100%)}
+.passport-moment-card{pointer-events:auto;display:grid;grid-template-columns:auto 1fr;align-items:center;gap:6px 16px;padding:14px 16px;border:2px solid #4a3c2a;border-radius:20px;background:linear-gradient(160deg,#20304a,#16202f);color:var(--paper);box-shadow:0 14px 40px #000a}
+.passport-moment-seal{width:84px;height:84px;grid-row:span 2}
+.passport-moment-text{display:grid;gap:2px;min-width:0}
+.passport-moment p{margin:0}
+.passport-moment .passport-moment-name{color:var(--paper);font:700 1.3rem/1.2 Georgia,serif;overflow-wrap:anywhere}
+.passport-moment-names{margin:0;padding-left:1.1em;font-weight:700;line-height:1.3}
+.passport-moment .passport-moment-line{color:#e0e7ef;font-size:1rem;line-height:1.35}
+.passport-moment-actions{grid-column:2;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.passport-moment-actions .btn{min-height:48px;font-weight:700}
+.passport-moment-close{min-width:48px;margin-left:auto;font-size:1.2rem}
+@media(max-width:480px){.passport-moment-card{grid-template-columns:1fr}.passport-moment-seal{grid-row:auto;justify-self:center}.passport-moment-actions{grid-column:1}}
+@media(prefers-reduced-motion:no-preference){
+.passport-moment-card{animation:passport-arrive .35s ease-out both}
+.passport-moment-seal{animation:passport-press .55s .2s cubic-bezier(.2,.9,.3,1.2) both}
+@keyframes passport-arrive{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:translateY(0)}}
+@keyframes passport-press{0%{opacity:0;transform:scale(1.7) rotate(-24deg)}60%{opacity:1;transform:scale(.94) rotate(-6deg)}100%{opacity:1;transform:scale(1) rotate(-8deg)}}
+}
