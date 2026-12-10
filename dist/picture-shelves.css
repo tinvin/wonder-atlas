@@ -228,3 +228,10 @@ body:has(#picture-reader[open]) { overflow:hidden; }
 @media (orientation:landscape) and (min-width:640px) and (max-height:850px) {
   .picture-flag { grid-column:1 / -1; grid-row:3; width:100%; }
 }
+
+.whats-new { margin-bottom:34px; }
+.whats-new-heading { min-width:0; }
+.whats-new-meta { color:#bdc8d4; font-size:.85rem; }
+.whats-new-meta a { color:#ffd183; }
+.whats-new a.shelf-card { text-decoration:none; }
+.whats-new .shelf-card svg { display:block; width:100%; height:auto; aspect-ratio:16/10; background:#f3ead8; }
