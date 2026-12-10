@@ -14,7 +14,7 @@
 // --strict also requires every curriculum lesson to have a lesson file (the full-scale target), a stage and
 // reference mapping for every lesson, and an approved audition for every pilot clip.
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync, rmSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync, rmSync, statSync } from 'node:fs';
 import { join, dirname, basename, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { runInNewContext } from 'node:vm';
@@ -259,6 +259,7 @@ export function validate(src, { strict = false } = {}) {
           const svg = readFileSync(file, 'utf8');
           if (!SAFE_SVG(svg)) err(pw, `art "${p.art}" contains script, external references or event handlers`);
           if (svg.length > 16000) warn(pw, `art "${p.art}" is ${svg.length} bytes; keep under 16 KB`);
+          if (shippedArt(p.art) === p.art) warn(pw, `art "${p.art}" has no current WebP rendering (the release only accepts raster media): run node scripts/reading-art.mjs`);
         }
       } else warn(pw, 'no art');
       if (p.alt == null && p.art) err(pw, 'art needs "alt" text');
@@ -404,6 +405,17 @@ function usedWords(src, E) {
   return set;
 }
 
+// Book art is authored as SVG; the browser release accepts raster media only, so a page ships
+// the WebP that scripts/reading-art.mjs renders beside the SVG once it is current.
+function shippedArt(name) {
+  const svg = join(SRC, 'books', 'art', name), webp = svg.replace(/\.svg$/, '.webp');
+  return name.endsWith('.svg') && existsSync(webp) && statSync(webp).mtimeMs >= statSync(svg).mtimeMs ? name.replace(/\.svg$/, '.webp') : name;
+}
+function shippedArtFiles() {
+  const dir = join(SRC, 'books', 'art');
+  return existsSync(dir) ? readdirSync(dir).filter(f => f.endsWith('.svg')).map(shippedArt) : [];
+}
+
 export function compile(src, { exists = file => existsSync(join(DIST, file)) } = {}) {
   const E = loadEngine();
   const used = usedWords(src, E);
@@ -413,7 +425,7 @@ export function compile(src, { exists = file => existsSync(join(DIST, file)) } =
   }
   const strip = o => { const { _file, ...rest } = o; return rest; };
   const lessons = Object.fromEntries(src.lessons.map(l => [l.id, strip(l)]));
-  const books = src.books.map(strip).sort((a, b) => a.afterLesson - b.afterLesson || a.id.localeCompare(b.id));
+  const books = src.books.map(B => ({ ...strip(B), pages: B.pages.map(p => p.art ? { ...p, art: shippedArt(p.art) } : p) })).sort((a, b) => a.afterLesson - b.afterLesson || a.id.localeCompare(b.id));
   const audio = {};
   // Only clips the audition policy allows ship: never unaudited isolated phonemes or blends, never rejected clips.
   for (const [id, entry] of Object.entries(src.audioLock)) {
@@ -446,7 +458,7 @@ export function build({ force = false } = {}) {
   writeFileSync(join(MEDIA, 'lexicon.json'), full + '\n');
   // Mirror book art exactly: copy current files, remove ones no longer in reading/books/art.
   const artDir = join(SRC, 'books', 'art');
-  const art = existsSync(artDir) ? readdirSync(artDir).filter(f => f.endsWith('.svg')) : [];
+  const art = shippedArtFiles();
   for (const f of readdirSync(join(MEDIA, 'books'))) if (!art.includes(f)) rmSync(join(MEDIA, 'books', f));
   for (const f of art) {
     const from = readFileSync(join(artDir, f));
@@ -468,7 +480,7 @@ function check(strict) {
     const lex = join(MEDIA, 'lexicon.json');
     if (!existsSync(lex) || readFileSync(lex, 'utf8') !== full + '\n') errors.push('dist/media/reading/lexicon.json is out of date: run node scripts/reading.mjs build');
     const artDir = join(SRC, 'books', 'art');
-    for (const f of existsSync(artDir) ? readdirSync(artDir) : []) {
+    for (const f of shippedArtFiles()) {
       const to = join(MEDIA, 'books', f);
       if (!existsSync(to) || !readFileSync(to).equals(readFileSync(join(artDir, f)))) errors.push(`dist/media/reading/books/${f} is out of date: run node scripts/reading.mjs build`);
     }

@@ -120,3 +120,9 @@ records isolated phonemes or blends. A text that writes a sound as `/k/` or `k-s
 recorded only from a reviewed spoken version in `$READING_SRC/spoken.json` (displayed
 text → what the voice says, naming the sound through a whole word such as "the
 sound in cat"); without one it is listed for a human recording.
+
+Book art is authored as SVG in `books/art/`, but the browser release accepts raster
+media only. `node scripts/reading-art.mjs` (Playwright's Chromium) renders each SVG
+to an 800-pixel WebP beside it; once a WebP is newer than its SVG, `build` ships the
+WebP and the compiled pages name it. The checker warns about art with no current
+WebP.

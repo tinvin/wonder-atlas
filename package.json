@@ -40,6 +40,7 @@
     "reading:build": "node scripts/reading.mjs build",
     "reading:check": "node scripts/reading.mjs check",
     "reading:narrate": "node scripts/reading-audio.mjs narrate",
+    "reading:art": "node scripts/reading-art.mjs",
     "check:public": "node scripts/check-public-content.mjs",
     "try:quiz": "node scripts/quiz-sample.mjs && node scripts/preview.mjs",
     "queue": "node scripts/queue.mjs"
