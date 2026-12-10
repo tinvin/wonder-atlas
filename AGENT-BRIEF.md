@@ -154,8 +154,11 @@ Check the live collection or authenticated browser preview before completing the
 roadmap claim. If the release changes while preparing a delta, read the current
 release and recheck the delta before retrying.
 
+For normal Worker changes, submit a GitHub PR or push tested changes to main;
+production delivery is handled by the CI-gated Sites reconciler. See the
+[Worker delivery procedure](docs/atlas-storage.md#worker-delivery-procedure).
 If a task is blocked on an action that needs Sites or GitHub credentials (a
-Worker deploy, a Sites secret or variable, an Actions setting or a missing
+failed Worker deploy, a Sites secret or variable, an Actions setting or a missing
 scope), add a request to
 [OWNER-INBOX.md](OWNER-INBOX.md) and mention it when you report back.
 
