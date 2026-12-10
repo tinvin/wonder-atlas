@@ -1,0 +1,154 @@
+{
+ "id": "L034",
+ "names": [
+  "Jen"
+ ],
+ "oral": [
+  {
+   "type": "count-sounds",
+   "word": "jumped",
+   "answer": 5
+  },
+  {
+   "type": "delete-last",
+   "word": "kicked",
+   "options": [
+    "kick",
+    "kid",
+    "kit"
+   ],
+   "answer": "kick"
+  },
+  {
+   "type": "count-sounds",
+   "word": "filled",
+   "answer": 4
+  },
+  {
+   "type": "rhyme",
+   "word": "fed",
+   "options": [
+    "bed",
+    "fan",
+    "fun"
+   ],
+   "answer": "bed"
+  }
+ ],
+ "blend": [
+  "jumped",
+  "kicked",
+  "filled",
+  "yelled",
+  "landed",
+  "rested"
+ ],
+ "wordLab": [
+  [
+   "jump",
+   "jumped",
+   "bumped",
+   "dumped"
+  ],
+  [
+   "land",
+   "landed",
+   "handed"
+  ]
+ ],
+ "spell": [
+  "jumped",
+  "kicked",
+  "filled",
+  "landed"
+ ],
+ "tricky": [
+  {
+   "word": "walk",
+   "heart": "al",
+   "note": "In walk, a says /aw/ and the l is quiet."
+  },
+  {
+   "word": "talk",
+   "heart": "al",
+   "note": "In talk, a says /aw/ and the l is quiet."
+  }
+ ],
+ "sentences": [
+  {
+   "text": "The frog jumped in the pond.",
+   "pictures": [
+    "🐸🪵",
+    "🐸🌊",
+    "🐶🌊"
+   ],
+   "answer": "🐸🌊"
+  },
+  {
+   "text": "Jen filled the cup with milk.",
+   "question": {
+    "q": "What did Jen fill?",
+    "options": [
+     "the cup",
+     "the sink"
+    ],
+    "answer": "the cup"
+   }
+  },
+  {
+   "text": "The jet landed. We walk to the bus.",
+   "question": {
+    "q": "What landed?",
+    "options": [
+     "the duck",
+     "the jet"
+    ],
+    "answer": "the jet"
+   }
+  }
+ ],
+ "readAndDo": [
+  {
+   "text": "Tap the frog that jumped up.",
+   "scene": [
+    {
+     "id": "dog",
+     "emoji": "🐶",
+     "label": "dog"
+    },
+    {
+     "id": "frog",
+     "emoji": "🐸",
+     "label": "frog"
+    },
+    {
+     "id": "fish",
+     "emoji": "🐟",
+     "label": "fish"
+    }
+   ],
+   "answer": "frog"
+  }
+ ],
+ "transfer": [
+  "rocked",
+  "dusted",
+  "spilled"
+ ],
+ "alien": [
+  {
+   "word": "zuffed",
+   "tokens": "z.z u.ah ff.f +ed.t"
+  },
+  {
+   "word": "vasked",
+   "tokens": "v.v a.ae s.s k.k +ed.t"
+  }
+ ],
+ "vocab": [
+  {
+   "word": "landed",
+   "meaning": "When a plane lands, it comes down to the ground."
+  }
+ ]
+}

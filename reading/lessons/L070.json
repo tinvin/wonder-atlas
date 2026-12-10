@@ -1,0 +1,149 @@
+{
+ "id": "L070",
+ "names": [
+  "Gus"
+ ],
+ "oral": [
+  {
+   "type": "count-sounds",
+   "word": "moon",
+   "answer": 3
+  },
+  {
+   "type": "rhyme",
+   "word": "spoon",
+   "options": [
+    "moon",
+    "spin",
+    "spot"
+   ],
+   "answer": "moon"
+  },
+  {
+   "type": "first-sound",
+   "word": "zoo",
+   "options": [
+    "zip",
+    "sun",
+    "cat"
+   ],
+   "answer": "zip"
+  },
+  {
+   "type": "last-sound",
+   "word": "boot",
+   "options": [
+    "cat",
+    "bed",
+    "bun"
+   ],
+   "answer": "cat"
+  }
+ ],
+ "blend": [
+  "moon",
+  "zoo",
+  "spoon",
+  "boot",
+  "pool",
+  "food"
+ ],
+ "wordLab": [
+  [
+   "moon",
+   "noon",
+   "soon",
+   "spoon"
+  ]
+ ],
+ "spell": [
+  "moon",
+  "zoo",
+  "boot",
+  "spoon"
+ ],
+ "tricky": [
+  {
+   "word": "move",
+   "heart": "o",
+   "note": "In move, o says /oo/."
+  }
+ ],
+ "sentences": [
+  {
+   "text": "We can see the moon at night.",
+   "pictures": [
+    "🌙",
+    "☀️",
+    "🌧️"
+   ],
+   "answer": "🌙"
+  },
+  {
+   "text": "The kids went to the zoo.",
+   "question": {
+    "q": "Where did the kids go?",
+    "options": [
+     "to the zoo",
+     "to the pool"
+    ],
+    "answer": "to the zoo"
+   }
+  },
+  {
+   "text": "Do not move, Gus! A bee is on your boot.",
+   "question": {
+    "q": "What is on the boot?",
+    "options": [
+     "a bee",
+     "a moon"
+    ],
+    "answer": "a bee"
+   }
+  }
+ ],
+ "readAndDo": [
+  {
+   "text": "Tap the moon.",
+   "scene": [
+    {
+     "id": "moon",
+     "emoji": "🌙",
+     "label": "moon"
+    },
+    {
+     "id": "spoon",
+     "emoji": "🥄",
+     "label": "spoon"
+    },
+    {
+     "id": "boot",
+     "emoji": "👢",
+     "label": "boot"
+    }
+   ],
+   "answer": "moon"
+  }
+ ],
+ "transfer": [
+  "roof",
+  "tooth",
+  "scoop"
+ ],
+ "alien": [
+  {
+   "word": "ploon",
+   "tokens": "p.p l.l oo.uw n.n"
+  },
+  {
+   "word": "vooz",
+   "tokens": "v.v oo.uw z.z"
+  }
+ ],
+ "vocab": [
+  {
+   "word": "broom",
+   "meaning": "A broom is a brush on a long stick for sweeping the floor."
+  }
+ ]
+}

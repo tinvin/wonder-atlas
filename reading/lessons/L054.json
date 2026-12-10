@@ -1,0 +1,149 @@
+{
+ "id": "L054",
+ "names": [
+  "Gus",
+  "Jen",
+  "Kit"
+ ],
+ "oral": [
+  {
+   "type": "count-sounds",
+   "word": "candle",
+   "answer": 6
+  },
+  {
+   "type": "rhyme",
+   "word": "handle",
+   "options": [
+    "candle",
+    "hand",
+    "pickle"
+   ],
+   "answer": "candle"
+  },
+  {
+   "type": "first-sound",
+   "word": "puzzle",
+   "options": [
+    "pig",
+    "dog",
+    "nut"
+   ],
+   "answer": "pig"
+  },
+  {
+   "type": "last-sound",
+   "word": "tickle",
+   "options": [
+    "bell",
+    "tap",
+    "bat"
+   ],
+   "answer": "bell"
+  }
+ ],
+ "blend": [
+  "candle",
+  "handle",
+  "simple",
+  "puzzle",
+  "tickle",
+  "pickle"
+ ],
+ "wordLab": [
+  [
+   "pickle",
+   "tickle",
+   "tackle",
+   "tack"
+  ]
+ ],
+ "spell": [
+  "candle",
+  "handle",
+  "puzzle",
+  "simple"
+ ],
+ "tricky": [
+  {
+   "word": "early",
+   "heart": "ear",
+   "note": "In early, ear says /er/ and y says /ee/."
+  }
+ ],
+ "sentences": [
+  {
+   "text": "Jen can do the puzzle.",
+   "pictures": [
+    "👧🧩",
+    "👧🕯️",
+    "🐶🧩"
+   ],
+   "answer": "👧🧩"
+  },
+  {
+   "text": "Gus got up early and lit a candle.",
+   "pictures": [
+    "🧒🕯️",
+    "🧒🍎",
+    "🐶🕯️"
+   ],
+   "answer": "🧒🕯️"
+  },
+  {
+   "text": "Kit has a pickle with his lunch.",
+   "question": {
+    "q": "What does Kit have with his lunch?",
+    "options": [
+     "a pickle",
+     "a candle"
+    ],
+    "answer": "a pickle"
+   }
+  }
+ ],
+ "readAndDo": [
+  {
+   "text": "Tap the candle.",
+   "scene": [
+    {
+     "id": "candle",
+     "emoji": "🕯️",
+     "label": "candle"
+    },
+    {
+     "id": "apple",
+     "emoji": "🍎",
+     "label": "apple"
+    },
+    {
+     "id": "puzzle",
+     "emoji": "🧩",
+     "label": "puzzle"
+    }
+   ],
+   "answer": "candle"
+  }
+ ],
+ "transfer": [
+  "ankle",
+  "bundle",
+  "temple"
+ ],
+ "alien": [
+  {
+   "word": "fimple",
+   "tokens": "f.f i.ih m.m p.p le.ax+l"
+  },
+  {
+   "word": "bodle",
+   "tokens": "b.b o.aa d.d le.ax+l"
+  }
+ ],
+ "vocab": [
+  {
+   "word": "pickle",
+   "meaning": "A pickle is a cucumber kept in salty, sour water."
+  }
+ ]
+}

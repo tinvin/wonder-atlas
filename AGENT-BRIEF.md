@@ -1,11 +1,12 @@
 # Wonder Atlas agent guide
 
-Start from the current code-only `main`. Use Node 22+ and Python 3. Keep source
-documents, reviews, media, roadmap exports, configuration and credentials in a
-private working directory. Run the commands below from the code checkout. Add
-content through R2 and use Git for application changes. Apply the
-[public-content checks](AGENTS.md#keep-public-git-code-only) before sending
-commits to GitHub.
+Start from the current `main`. Use Node 22+ and Python 3. Keep franchise or
+copyrighted source documents, reviews, media, roadmap exports, configuration and
+credentials in a private working directory. Run the commands below from the code
+checkout. Publish content through R2 and use Git for application changes and
+original text sources R2 does not hold. Apply the
+[public-content checks](AGENTS.md#keep-franchise-and-r2-material-out-of-public-git)
+before sending commits to GitHub.
 
 ## Connect
 

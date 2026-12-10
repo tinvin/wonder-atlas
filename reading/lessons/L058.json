@@ -1,0 +1,148 @@
+{
+ "id": "L058",
+ "names": [
+  "Sam",
+  "Meg"
+ ],
+ "oral": [
+  {
+   "type": "count-sounds",
+   "word": "leaf",
+   "answer": 3
+  },
+  {
+   "type": "rhyme",
+   "word": "sea",
+   "options": [
+    "tea",
+    "sun",
+    "sat"
+   ],
+   "answer": "tea"
+  },
+  {
+   "type": "first-sound",
+   "word": "beach",
+   "options": [
+    "bat",
+    "pig",
+    "cat"
+   ],
+   "answer": "bat"
+  },
+  {
+   "type": "last-sound",
+   "word": "team",
+   "options": [
+    "jam",
+    "tap",
+    "ten"
+   ],
+   "answer": "jam"
+  }
+ ],
+ "blend": [
+  "leaf",
+  "sea",
+  "eat",
+  "beach",
+  "read",
+  "clean"
+ ],
+ "wordLab": [
+  [
+   "sea",
+   "seat",
+   "neat",
+   "meat"
+  ]
+ ],
+ "spell": [
+  "leaf",
+  "eat",
+  "sea",
+  "beach"
+ ],
+ "tricky": [
+  {
+   "word": "sure",
+   "heart": "s",
+   "note": "In sure, s says /sh/."
+  }
+ ],
+ "sentences": [
+  {
+   "text": "The leaf fell in the sea.",
+   "pictures": [
+    "🍃🌊",
+    "🍎🌊",
+    "🍃🛁"
+   ],
+   "answer": "🍃🌊"
+  },
+  {
+   "text": "Sam is sure the seat is clean.",
+   "question": {
+    "q": "What is clean?",
+    "options": [
+     "the seat",
+     "the beach"
+    ],
+    "answer": "the seat"
+   }
+  },
+  {
+   "text": "Meg can read on the beach.",
+   "pictures": [
+    "👧📖🏖️",
+    "👧🍦🏖️",
+    "👧📖🛏️"
+   ],
+   "answer": "👧📖🏖️"
+  }
+ ],
+ "readAndDo": [
+  {
+   "text": "Tap the leaf.",
+   "scene": [
+    {
+     "id": "leaf",
+     "emoji": "🍃",
+     "label": "leaf"
+    },
+    {
+     "id": "peach",
+     "emoji": "🍑",
+     "label": "peach"
+    },
+    {
+     "id": "sea",
+     "emoji": "🌊",
+     "label": "sea"
+    }
+   ],
+   "answer": "leaf"
+  }
+ ],
+ "transfer": [
+  "peach",
+  "bean",
+  "dream"
+ ],
+ "alien": [
+  {
+   "word": "zeam",
+   "tokens": "z.z ea.iy m.m"
+  },
+  {
+   "word": "veab",
+   "tokens": "v.v ea.iy b.b"
+  }
+ ],
+ "vocab": [
+  {
+   "word": "beach",
+   "meaning": "A beach is the sandy land next to the sea."
+  }
+ ]
+}

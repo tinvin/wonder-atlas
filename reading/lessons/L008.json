@@ -1,0 +1,152 @@
+{
+ "id": "L008",
+ "names": [
+  "Pat",
+  "Dan"
+ ],
+ "oral": [
+  {
+   "type": "first-sound",
+   "word": "cat",
+   "options": [
+    "kite",
+    "bat",
+    "sun"
+   ],
+   "answer": "kite"
+  },
+  {
+   "type": "count-sounds",
+   "word": "camp",
+   "answer": 4
+  },
+  {
+   "type": "delete-first",
+   "word": "cat",
+   "options": [
+    "at",
+    "it",
+    "cap"
+   ],
+   "answer": "at"
+  },
+  {
+   "type": "rhyme",
+   "word": "can",
+   "options": [
+    "man",
+    "cap",
+    "sit"
+   ],
+   "answer": "man"
+  }
+ ],
+ "blend": [
+  "cat",
+  "can",
+  "cap",
+  "cot",
+  "camp",
+  "picnic"
+ ],
+ "wordLab": [
+  [
+   "cat",
+   "cap",
+   "cop",
+   "top"
+  ],
+  [
+   "can",
+   "cat",
+   "sat",
+   "sit"
+  ]
+ ],
+ "spell": [
+  "cat",
+  "can",
+  "cap",
+  "camp"
+ ],
+ "tricky": [],
+ "sentences": [
+  {
+   "text": "The cat can nap.",
+   "pictures": [
+    "🐶😴",
+    "🐱🍽️",
+    "🐱😴"
+   ],
+   "answer": "🐱😴"
+  },
+  {
+   "text": "Dan can dig in the sand.",
+   "question": {
+    "q": "What can Dan do?",
+    "options": [
+     "dig",
+     "nap"
+    ],
+    "answer": "dig"
+   }
+  },
+  {
+   "text": "Pat got a cap.",
+   "pictures": [
+    "🧒🗺️",
+    "🧒🧢",
+    "🧒🐱"
+   ],
+   "answer": "🧒🧢"
+  }
+ ],
+ "readAndDo": [
+  {
+   "text": "Tap the cap.",
+   "scene": [
+    {
+     "id": "cat",
+     "emoji": "🐱",
+     "label": "cat"
+    },
+    {
+     "id": "can",
+     "emoji": "🥫",
+     "label": "can"
+    },
+    {
+     "id": "cap",
+     "emoji": "🧢",
+     "label": "cap"
+    }
+   ],
+   "answer": "cap"
+  }
+ ],
+ "transfer": [
+  "scan",
+  "cast",
+  "act"
+ ],
+ "alien": [
+  {
+   "word": "cip",
+   "tokens": "c.k i.ih p.p"
+  },
+  {
+   "word": "cosp",
+   "tokens": "c.k o.aa s.s p.p"
+  }
+ ],
+ "vocab": [
+  {
+   "word": "camp",
+   "meaning": "To camp is to sleep in a tent outside."
+  },
+  {
+   "word": "picnic",
+   "meaning": "A picnic is a meal you eat outside."
+  }
+ ]
+}

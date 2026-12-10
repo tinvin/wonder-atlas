@@ -1,0 +1,58 @@
+{
+ "id": "B006",
+ "title": "Sit, Pip!",
+ "afterLesson": 3,
+ "theme": "animals",
+ "genre": "fiction",
+ "names": [
+  "Pip"
+ ],
+ "credit": "Original text and illustrations, Wonder Atlas (Learn to Read).",
+ "readTogether": false,
+ "pages": [
+  {
+   "text": "Sit, Pip, sit! Pip sat.",
+   "art": "B006-1.svg",
+   "alt": "A girl points at the ground and a little brown puppy sits on the grass."
+  },
+  {
+   "text": "Sit, Pip! Pip sat in a pit.",
+   "art": "B006-2.svg",
+   "alt": "The puppy sits down inside a sandy hole in the garden."
+  },
+  {
+   "text": "Sit, Pip! Pip sat in a tin pan.",
+   "art": "B006-3.svg",
+   "alt": "The puppy sits in a big shiny tin pan on the kitchen floor. The girl looks surprised."
+  },
+  {
+   "text": "Pip sat in a tin pan. Nap, Pip, nap!",
+   "art": "B006-4.svg",
+   "alt": "At night the puppy is curled up asleep in the tin pan."
+  }
+ ],
+ "vocab": [
+  {
+   "word": "pit",
+   "meaning": "A pit is a hole in the ground."
+  }
+ ],
+ "questions": [
+  {
+   "q": "What did Pip sit in?",
+   "options": [
+    "a tin pan",
+    "a tin pin"
+   ],
+   "answer": "a tin pan"
+  },
+  {
+   "q": "What did Pip do at the end?",
+   "options": [
+    "nap",
+    "spin"
+   ],
+   "answer": "nap"
+  }
+ ]
+}

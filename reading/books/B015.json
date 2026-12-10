@@ -1,0 +1,87 @@
+{
+ "id": "B015",
+ "title": "Vin and the Jam",
+ "afterLesson": 22,
+ "theme": "castles",
+ "genre": "fiction",
+ "names": [
+  "Vin",
+  "Gran"
+ ],
+ "credit": "Original text and illustrations, Wonder Atlas (Learn to Read).",
+ "readTogether": true,
+ "pages": [
+  {
+   "text": "High on a hill stood a castle of gray stone, with tall towers and a drawbridge over a sparkling moat. In the castle kitchen worked Gran, the cook, and her helper, a girl named Vin.",
+   "narrated": true,
+   "art": "B015-1.svg",
+   "alt": "A gray stone castle with two tall towers and a red flag stands on a green hill above a blue moat."
+  },
+  {
+   "text": "Vin and Gran live on the hill. Gran has a big pot of jam.",
+   "art": "B015-2.svg",
+   "alt": "In the castle kitchen, Gran in a white cook's hat and a girl smile beside a big jar of red jam on the table."
+  },
+  {
+   "text": "One morning the king and queen were coming to visit. \"We must make a feast!\" said Gran. But oh dear, the jam pot was empty. \"Run down to the market and get some more jam,\" said Gran.",
+   "narrated": true,
+   "art": "B015-3.svg",
+   "alt": "Gran points at an empty jam jar. The girl listens with her mouth open."
+  },
+  {
+   "text": "Vin runs and runs. Vin gets jam at the hut.",
+   "art": "B015-4.svg",
+   "alt": "The girl runs down the hill toward a market stall with a red and white striped roof."
+  },
+  {
+   "text": "The jam maker had just one jar left. On the way home, Vin tripped on a stone. The jar flew up, wobbled in the air... and Vin caught it just in time!",
+   "narrated": true,
+   "art": "B015-5.svg",
+   "alt": "The girl trips on a stone and the jar of jam flies up into the air."
+  },
+  {
+   "text": "Vin trips! Did Vin drop the jam? Vin did not. Vin has it!",
+   "art": "B015-6.svg",
+   "alt": "The girl catches the jar of jam safely with both hands and smiles."
+  },
+  {
+   "text": "Back in the castle, the king and queen tasted the jam on warm, fresh bread. \"This is the best jam in the whole kingdom!\" said the queen.",
+   "narrated": true,
+   "art": "B015-7.svg",
+   "alt": "A king and a queen with gold crowns sit at a table eating bread and jam."
+  },
+  {
+   "text": "The jam is the best. Gran and Vin grin.",
+   "art": "B015-8.svg",
+   "alt": "Gran and the girl grin at each other beside the jar of jam."
+  }
+ ],
+ "vocab": [
+  {
+   "word": "grin",
+   "meaning": "A grin is a big, happy smile."
+  },
+  {
+   "word": "market",
+   "meaning": "A market is a place with stalls where people buy and sell food and other things."
+  }
+ ],
+ "questions": [
+  {
+   "q": "Where did Vin get the jam?",
+   "options": [
+    "at the hut",
+    "at the pond"
+   ],
+   "answer": "at the hut"
+  },
+  {
+   "q": "Did Vin drop the jam?",
+   "options": [
+    "Vin did not drop it.",
+    "Vin did drop it."
+   ],
+   "answer": "Vin did not drop it."
+  }
+ ]
+}

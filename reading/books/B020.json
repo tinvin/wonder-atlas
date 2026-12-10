@@ -1,0 +1,70 @@
+{
+ "id": "B020",
+ "title": "Ducks",
+ "afterLesson": 32,
+ "theme": "animals",
+ "genre": "information",
+ "names": [],
+ "credit": "Original text and illustrations, Wonder Atlas (Learn to Read).",
+ "readTogether": false,
+ "pages": [
+  {
+   "text": "Ducks can swim in a pond.",
+   "art": "B020-1.svg",
+   "alt": "Two ducks with green heads swim on a blue pond."
+  },
+  {
+   "text": "A duck can kick its legs to swim fast.",
+   "art": "B020-2.svg",
+   "alt": "Under the water line you can see a duck's orange webbed feet paddling."
+  },
+  {
+   "text": "Dunk! A duck can stick its neck in the pond to get plants and bugs.",
+   "art": "B020-3.svg",
+   "alt": "One duck tips headfirst into the pond with its tail sticking up. Another duck swims nearby."
+  },
+  {
+   "text": "Ducks have lots of soft fluff. It helps them to be snug.",
+   "art": "B020-4.svg",
+   "alt": "A brown duck with fluffy feathers sits snugly in a nest among the reeds."
+  },
+  {
+   "text": "A little duck is a duckling. Ducklings can swim with the mom duck.",
+   "art": "B020-5.svg",
+   "alt": "A mother duck swims across the pond with three fluffy yellow ducklings following her."
+  },
+  {
+   "text": "Quack, quack! Ducks quack to chat with the flock.",
+   "art": "B020-6.svg",
+   "alt": "A group of ducks on the pond open their bills to call to each other."
+  }
+ ],
+ "vocab": [
+  {
+   "word": "flock",
+   "meaning": "A flock is a group of birds."
+  },
+  {
+   "word": "duckling",
+   "meaning": "A duckling is a baby duck."
+  }
+ ],
+ "questions": [
+  {
+   "q": "How does a duck get plants and bugs?",
+   "options": [
+    "It can dunk its neck.",
+    "It can dig in the sand."
+   ],
+   "answer": "It can dunk its neck."
+  },
+  {
+   "q": "What is a little duck?",
+   "options": [
+    "a duckling",
+    "a cub"
+   ],
+   "answer": "a duckling"
+  }
+ ]
+}

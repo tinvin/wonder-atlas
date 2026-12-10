@@ -1,0 +1,86 @@
+{
+ "id": "B024",
+ "title": "The Big Wind",
+ "afterLesson": 36,
+ "theme": "weather",
+ "genre": "fiction",
+ "names": [
+  "Fitch"
+ ],
+ "credit": "Original text and illustrations, Wonder Atlas (Learn to Read).",
+ "readTogether": true,
+ "pages": [
+  {
+   "text": "In the morning the sky was clear and still. Then gray clouds rolled in, and the trees began to sway. A big wind was coming!",
+   "narrated": true,
+   "art": "B024-1.svg",
+   "alt": "Gray clouds roll in over a field and two trees begin to lean in the wind."
+  },
+  {
+   "text": "The wind is up! It is a big wind.",
+   "art": "B024-2.svg",
+   "alt": "Strong wind blows leaves through the air and bends a tree far over."
+  },
+  {
+   "text": "Wind is moving air. We cannot see it, but we can see what it does: it bends the grass, turns the windmill and pulls kites high into the sky.",
+   "narrated": true,
+   "art": "B024-3.svg",
+   "alt": "Wind bends the grass, turns the sails of a windmill and lifts a yellow kite high."
+  },
+  {
+   "text": "The wind can bend the grass. It can spin the mill. It can lift a hat off!",
+   "art": "B024-4.svg",
+   "alt": "The grass bends, the windmill spins and a red hat flies through the air."
+  },
+  {
+   "text": "Whoosh! Fitch's red hat blew right off his head. It tumbled over the fence and across the field, with Fitch running after it.",
+   "narrated": true,
+   "art": "B024-5.svg",
+   "alt": "A boy reaches up in surprise as his red hat blows away over the fence."
+  },
+  {
+   "text": "Fitch ran and ran. Fitch must catch the hat!",
+   "art": "B024-6.svg",
+   "alt": "The boy runs fast across the field after his tumbling red hat."
+  },
+  {
+   "text": "At last the hat snagged on a branch of the old apple tree. Fitch stood on his tiptoes and reached up as high as he could.",
+   "narrated": true,
+   "art": "B024-7.svg",
+   "alt": "The red hat is caught on a branch of an apple tree. The boy stands on tiptoe and stretches up."
+  },
+  {
+   "text": "Fitch can stretch and catch it. Got it!",
+   "art": "B024-8.svg",
+   "alt": "The boy grabs his red hat with both hands and smiles."
+  }
+ ],
+ "vocab": [
+  {
+   "word": "stretch",
+   "meaning": "To stretch is to reach out as far as you can."
+  },
+  {
+   "word": "windmill",
+   "meaning": "A windmill has big blades that the wind turns around."
+  }
+ ],
+ "questions": [
+  {
+   "q": "What did the wind lift off?",
+   "options": [
+    "a hat",
+    "a cat"
+   ],
+   "answer": "a hat"
+  },
+  {
+   "q": "What did Fitch do to get the hat?",
+   "options": [
+    "stretch and catch it",
+    "sit and nap"
+   ],
+   "answer": "stretch and catch it"
+  }
+ ]
+}

@@ -1,0 +1,151 @@
+{
+ "id": "L065",
+ "names": [
+  "Max"
+ ],
+ "oral": [
+  {
+   "type": "count-sounds",
+   "word": "corn",
+   "answer": 4
+  },
+  {
+   "type": "rhyme",
+   "word": "more",
+   "options": [
+    "door",
+    "mat",
+    "mud"
+   ],
+   "answer": "door"
+  },
+  {
+   "type": "first-sound",
+   "word": "fork",
+   "options": [
+    "fan",
+    "cat",
+    "dog"
+   ],
+   "answer": "fan"
+  },
+  {
+   "type": "last-sound",
+   "word": "storm",
+   "options": [
+    "jam",
+    "stop",
+    "sun"
+   ],
+   "answer": "jam"
+  }
+ ],
+ "blend": [
+  "corn",
+  "fork",
+  "horn",
+  "more",
+  "store",
+  "shore"
+ ],
+ "wordLab": [
+  [
+   "for",
+   "fork",
+   "cork",
+   "corn"
+  ]
+ ],
+ "spell": [
+  "corn",
+  "fork",
+  "horn",
+  "more"
+ ],
+ "tricky": [
+  {
+   "word": "door",
+   "heart": "oo",
+   "note": "In door, oo says /or/."
+  },
+  {
+   "word": "floor",
+   "heart": "oo",
+   "note": "In floor, oo says /or/."
+  }
+ ],
+ "sentences": [
+  {
+   "text": "Max left his fork on the floor.",
+   "question": {
+    "q": "Where is the fork?",
+    "options": [
+     "on the floor",
+     "on the shore"
+    ],
+    "answer": "on the floor"
+   }
+  },
+  {
+   "text": "Can I have more corn?",
+   "pictures": [
+    "🌽",
+    "🥧"
+   ],
+   "answer": "🌽"
+  },
+  {
+   "text": "The kids ran to the shore.",
+   "pictures": [
+    "🧒🧒🏖️",
+    "🧒🧒🏠",
+    "🐶🐶🏠"
+   ],
+   "answer": "🧒🧒🏖️"
+  }
+ ],
+ "readAndDo": [
+  {
+   "text": "Tap the door.",
+   "scene": [
+    {
+     "id": "door",
+     "emoji": "🚪",
+     "label": "door"
+    },
+    {
+     "id": "corn",
+     "emoji": "🌽",
+     "label": "corn"
+    },
+    {
+     "id": "horn",
+     "emoji": "📯",
+     "label": "horn"
+    }
+   ],
+   "answer": "door"
+  }
+ ],
+ "transfer": [
+  "torch",
+  "snore",
+  "porch"
+ ],
+ "alien": [
+  {
+   "word": "zorn",
+   "tokens": "z.z or.ao+r n.n"
+  },
+  {
+   "word": "plort",
+   "tokens": "p.p l.l or.ao+r t.t"
+  }
+ ],
+ "vocab": [
+  {
+   "word": "shore",
+   "meaning": "The shore is the land at the edge of the sea or a lake."
+  }
+ ]
+}

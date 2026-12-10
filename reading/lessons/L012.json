@@ -1,0 +1,153 @@
+{
+ "id": "L012",
+ "names": [
+  "Gus"
+ ],
+ "oral": [
+  {
+   "type": "first-sound",
+   "word": "up",
+   "options": [
+    "umbrella",
+    "apple",
+    "egg"
+   ],
+   "answer": "umbrella"
+  },
+  {
+   "type": "count-sounds",
+   "word": "stuck",
+   "answer": 4
+  },
+  {
+   "type": "rhyme",
+   "word": "sun",
+   "options": [
+    "fun",
+    "sit",
+    "sock"
+   ],
+   "answer": "fun"
+  },
+  {
+   "type": "delete-first",
+   "word": "stuck",
+   "options": [
+    "tuck",
+    "stick",
+    "sock"
+   ],
+   "answer": "tuck"
+  }
+ ],
+ "blend": [
+  "up",
+  "sun",
+  "cup",
+  "mud",
+  "duck",
+  "pump"
+ ],
+ "wordLab": [
+  [
+   "cut",
+   "cup",
+   "pup",
+   "pump"
+  ],
+  [
+   "sun",
+   "sum",
+   "gum",
+   "mum"
+  ]
+ ],
+ "spell": [
+  "sun",
+  "cup",
+  "mud",
+  "duck"
+ ],
+ "tricky": [
+  {
+   "word": "you",
+   "heart": "ou",
+   "note": "In you, ou says /oo/. You will learn y later."
+  }
+ ],
+ "sentences": [
+  {
+   "text": "The pup is in the mud.",
+   "question": {
+    "q": "Where is the pup?",
+    "options": [
+     "in the sun",
+     "in the mud"
+    ],
+    "answer": "in the mud"
+   }
+  },
+  {
+   "text": "You can sit in the sun.",
+   "pictures": [
+    "🧒🌧️",
+    "🧒☀️",
+    "🧒🛁"
+   ],
+   "answer": "🧒☀️"
+  },
+  {
+   "text": "Gus the duck got a nut.",
+   "pictures": [
+    "🦆☕",
+    "🐶🥜",
+    "🦆🥜"
+   ],
+   "answer": "🦆🥜"
+  }
+ ],
+ "readAndDo": [
+  {
+   "text": "Tap the cup.",
+   "scene": [
+    {
+     "id": "cup",
+     "emoji": "☕",
+     "label": "cup"
+    },
+    {
+     "id": "cap",
+     "emoji": "🧢",
+     "label": "cap"
+    },
+    {
+     "id": "pup",
+     "emoji": "🐶",
+     "label": "pup"
+    }
+   ],
+   "answer": "cup"
+  }
+ ],
+ "transfer": [
+  "dust",
+  "stump",
+  "tusk"
+ ],
+ "alien": [
+  {
+   "word": "mup",
+   "tokens": "m.m u.ah p.p"
+  },
+  {
+   "word": "snud",
+   "tokens": "s.s n.n u.ah d.d"
+  }
+ ],
+ "vocab": [
+  {
+   "word": "pump",
+   "meaning": "A pump pushes air or water. You can pump air into a ball."
+  }
+ ]
+}

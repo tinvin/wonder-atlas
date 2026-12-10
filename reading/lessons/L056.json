@@ -1,0 +1,156 @@
+{
+ "id": "L056",
+ "names": [
+  "Max",
+  "Jen",
+  "Ben"
+ ],
+ "oral": [
+  {
+   "type": "count-sounds",
+   "word": "play",
+   "answer": 3
+  },
+  {
+   "type": "rhyme",
+   "word": "day",
+   "options": [
+    "say",
+    "dog",
+    "dig"
+   ],
+   "answer": "say"
+  },
+  {
+   "type": "first-sound",
+   "word": "tray",
+   "options": [
+    "tap",
+    "pig",
+    "rat"
+   ],
+   "answer": "tap"
+  },
+  {
+   "type": "delete-first",
+   "word": "clay",
+   "options": [
+    "lay",
+    "cat",
+    "play"
+   ],
+   "answer": "lay"
+  }
+ ],
+ "blend": [
+  "play",
+  "day",
+  "stay",
+  "tray",
+  "clay",
+  "spray"
+ ],
+ "wordLab": [
+  [
+   "day",
+   "pay",
+   "play",
+   "clay"
+  ]
+ ],
+ "spell": [
+  "play",
+  "day",
+  "stay",
+  "tray"
+ ],
+ "tricky": [
+  {
+   "word": "say",
+   "heart": "ay",
+   "note": "In say, ay says /ay/, the sound you learn today."
+  },
+  {
+   "word": "says",
+   "heart": "ay",
+   "note": "In says, ay says /e/ and s says /z/."
+  }
+ ],
+ "sentences": [
+  {
+   "text": "Max says, \"Let us play today!\"",
+   "question": {
+    "q": "What does Max want to do?",
+    "options": [
+     "play",
+     "nap"
+    ],
+    "answer": "play"
+   }
+  },
+  {
+   "text": "Jen says the clay is wet.",
+   "question": {
+    "q": "What does Jen say is wet?",
+    "options": [
+     "the clay",
+     "the tray"
+    ],
+    "answer": "the clay"
+   }
+  },
+  {
+   "text": "Ben has a tray with a cake on it.",
+   "pictures": [
+    "🧒🍰",
+    "🧒🍎",
+    "🐶🍰"
+   ],
+   "answer": "🧒🍰"
+  }
+ ],
+ "readAndDo": [
+  {
+   "text": "Say hi and wave to the dog.",
+   "scene": [
+    {
+     "id": "dog",
+     "emoji": "🐶",
+     "label": "dog"
+    },
+    {
+     "id": "cat",
+     "emoji": "🐱",
+     "label": "cat"
+    },
+    {
+     "id": "hen",
+     "emoji": "🐔",
+     "label": "hen"
+    }
+   ],
+   "answer": "dog"
+  }
+ ],
+ "transfer": [
+  "gray",
+  "sway",
+  "bay"
+ ],
+ "alien": [
+  {
+   "word": "blay",
+   "tokens": "b.b l.l ay.ey"
+  },
+  {
+   "word": "vay",
+   "tokens": "v.v ay.ey"
+  }
+ ],
+ "vocab": [
+  {
+   "word": "clay",
+   "meaning": "Clay is soft, wet mud you can shape into a pot."
+  }
+ ]
+}

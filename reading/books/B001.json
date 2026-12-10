@@ -1,0 +1,68 @@
+{
+ "id": "B001",
+ "title": "Pim Can Mop",
+ "afterLesson": 8,
+ "theme": "robots",
+ "genre": "fiction",
+ "names": [
+  "Pim"
+ ],
+ "credit": "Original text and illustrations, Wonder Atlas (Learn to Read).",
+ "readTogether": false,
+ "pages": [
+  {
+   "text": "I am Pim. I can mop.",
+   "art": "B001-1.svg",
+   "alt": "A friendly blue robot with wheels and a round red light on top holds a mop in a kitchen."
+  },
+  {
+   "text": "Pim can mop the mat. Mop, mop, mop!",
+   "art": "B001-2.svg",
+   "alt": "The blue robot pushes the mop across a blue mat on the floor."
+  },
+  {
+   "text": "Pim can mop a pot and a pan.",
+   "art": "B001-3.svg",
+   "alt": "The robot stands by a counter with a shiny pot and a shiny pan on it."
+  },
+  {
+   "text": "A cat is in the sand pit. Dig, dig!",
+   "art": "B001-4.svg",
+   "alt": "An orange cat digs in a sandbox and sand flies up into the air."
+  },
+  {
+   "text": "The cat got sand on the mat! Is Pim mad?",
+   "art": "B001-5.svg",
+   "alt": "Sandy paw prints cover the blue mat. The cat looks pleased and the robot looks at the mess."
+  },
+  {
+   "text": "Pim is not mad. Pim can mop it!",
+   "art": "B001-6.svg",
+   "alt": "The mat is clean and sparkly again. The smiling robot holds its mop while the cat dozes nearby."
+  }
+ ],
+ "vocab": [
+  {
+   "word": "mop",
+   "meaning": "A mop is a stick with soft strings on one end, for cleaning floors."
+  }
+ ],
+ "questions": [
+  {
+   "q": "What can Pim do?",
+   "options": [
+    "mop",
+    "nap"
+   ],
+   "answer": "mop"
+  },
+  {
+   "q": "Who got sand on the mat?",
+   "options": [
+    "a cat",
+    "a dog"
+   ],
+   "answer": "a cat"
+  }
+ ]
+}

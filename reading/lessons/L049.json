@@ -1,0 +1,148 @@
+{
+ "id": "L049",
+ "names": [
+  "Ben",
+  "Kit"
+ ],
+ "oral": [
+  {
+   "type": "count-sounds",
+   "word": "mice",
+   "answer": 3
+  },
+  {
+   "type": "rhyme",
+   "word": "rice",
+   "options": [
+    "nice",
+    "rock",
+    "ram"
+   ],
+   "answer": "nice"
+  },
+  {
+   "type": "first-sound",
+   "word": "city",
+   "options": [
+    "sun",
+    "cat",
+    "kit"
+   ],
+   "answer": "sun"
+  },
+  {
+   "type": "last-sound",
+   "word": "face",
+   "options": [
+    "bus",
+    "fan",
+    "fig"
+   ],
+   "answer": "bus"
+  }
+ ],
+ "blend": [
+  "face",
+  "ice",
+  "nice",
+  "rice",
+  "mice",
+  "place"
+ ],
+ "wordLab": [
+  [
+   "rice",
+   "race",
+   "face",
+   "lace"
+  ]
+ ],
+ "spell": [
+  "ice",
+  "mice",
+  "face",
+  "space"
+ ],
+ "tricky": [
+  {
+   "word": "other",
+   "heart": "o",
+   "note": "In other, o says /u/."
+  }
+ ],
+ "sentences": [
+  {
+   "text": "The mice ate the rice.",
+   "pictures": [
+    "🐭🍚",
+    "🐱🍚",
+    "🐭🧀"
+   ],
+   "answer": "🐭🍚"
+  },
+  {
+   "text": "Ben has one red sock. The other sock is pink.",
+   "question": {
+    "q": "What is the other sock like?",
+    "options": [
+     "pink",
+     "red"
+    ],
+    "answer": "pink"
+   }
+  },
+  {
+   "text": "Kit slips on the ice.",
+   "pictures": [
+    "🧒🧊",
+    "🧒🏖️",
+    "🐶🧊"
+   ],
+   "answer": "🧒🧊"
+  }
+ ],
+ "readAndDo": [
+  {
+   "text": "Tap the mice.",
+   "scene": [
+    {
+     "id": "mice",
+     "emoji": "🐭",
+     "label": "mice"
+    },
+    {
+     "id": "rice",
+     "emoji": "🍚",
+     "label": "rice"
+    },
+    {
+     "id": "dice",
+     "emoji": "🎲",
+     "label": "dice"
+    }
+   ],
+   "answer": "mice"
+  }
+ ],
+ "transfer": [
+  "slice",
+  "spice",
+  "twice"
+ ],
+ "alien": [
+  {
+   "word": "cibe",
+   "tokens": "c.s i_e.ay b.b"
+  },
+  {
+   "word": "cemp",
+   "tokens": "c.s e.eh m.m p.p"
+  }
+ ],
+ "vocab": [
+  {
+   "word": "race",
+   "meaning": "A race is when you run to see who is the fastest."
+  }
+ ]
+}

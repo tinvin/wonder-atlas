@@ -1,0 +1,75 @@
+{
+ "id": "B018",
+ "title": "A Box Bot",
+ "afterLesson": 28,
+ "theme": "robots",
+ "genre": "instructions",
+ "names": [],
+ "credit": "Original text and illustrations, Wonder Atlas (Learn to Read).",
+ "readTogether": false,
+ "pages": [
+  {
+   "text": "Get a big box and a little box.",
+   "art": "B018-1.svg",
+   "alt": "A big cardboard box and a little cardboard box sit on the floor."
+  },
+  {
+   "text": "Get two lids and two cups.",
+   "art": "B018-2.svg",
+   "alt": "Two round blue lids and two pink paper cups sit on the floor."
+  },
+  {
+   "text": "Stick the little box on top of the big box.",
+   "art": "B018-3.svg",
+   "alt": "The little box now sits on top of the big box."
+  },
+  {
+   "text": "Stick two lids on the little box.",
+   "art": "B018-4.svg",
+   "alt": "Two blue lids are stuck on the little box so they look like eyes."
+  },
+  {
+   "text": "Stick the two cups on the big box. The cups can be its hands.",
+   "art": "B018-5.svg",
+   "alt": "Two pink cups are stuck on the sides of the big box like hands."
+  },
+  {
+   "text": "Get a red pen. Put a big grin on the bot.",
+   "art": "B018-6.svg",
+   "alt": "A red pen draws a big smile on the little box."
+  },
+  {
+   "text": "You have a box bot! It can sit on a shelf.",
+   "art": "B018-7.svg",
+   "alt": "The finished box robot with lid eyes, cup hands and a red grin sits on a wooden shelf. A child points at it proudly."
+  }
+ ],
+ "vocab": [
+  {
+   "word": "shelf",
+   "meaning": "A shelf is a flat board on a wall for putting things on."
+  },
+  {
+   "word": "grin",
+   "meaning": "A grin is a big, happy smile."
+  }
+ ],
+ "questions": [
+  {
+   "q": "What goes on top of the big box?",
+   "options": [
+    "the little box",
+    "two cups"
+   ],
+   "answer": "the little box"
+  },
+  {
+   "q": "What can the cups be?",
+   "options": [
+    "its hands",
+    "its legs"
+   ],
+   "answer": "its hands"
+  }
+ ]
+}

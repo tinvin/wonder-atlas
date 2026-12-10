@@ -1,0 +1,163 @@
+{
+ "id": "L030",
+ "names": [
+  "Max"
+ ],
+ "oral": [
+  {
+   "type": "first-sound",
+   "word": "thumb",
+   "options": [
+    "think",
+    "sun",
+    "fan"
+   ],
+   "answer": "think"
+  },
+  {
+   "type": "count-sounds",
+   "word": "bath",
+   "answer": 3
+  },
+  {
+   "type": "rhyme",
+   "word": "path",
+   "options": [
+    "bath",
+    "pat",
+    "pet"
+   ],
+   "answer": "bath"
+  },
+  {
+   "type": "last-sound",
+   "word": "math",
+   "options": [
+    "path",
+    "mat",
+    "map"
+   ],
+   "answer": "path"
+  }
+ ],
+ "blend": [
+  "this",
+  "that",
+  "thin",
+  "thick",
+  "bath",
+  "moth"
+ ],
+ "wordLab": [
+  [
+   "that",
+   "than",
+   "then",
+   "them"
+  ],
+  [
+   "thin",
+   "thick",
+   "tick",
+   "tuck"
+  ]
+ ],
+ "spell": [
+  "this",
+  "that",
+  "bath",
+  "thin"
+ ],
+ "tricky": [
+  {
+   "word": "could",
+   "heart": "oul",
+   "note": "In could, oul says /oo/ like in book. The l is quiet."
+  },
+  {
+   "word": "would",
+   "heart": "oul",
+   "note": "In would, oul says /oo/ like in book. The l is quiet."
+  },
+  {
+   "word": "should",
+   "heart": "oul",
+   "note": "In should, oul says /oo/ like in book. The l is quiet."
+  }
+ ],
+ "sentences": [
+  {
+   "text": "This is my bath.",
+   "pictures": [
+    "🛁",
+    "🛏️",
+    "🍽️"
+   ],
+   "answer": "🛁"
+  },
+  {
+   "text": "Then the moth sat on Max.",
+   "question": {
+    "q": "What sat on Max?",
+    "options": [
+     "the moth",
+     "the cat"
+    ],
+    "answer": "the moth"
+   }
+  },
+  {
+   "text": "You should go to bed.",
+   "pictures": [
+    "🧒🛁",
+    "🧒🏃",
+    "🧒🛏️"
+   ],
+   "answer": "🧒🛏️"
+  }
+ ],
+ "readAndDo": [
+  {
+   "text": "Tap the bath.",
+   "scene": [
+    {
+     "id": "bath",
+     "emoji": "🛁",
+     "label": "bath"
+    },
+    {
+     "id": "bed",
+     "emoji": "🛏️",
+     "label": "bed"
+    },
+    {
+     "id": "bus",
+     "emoji": "🚌",
+     "label": "bus"
+    }
+   ],
+   "answer": "bath"
+  }
+ ],
+ "transfer": [
+  "cloth",
+  "thump",
+  "with"
+ ],
+ "alien": [
+  {
+   "word": "thob",
+   "tokens": "th.th o.aa b.b"
+  },
+  {
+   "word": "veth",
+   "tokens": "v.v e.eh th.th"
+  }
+ ],
+ "vocab": [
+  {
+   "word": "moth",
+   "meaning": "A moth is a bug with soft wings that flies at night."
+  }
+ ]
+}

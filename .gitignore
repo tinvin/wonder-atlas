@@ -38,3 +38,4 @@ flag-reviews/
 # Private visual-explorer data (hydrate from R2 for authoring and content QA).
 dist/*-data.js
 .atlas-usage/
+reading/books/art/*.webp

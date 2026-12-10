@@ -1,0 +1,173 @@
+{
+ "id": "L011",
+ "names": [
+  "Meg"
+ ],
+ "oral": [
+  {
+   "type": "first-sound",
+   "word": "egg",
+   "options": [
+    "elbow",
+    "apple",
+    "ice"
+   ],
+   "answer": "elbow"
+  },
+  {
+   "type": "count-sounds",
+   "word": "nest",
+   "answer": 4
+  },
+  {
+   "type": "rhyme",
+   "word": "ten",
+   "options": [
+    "pen",
+    "tin",
+    "top"
+   ],
+   "answer": "pen"
+  },
+  {
+   "type": "last-sound",
+   "word": "ten",
+   "options": [
+    "sun",
+    "tap",
+    "dog"
+   ],
+   "answer": "sun"
+  }
+ ],
+ "blend": [
+  "pet",
+  "net",
+  "ten",
+  "nest",
+  "tent",
+  "desk"
+ ],
+ "wordLab": [
+  [
+   "pen",
+   "pet",
+   "net",
+   "nest"
+  ],
+  [
+   "tan",
+   "ten",
+   "den",
+   "dent"
+  ]
+ ],
+ "spell": [
+  "pet",
+  "ten",
+  "net",
+  "desk"
+ ],
+ "tricky": [
+  {
+   "word": "he",
+   "heart": "e",
+   "note": "Here e says its name, /ee/."
+  },
+  {
+   "word": "she",
+   "heart": "e",
+   "note": "Here e says its name, /ee/. You will learn sh soon."
+  },
+  {
+   "word": "we",
+   "heart": "e",
+   "note": "Here e says its name, /ee/."
+  },
+  {
+   "word": "me",
+   "heart": "e",
+   "note": "Here e says its name, /ee/."
+  },
+  {
+   "word": "be",
+   "heart": "e",
+   "note": "Here e says its name, /ee/."
+  }
+ ],
+ "sentences": [
+  {
+   "text": "He is in the tent.",
+   "pictures": [
+    "👦🛏️",
+    "🐶⛺",
+    "👦⛺"
+   ],
+   "answer": "👦⛺"
+  },
+  {
+   "text": "She sat at the desk.",
+   "question": {
+    "q": "Where did she sit?",
+    "options": [
+     "in the tent",
+     "at the desk"
+    ],
+    "answer": "at the desk"
+   }
+  },
+  {
+   "text": "Meg and I can pet the cat.",
+   "pictures": [
+    "✋🐶",
+    "✋🐱",
+    "✋🐷"
+   ],
+   "answer": "✋🐱"
+  }
+ ],
+ "readAndDo": [
+  {
+   "text": "Tap the pen.",
+   "scene": [
+    {
+     "id": "pin",
+     "emoji": "📌",
+     "label": "pin"
+    },
+    {
+     "id": "net",
+     "emoji": "🥅",
+     "label": "net"
+    },
+    {
+     "id": "pen",
+     "emoji": "🖊️",
+     "label": "pen"
+    }
+   ],
+   "answer": "pen"
+  }
+ ],
+ "transfer": [
+  "spent",
+  "stem",
+  "kept"
+ ],
+ "alien": [
+  {
+   "word": "pem",
+   "tokens": "p.p e.eh m.m"
+  },
+  {
+   "word": "sked",
+   "tokens": "s.s k.k e.eh d.d"
+  }
+ ],
+ "vocab": [
+  {
+   "word": "nest",
+   "meaning": "A nest is a home a bird makes for its eggs."
+  }
+ ]
+}

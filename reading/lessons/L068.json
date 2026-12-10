@@ -1,0 +1,150 @@
+{
+ "id": "L068",
+ "names": [
+  "Meg",
+  "Dan"
+ ],
+ "oral": [
+  {
+   "type": "count-sounds",
+   "word": "chair",
+   "answer": 3
+  },
+  {
+   "type": "rhyme",
+   "word": "hair",
+   "options": [
+    "pair",
+    "hat",
+    "hen"
+   ],
+   "answer": "pair"
+  },
+  {
+   "type": "first-sound",
+   "word": "share",
+   "options": [
+    "ship",
+    "sun",
+    "cat"
+   ],
+   "answer": "ship"
+  },
+  {
+   "type": "last-sound",
+   "word": "care",
+   "options": [
+    "car",
+    "cat",
+    "cup"
+   ],
+   "answer": "car"
+  }
+ ],
+ "blend": [
+  "hair",
+  "chair",
+  "pair",
+  "care",
+  "share",
+  "square"
+ ],
+ "wordLab": [
+  [
+   "hair",
+   "pair",
+   "fair",
+   "fare"
+  ]
+ ],
+ "spell": [
+  "hair",
+  "chair",
+  "care",
+  "share"
+ ],
+ "tricky": [
+  {
+   "word": "their",
+   "heart": "eir",
+   "note": "In their, eir says /air/."
+  }
+ ],
+ "sentences": [
+  {
+   "text": "The kids share their snacks.",
+   "question": {
+    "q": "What do the kids share?",
+    "options": [
+     "their snacks",
+     "their chairs"
+    ],
+    "answer": "their snacks"
+   }
+  },
+  {
+   "text": "Meg sits on a chair.",
+   "pictures": [
+    "👧🪑",
+    "👧🛏️",
+    "🐱🪑"
+   ],
+   "answer": "👧🪑"
+  },
+  {
+   "text": "Dan, take care on the stairs!",
+   "question": {
+    "q": "Where must Dan take care?",
+    "options": [
+     "on the stairs",
+     "in the chair"
+    ],
+    "answer": "on the stairs"
+   }
+  }
+ ],
+ "readAndDo": [
+  {
+   "text": "Tap the chair.",
+   "scene": [
+    {
+     "id": "chair",
+     "emoji": "🪑",
+     "label": "chair"
+    },
+    {
+     "id": "hair",
+     "emoji": "💇",
+     "label": "hair"
+    },
+    {
+     "id": "pear",
+     "emoji": "🍐",
+     "label": "pear"
+    }
+   ],
+   "answer": "chair"
+  }
+ ],
+ "transfer": [
+  "fairy",
+  "stare",
+  "spare"
+ ],
+ "alien": [
+  {
+   "word": "zair",
+   "tokens": "z.z air.eh+r"
+  },
+  {
+   "word": "plare",
+   "tokens": "p.p l.l are.eh+r"
+  }
+ ],
+ "vocab": [
+  {
+   "word": "square",
+   "meaning": "A square is a shape with four sides that are all the same size."
+  }
+ ]
+}

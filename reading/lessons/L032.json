@@ -1,0 +1,153 @@
+{
+ "id": "L032",
+ "names": [
+  "Max",
+  "Dan"
+ ],
+ "oral": [
+  {
+   "type": "last-sound",
+   "word": "pink",
+   "options": [
+    "sink",
+    "pin",
+    "pig"
+   ],
+   "answer": "sink"
+  },
+  {
+   "type": "count-sounds",
+   "word": "pink",
+   "answer": 4
+  },
+  {
+   "type": "rhyme",
+   "word": "bank",
+   "options": [
+    "tank",
+    "bat",
+    "band"
+   ],
+   "answer": "tank"
+  },
+  {
+   "type": "first-sound",
+   "word": "ink",
+   "options": [
+    "itch",
+    "egg",
+    "up"
+   ],
+   "answer": "itch"
+  }
+ ],
+ "blend": [
+  "pink",
+  "sink",
+  "ink",
+  "bank",
+  "drink",
+  "skunk"
+ ],
+ "wordLab": [
+  [
+   "pink",
+   "sink",
+   "sank",
+   "tank"
+  ],
+  [
+   "bank",
+   "bunk",
+   "junk"
+  ]
+ ],
+ "spell": [
+  "pink",
+  "sink",
+  "bank",
+  "drink"
+ ],
+ "tricky": [
+  {
+   "word": "look",
+   "heart": "oo",
+   "note": "In look, oo says /oo/ like in book. You will learn oo later."
+  }
+ ],
+ "sentences": [
+  {
+   "text": "Look! The skunk is in the tent!",
+   "pictures": [
+    "🦨🌳",
+    "🐱⛺",
+    "🦨⛺"
+   ],
+   "answer": "🦨⛺"
+  },
+  {
+   "text": "Max had a drink of milk.",
+   "pictures": [
+    "🧒🥛",
+    "🧒🍪",
+    "🧒🛁"
+   ],
+   "answer": "🧒🥛"
+  },
+  {
+   "text": "Dan put the cups in the sink.",
+   "question": {
+    "q": "Where did Dan put the cups?",
+    "options": [
+     "in the tank",
+     "in the sink"
+    ],
+    "answer": "in the sink"
+   }
+  }
+ ],
+ "readAndDo": [
+  {
+   "text": "Tap the skunk.",
+   "scene": [
+    {
+     "id": "cat",
+     "emoji": "🐱",
+     "label": "cat"
+    },
+    {
+     "id": "fox",
+     "emoji": "🦊",
+     "label": "fox"
+    },
+    {
+     "id": "skunk",
+     "emoji": "🦨",
+     "label": "skunk"
+    }
+   ],
+   "answer": "skunk"
+  }
+ ],
+ "transfer": [
+  "blink",
+  "trunk",
+  "chunk"
+ ],
+ "alien": [
+  {
+   "word": "vonk",
+   "tokens": "v.v o.aa n.ng k.k"
+  },
+  {
+   "word": "shenk",
+   "tokens": "sh.sh e.eh n.ng k.k"
+  }
+ ],
+ "vocab": [
+  {
+   "word": "skunk",
+   "meaning": "A skunk is a black and white animal that can make a big stink."
+  }
+ ]
+}

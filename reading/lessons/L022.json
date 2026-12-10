@@ -1,0 +1,160 @@
+{
+ "id": "L022",
+ "names": [
+  "Jen"
+ ],
+ "oral": [
+  {
+   "type": "first-sound",
+   "word": "van",
+   "options": [
+    "vase",
+    "fan",
+    "bat"
+   ],
+   "answer": "vase"
+  },
+  {
+   "type": "count-sounds",
+   "word": "vest",
+   "answer": 4
+  },
+  {
+   "type": "rhyme",
+   "word": "van",
+   "options": [
+    "can",
+    "vet",
+    "vest"
+   ],
+   "answer": "can"
+  },
+  {
+   "type": "last-sound",
+   "word": "five",
+   "options": [
+    "glove",
+    "fish",
+    "cat"
+   ],
+   "answer": "glove"
+  }
+ ],
+ "blend": [
+  "van",
+  "vet",
+  "vest",
+  "visit",
+  "fan",
+  "fit"
+ ],
+ "wordLab": [
+  [
+   "van",
+   "fan",
+   "fun",
+   "fin"
+  ],
+  [
+   "vet",
+   "vest",
+   "best",
+   "bet"
+  ]
+ ],
+ "spell": [
+  "van",
+  "vet",
+  "vest",
+  "fan"
+ ],
+ "tricky": [
+  {
+   "word": "give",
+   "heart": "e",
+   "note": "In give, the e is quiet and i says /i/."
+  },
+  {
+   "word": "live",
+   "heart": "e",
+   "note": "In live, the e is quiet and i says /i/."
+  }
+ ],
+ "sentences": [
+  {
+   "text": "The vet is in the van.",
+   "question": {
+    "q": "Where is the vet?",
+    "options": [
+     "in the bus",
+     "in the van"
+    ],
+    "answer": "in the van"
+   }
+  },
+  {
+   "text": "Give the cat a hug.",
+   "pictures": [
+    "🤗🐶",
+    "🍽️🐱",
+    "🤗🐱"
+   ],
+   "answer": "🤗🐱"
+  },
+  {
+   "text": "Frogs live in a pond.",
+   "question": {
+    "q": "Where do frogs live?",
+    "options": [
+     "in a van",
+     "in a pond"
+    ],
+    "answer": "in a pond"
+   }
+  }
+ ],
+ "readAndDo": [
+  {
+   "text": "Tap the van.",
+   "scene": [
+    {
+     "id": "vest",
+     "emoji": "🦺",
+     "label": "vest"
+    },
+    {
+     "id": "van",
+     "emoji": "🚐",
+     "label": "van"
+    },
+    {
+     "id": "bus",
+     "emoji": "🚌",
+     "label": "bus"
+    }
+   ],
+   "answer": "van"
+  }
+ ],
+ "transfer": [
+  "vent",
+  "vast",
+  "invent"
+ ],
+ "alien": [
+  {
+   "word": "vop",
+   "tokens": "v.v o.aa p.p"
+  },
+  {
+   "word": "vab",
+   "tokens": "v.v a.ae b.b"
+  }
+ ],
+ "vocab": [
+  {
+   "word": "vet",
+   "meaning": "A vet is a doctor for animals."
+  }
+ ]
+}

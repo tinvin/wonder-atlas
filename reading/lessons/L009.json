@@ -1,0 +1,154 @@
+{
+ "id": "L009",
+ "names": [
+  "Kit",
+  "Dan"
+ ],
+ "oral": [
+  {
+   "type": "first-sound",
+   "word": "kite",
+   "options": [
+    "king",
+    "gate",
+    "pig"
+   ],
+   "answer": "king"
+  },
+  {
+   "type": "count-sounds",
+   "word": "skip",
+   "answer": 4
+  },
+  {
+   "type": "last-sound",
+   "word": "milk",
+   "options": [
+    "book",
+    "mop",
+    "sun"
+   ],
+   "answer": "book"
+  },
+  {
+   "type": "rhyme",
+   "word": "kit",
+   "options": [
+    "sit",
+    "kid",
+    "cat"
+   ],
+   "answer": "sit"
+  }
+ ],
+ "blend": [
+  "kid",
+  "kit",
+  "skip",
+  "skin",
+  "ask",
+  "mask"
+ ],
+ "wordLab": [
+  [
+   "kit",
+   "kid",
+   "kin",
+   "skin"
+  ],
+  [
+   "ask",
+   "task",
+   "mask",
+   "mast"
+  ]
+ ],
+ "spell": [
+  "kid",
+  "kit",
+  "skip",
+  "ask"
+ ],
+ "tricky": [
+  {
+   "word": "was",
+   "heart": "as",
+   "note": "In was, a says /uh/ and s says /z/."
+  }
+ ],
+ "sentences": [
+  {
+   "text": "Kit was sad.",
+   "pictures": [
+    "🧒😢",
+    "🧒😄",
+    "🐱😢"
+   ],
+   "answer": "🧒😢"
+  },
+  {
+   "text": "Kit can skip to the pond.",
+   "question": {
+    "q": "Where can Kit skip?",
+    "options": [
+     "to the pit",
+     "to the pond"
+    ],
+    "answer": "to the pond"
+   }
+  },
+  {
+   "text": "The mask was on Dan.",
+   "pictures": [
+    "🧒🧢",
+    "🐱🎭",
+    "🧒🎭"
+   ],
+   "answer": "🧒🎭"
+  }
+ ],
+ "readAndDo": [
+  {
+   "text": "Tap the mask.",
+   "scene": [
+    {
+     "id": "mask",
+     "emoji": "🎭",
+     "label": "mask"
+    },
+    {
+     "id": "cap",
+     "emoji": "🧢",
+     "label": "cap"
+    },
+    {
+     "id": "map",
+     "emoji": "🗺️",
+     "label": "map"
+    }
+   ],
+   "answer": "mask"
+  }
+ ],
+ "transfer": [
+  "disk",
+  "skid",
+  "skim"
+ ],
+ "alien": [
+  {
+   "word": "kog",
+   "tokens": "k.k o.aa g.g"
+  },
+  {
+   "word": "skap",
+   "tokens": "s.s k.k a.ae p.p"
+  }
+ ],
+ "vocab": [
+  {
+   "word": "skin",
+   "meaning": "Skin is the soft outside of your body."
+  }
+ ]
+}

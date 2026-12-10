@@ -1,0 +1,153 @@
+{
+ "id": "L031",
+ "names": [
+  "Sam"
+ ],
+ "oral": [
+  {
+   "type": "last-sound",
+   "word": "sing",
+   "options": [
+    "long",
+    "sit",
+    "sun"
+   ],
+   "answer": "long"
+  },
+  {
+   "type": "count-sounds",
+   "word": "ring",
+   "answer": 3
+  },
+  {
+   "type": "rhyme",
+   "word": "king",
+   "options": [
+    "ring",
+    "kid",
+    "kit"
+   ],
+   "answer": "ring"
+  },
+  {
+   "type": "delete-first",
+   "word": "swing",
+   "options": [
+    "wing",
+    "sing",
+    "win"
+   ],
+   "answer": "wing"
+  }
+ ],
+ "blend": [
+  "ring",
+  "king",
+  "sing",
+  "song",
+  "wing",
+  "long"
+ ],
+ "wordLab": [
+  [
+   "ring",
+   "rang",
+   "sang",
+   "sing"
+  ],
+  [
+   "wing",
+   "swing",
+   "sting",
+   "string"
+  ]
+ ],
+ "spell": [
+  "ring",
+  "king",
+  "sing",
+  "long"
+ ],
+ "tricky": [
+  {
+   "word": "your",
+   "heart": "our",
+   "note": "In your, our says /or/."
+  }
+ ],
+ "sentences": [
+  {
+   "text": "The king can sing a song.",
+   "pictures": [
+    "🤴😴",
+    "🤴🎤",
+    "🐶🎤"
+   ],
+   "answer": "🤴🎤"
+  },
+  {
+   "text": "Is that your ring?",
+   "pictures": [
+    "🧦",
+    "🧢",
+    "💍"
+   ],
+   "answer": "💍"
+  },
+  {
+   "text": "The bell rang and rang.",
+   "question": {
+    "q": "What rang?",
+    "options": [
+     "the bell",
+     "the king"
+    ],
+    "answer": "the bell"
+   }
+  }
+ ],
+ "readAndDo": [
+  {
+   "text": "Tap the ring.",
+   "scene": [
+    {
+     "id": "king",
+     "emoji": "🤴",
+     "label": "king"
+    },
+    {
+     "id": "ring",
+     "emoji": "💍",
+     "label": "ring"
+    },
+    {
+     "id": "sock",
+     "emoji": "🧦",
+     "label": "sock"
+    }
+   ],
+   "answer": "ring"
+  }
+ ],
+ "transfer": [
+  "bang",
+  "lung",
+  "fang"
+ ],
+ "alien": [
+  {
+   "word": "vung",
+   "tokens": "v.v u.ah ng.ng"
+  },
+  {
+   "word": "blang",
+   "tokens": "b.b l.l a.ae ng.ng"
+  }
+ ],
+ "vocab": [
+  {
+   "word": "wing",
+   "meaning": "A wing is the part a bird or a bug uses to fly."
+  }
+ ]
+}

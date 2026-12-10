@@ -1,0 +1,156 @@
+{
+ "id": "L019",
+ "names": [
+  "Dan",
+  "Pat"
+ ],
+ "oral": [
+  {
+   "type": "count-sounds",
+   "word": "bell",
+   "answer": 3
+  },
+  {
+   "type": "rhyme",
+   "word": "hill",
+   "options": [
+    "fill",
+    "hat",
+    "bell"
+   ],
+   "answer": "fill"
+  },
+  {
+   "type": "last-sound",
+   "word": "kiss",
+   "options": [
+    "bus",
+    "bed",
+    "cup"
+   ],
+   "answer": "bus"
+  },
+  {
+   "type": "first-sound",
+   "word": "doll",
+   "options": [
+    "duck",
+    "ball",
+    "fan"
+   ],
+   "answer": "duck"
+  }
+ ],
+ "blend": [
+  "off",
+  "bell",
+  "doll",
+  "hill",
+  "dress",
+  "grass"
+ ],
+ "wordLab": [
+  [
+   "hill",
+   "fill",
+   "fell",
+   "bell"
+  ],
+  [
+   "less",
+   "mess",
+   "miss",
+   "kiss"
+  ]
+ ],
+ "spell": [
+  "bell",
+  "doll",
+  "hill",
+  "off"
+ ],
+ "tricky": [
+  {
+   "word": "all",
+   "heart": "a",
+   "note": "In all, a says /aw/."
+  }
+ ],
+ "sentences": [
+  {
+   "text": "The doll is on the hill.",
+   "question": {
+    "q": "Where is the doll?",
+    "options": [
+     "on the hill",
+     "on the bed"
+    ],
+    "answer": "on the hill"
+   }
+  },
+  {
+   "text": "Pat got a red dress.",
+   "pictures": [
+    "👧🧢",
+    "👧🔔",
+    "👧👗"
+   ],
+   "answer": "👧👗"
+  },
+  {
+   "text": "All of the mess is on Dan!",
+   "question": {
+    "q": "Who has the mess on him?",
+    "options": [
+     "Dan",
+     "Pat"
+    ],
+    "answer": "Dan"
+   }
+  }
+ ],
+ "readAndDo": [
+  {
+   "text": "Tap the bell.",
+   "scene": [
+    {
+     "id": "doll",
+     "emoji": "🪆",
+     "label": "doll"
+    },
+    {
+     "id": "bell",
+     "emoji": "🔔",
+     "label": "bell"
+    },
+    {
+     "id": "dress",
+     "emoji": "👗",
+     "label": "dress"
+    }
+   ],
+   "answer": "bell"
+  }
+ ],
+ "transfer": [
+  "cliff",
+  "puff",
+  "moss"
+ ],
+ "alien": [
+  {
+   "word": "sliff",
+   "tokens": "s.s l.l i.ih ff.f"
+  },
+  {
+   "word": "noss",
+   "tokens": "n.n o.aa ss.s"
+  }
+ ],
+ "vocab": [
+  {
+   "word": "hill",
+   "meaning": "A hill is high ground, smaller than a mountain."
+  }
+ ]
+}

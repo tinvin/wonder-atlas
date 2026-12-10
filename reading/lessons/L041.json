@@ -1,0 +1,151 @@
+{
+ "id": "L041",
+ "names": [
+  "Pat",
+  "Max",
+  "Sam"
+ ],
+ "oral": [
+  {
+   "type": "count-sounds",
+   "word": "strap",
+   "answer": 5
+  },
+  {
+   "type": "first-sound",
+   "word": "splash",
+   "options": [
+    "sun",
+    "pig",
+    "lamp"
+   ],
+   "answer": "sun"
+  },
+  {
+   "type": "delete-first",
+   "word": "strap",
+   "options": [
+    "trap",
+    "rap",
+    "tap"
+   ],
+   "answer": "trap"
+  },
+  {
+   "type": "rhyme",
+   "word": "strip",
+   "options": [
+    "ship",
+    "strap",
+    "drum"
+   ],
+   "answer": "ship"
+  }
+ ],
+ "blend": [
+  "strap",
+  "splash",
+  "scrub",
+  "strip",
+  "sprint",
+  "scrap"
+ ],
+ "wordLab": [
+  [
+   "trip",
+   "strip",
+   "strap",
+   "scrap"
+  ]
+ ],
+ "spell": [
+  "strap",
+  "scrub",
+  "splash",
+  "sprint"
+ ],
+ "tricky": [
+  {
+   "word": "through",
+   "heart": "ough",
+   "note": "In through, ough says /oo/."
+  }
+ ],
+ "sentences": [
+  {
+   "text": "Pat will scrub the pot.",
+   "pictures": [
+    "🧒🧽🍲",
+    "🧒🧽🐶",
+    "🧒😴🍲"
+   ],
+   "answer": "🧒🧽🍲"
+  },
+  {
+   "text": "Max ran through the mud and got a big splash.",
+   "question": {
+    "q": "What did Max run through?",
+    "options": [
+     "the mud",
+     "the sand"
+    ],
+    "answer": "the mud"
+   }
+  },
+  {
+   "text": "Sam has a strap on his bag.",
+   "question": {
+    "q": "What is on the bag?",
+    "options": [
+     "a strap",
+     "a crab"
+    ],
+    "answer": "a strap"
+   }
+  }
+ ],
+ "readAndDo": [
+  {
+   "text": "Tap the kid who can sprint.",
+   "scene": [
+    {
+     "id": "sprint",
+     "emoji": "🏃",
+     "label": "kid running fast"
+    },
+    {
+     "id": "sit",
+     "emoji": "🪑",
+     "label": "kid sitting"
+    },
+    {
+     "id": "nap",
+     "emoji": "😴",
+     "label": "kid napping"
+    }
+   ],
+   "answer": "sprint"
+  }
+ ],
+ "transfer": [
+  "split",
+  "strum",
+  "scrunch"
+ ],
+ "alien": [
+  {
+   "word": "strob",
+   "tokens": "s.s t.t r.r o.aa b.b"
+  },
+  {
+   "word": "splem",
+   "tokens": "s.s p.p l.l e.eh m.m"
+  }
+ ],
+ "vocab": [
+  {
+   "word": "scrub",
+   "meaning": "To scrub is to rub hard to get something clean."
+  }
+ ]
+}

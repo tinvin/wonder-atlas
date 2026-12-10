@@ -1,0 +1,2354 @@
+{
+ "version": 1,
+ "reference": "Original sequence informed by systematic synthetic phonics practice (UFLI Foundations scope, IES WWC practice guide 'Foundational Skills to Support Reading for Understanding'). See CURRICULUM.md.",
+ "phonemes": {
+  "s": "/s/",
+  "z": "/z/",
+  "t": "/t/",
+  "d": "/d/",
+  "p": "/p/",
+  "b": "/b/",
+  "k": "/k/",
+  "g": "/g/",
+  "m": "/m/",
+  "n": "/n/",
+  "ng": "/ng/",
+  "f": "/f/",
+  "v": "/v/",
+  "th": "/th/ (thin)",
+  "dh": "/th/ (this)",
+  "sh": "/sh/",
+  "zh": "/zh/ (vision)",
+  "ch": "/ch/",
+  "jh": "/j/",
+  "l": "/l/",
+  "r": "/r/",
+  "w": "/w/",
+  "y": "/y/",
+  "hh": "/h/",
+  "ae": "short a",
+  "eh": "short e",
+  "ih": "short i",
+  "aa": "short o",
+  "ao": "/aw/",
+  "ah": "short u",
+  "ax": "schwa",
+  "uh": "/oo/ (book)",
+  "ey": "long a",
+  "iy": "long e",
+  "ay": "long i",
+  "ow": "long o",
+  "uw": "/oo/ (moon)",
+  "aw": "/ow/ (cow)",
+  "oy": "/oy/",
+  "er": "/er/"
+ },
+ "lessons": [
+  {
+   "id": "L001",
+   "n": 1,
+   "title": "s, a, t, p",
+   "skills": [
+    {
+     "keys": [
+      "s:s"
+     ],
+     "grapheme": "s",
+     "sound": "/s/",
+     "keyWord": "sun",
+     "tip": "Smile and let air hiss out: sss."
+    },
+    {
+     "keys": [
+      "a:ae"
+     ],
+     "grapheme": "a",
+     "sound": "/a/",
+     "keyWord": "ant",
+     "tip": "Open your mouth wide, like you are surprised: a."
+    },
+    {
+     "keys": [
+      "t:t"
+     ],
+     "grapheme": "t",
+     "sound": "/t/",
+     "keyWord": "top",
+     "tip": "Tap your tongue behind your top teeth: t."
+    },
+    {
+     "keys": [
+      "p:p"
+     ],
+     "grapheme": "p",
+     "sound": "/p/",
+     "keyWord": "pig",
+     "tip": "Press your lips and pop them open: p."
+    }
+   ],
+   "tricky": [],
+   "focus": "Blend and spell two- and three-sound words: at, sat, tap.",
+   "unit": "First sounds and short vowels"
+  },
+  {
+   "id": "L002",
+   "n": 2,
+   "title": "i",
+   "skills": [
+    {
+     "keys": [
+      "i:ih"
+     ],
+     "grapheme": "i",
+     "sound": "/i/",
+     "keyWord": "itch",
+     "tip": "Smile a little, short sound at the front: i."
+    }
+   ],
+   "tricky": [
+    "a"
+   ],
+   "focus": "First sentences with the heart word a.",
+   "unit": "First sounds and short vowels"
+  },
+  {
+   "id": "L003",
+   "n": 3,
+   "title": "n",
+   "skills": [
+    {
+     "keys": [
+      "n:n"
+     ],
+     "grapheme": "n",
+     "sound": "/n/",
+     "keyWord": "nest",
+     "tip": "Tongue up behind your teeth, hum through your nose: nnn."
+    }
+   ],
+   "tricky": [
+    "I"
+   ],
+   "focus": "",
+   "unit": "First sounds and short vowels"
+  },
+  {
+   "id": "L004",
+   "n": 4,
+   "title": "m",
+   "skills": [
+    {
+     "keys": [
+      "m:m"
+     ],
+     "grapheme": "m",
+     "sound": "/m/",
+     "keyWord": "map",
+     "tip": "Close your lips and hum: mmm."
+    }
+   ],
+   "tricky": [
+    "the"
+   ],
+   "focus": "",
+   "unit": "First sounds and short vowels"
+  },
+  {
+   "id": "L005",
+   "n": 5,
+   "title": "d",
+   "skills": [
+    {
+     "keys": [
+      "d:d"
+     ],
+     "grapheme": "d",
+     "sound": "/d/",
+     "keyWord": "dog",
+     "tip": "Tongue taps behind your teeth, with your voice on: d."
+    }
+   ],
+   "tricky": [
+    "is"
+   ],
+   "focus": "",
+   "unit": "First sounds and short vowels"
+  },
+  {
+   "id": "L006",
+   "n": 6,
+   "title": "o",
+   "skills": [
+    {
+     "keys": [
+      "o:aa",
+      "o:ao"
+     ],
+     "grapheme": "o",
+     "sound": "/o/",
+     "keyWord": "octopus",
+     "tip": "Make a round open mouth: o, like the doctor asks."
+    }
+   ],
+   "tricky": [
+    "to"
+   ],
+   "focus": "",
+   "unit": "First sounds and short vowels"
+  },
+  {
+   "id": "L007",
+   "n": 7,
+   "title": "g",
+   "skills": [
+    {
+     "keys": [
+      "g:g"
+     ],
+     "grapheme": "g",
+     "sound": "/g/",
+     "keyWord": "goat",
+     "tip": "Back of the tongue pushes up, voice on: g."
+    }
+   ],
+   "tricky": [
+    "of"
+   ],
+   "focus": "",
+   "unit": "First sounds and short vowels"
+  },
+  {
+   "id": "L008",
+   "n": 8,
+   "title": "c",
+   "skills": [
+    {
+     "keys": [
+      "c:k"
+     ],
+     "grapheme": "c",
+     "sound": "/k/",
+     "keyWord": "cat",
+     "tip": "Back of your tongue clicks up: k. The letter c can say /k/."
+    }
+   ],
+   "tricky": [],
+   "focus": "",
+   "unit": "First sounds and short vowels"
+  },
+  {
+   "id": "L009",
+   "n": 9,
+   "title": "k",
+   "skills": [
+    {
+     "keys": [
+      "k:k"
+     ],
+     "grapheme": "k",
+     "sound": "/k/",
+     "keyWord": "kid",
+     "tip": "Same sound as c: k. Use k before e and i."
+    }
+   ],
+   "tricky": [
+    "was"
+   ],
+   "focus": "",
+   "unit": "First sounds and short vowels"
+  },
+  {
+   "id": "L010",
+   "n": 10,
+   "title": "ck",
+   "skills": [
+    {
+     "keys": [
+      "ck:k"
+     ],
+     "grapheme": "ck",
+     "sound": "/k/",
+     "keyWord": "duck",
+     "tip": "Two letters, one sound /k/, after a short vowel at the end."
+    }
+   ],
+   "tricky": [
+    "no"
+   ],
+   "focus": "Two letters can make one sound.",
+   "unit": "First sounds and short vowels"
+  },
+  {
+   "id": "L011",
+   "n": 11,
+   "title": "e",
+   "skills": [
+    {
+     "keys": [
+      "e:eh"
+     ],
+     "grapheme": "e",
+     "sound": "/e/",
+     "keyWord": "egg",
+     "tip": "Mouth a little open, smile: e."
+    }
+   ],
+   "tricky": [
+    "he",
+    "she",
+    "we",
+    "me",
+    "be"
+   ],
+   "focus": "",
+   "unit": "First sounds and short vowels"
+  },
+  {
+   "id": "L012",
+   "n": 12,
+   "title": "u",
+   "skills": [
+    {
+     "keys": [
+      "u:ah"
+     ],
+     "grapheme": "u",
+     "sound": "/u/",
+     "keyWord": "up",
+     "tip": "Relax your mouth and push a short sound: u."
+    }
+   ],
+   "tricky": [
+    "you"
+   ],
+   "focus": "",
+   "unit": "First sounds and short vowels"
+  },
+  {
+   "id": "L013",
+   "n": 13,
+   "title": "Short vowel review",
+   "skills": [],
+   "tricky": [
+    "little"
+   ],
+   "focus": "Tell a, e, i, o and u apart in the middle of words: pat, pet, pit, pot, putt.",
+   "unit": "First sounds and short vowels"
+  },
+  {
+   "id": "L014",
+   "n": 14,
+   "title": "r",
+   "skills": [
+    {
+     "keys": [
+      "r:r"
+     ],
+     "grapheme": "r",
+     "sound": "/r/",
+     "keyWord": "rabbit",
+     "tip": "Curl your tongue back, lips a little round: rrr."
+    }
+   ],
+   "tricky": [
+    "said"
+   ],
+   "focus": "",
+   "unit": "First sounds and short vowels"
+  },
+  {
+   "id": "L015",
+   "n": 15,
+   "title": "h",
+   "skills": [
+    {
+     "keys": [
+      "h:hh"
+     ],
+     "grapheme": "h",
+     "sound": "/h/",
+     "keyWord": "hat",
+     "tip": "Breathe out like fogging a window: h."
+    }
+   ],
+   "tricky": [
+    "are"
+   ],
+   "focus": "",
+   "unit": "First sounds and short vowels"
+  },
+  {
+   "id": "L016",
+   "n": 16,
+   "title": "b",
+   "skills": [
+    {
+     "keys": [
+      "b:b"
+     ],
+     "grapheme": "b",
+     "sound": "/b/",
+     "keyWord": "bat",
+     "tip": "Lips together, pop with voice on: b."
+    }
+   ],
+   "tricky": [
+    "do"
+   ],
+   "focus": "",
+   "unit": "First sounds and short vowels"
+  },
+  {
+   "id": "L017",
+   "n": 17,
+   "title": "f",
+   "skills": [
+    {
+     "keys": [
+      "f:f"
+     ],
+     "grapheme": "f",
+     "sound": "/f/",
+     "keyWord": "fish",
+     "tip": "Top teeth on your bottom lip, blow: fff."
+    }
+   ],
+   "tricky": [
+    "have"
+   ],
+   "focus": "",
+   "unit": "First sounds and short vowels"
+  },
+  {
+   "id": "L018",
+   "n": 18,
+   "title": "l",
+   "skills": [
+    {
+     "keys": [
+      "l:l"
+     ],
+     "grapheme": "l",
+     "sound": "/l/",
+     "keyWord": "leg",
+     "tip": "Tongue tip up behind your teeth: lll."
+    }
+   ],
+   "tricky": [
+    "they"
+   ],
+   "focus": "",
+   "unit": "First sounds and short vowels"
+  },
+  {
+   "id": "L019",
+   "n": 19,
+   "title": "ff, ll, ss",
+   "skills": [
+    {
+     "keys": [
+      "ff:f"
+     ],
+     "grapheme": "ff",
+     "sound": "/f/",
+     "keyWord": "puff",
+     "tip": "Double f after a short vowel at the end."
+    },
+    {
+     "keys": [
+      "ll:l"
+     ],
+     "grapheme": "ll",
+     "sound": "/l/",
+     "keyWord": "bell",
+     "tip": "Double l after a short vowel at the end."
+    },
+    {
+     "keys": [
+      "ss:s"
+     ],
+     "grapheme": "ss",
+     "sound": "/s/",
+     "keyWord": "kiss",
+     "tip": "Double s after a short vowel at the end."
+    }
+   ],
+   "tricky": [
+    "all"
+   ],
+   "focus": "The floss rule: double f, l, s after a short vowel.",
+   "unit": "First sounds and short vowels"
+  },
+  {
+   "id": "L020",
+   "n": 20,
+   "title": "-s endings",
+   "skills": [
+    {
+     "keys": [
+      "+s:s"
+     ],
+     "grapheme": "-s",
+     "sound": "/s/",
+     "keyWord": "cats",
+     "tip": "Add s to mean more than one: cats."
+    },
+    {
+     "keys": [
+      "+s:z"
+     ],
+     "grapheme": "-s",
+     "sound": "/z/",
+     "keyWord": "dogs",
+     "tip": "Sometimes the s ending sounds like /z/: dogs."
+    },
+    {
+     "keys": [
+      "s:z"
+     ],
+     "grapheme": "s",
+     "sound": "/z/",
+     "keyWord": "is",
+     "tip": "The letter s can say /z/, like in is and has."
+    }
+   ],
+   "tricky": [
+    "go",
+    "so"
+   ],
+   "focus": "Plurals and verbs with -s.",
+   "unit": "First sounds and short vowels"
+  },
+  {
+   "id": "L021",
+   "n": 21,
+   "title": "j",
+   "skills": [
+    {
+     "keys": [
+      "j:jh"
+     ],
+     "grapheme": "j",
+     "sound": "/j/",
+     "keyWord": "jam",
+     "tip": "Lips push out, tongue up: j."
+    }
+   ],
+   "tricky": [
+    "put"
+   ],
+   "focus": "",
+   "unit": "More consonants and digraphs"
+  },
+  {
+   "id": "L022",
+   "n": 22,
+   "title": "v",
+   "skills": [
+    {
+     "keys": [
+      "v:v"
+     ],
+     "grapheme": "v",
+     "sound": "/v/",
+     "keyWord": "van",
+     "tip": "Top teeth on bottom lip, voice on: vvv."
+    }
+   ],
+   "tricky": [
+    "give",
+    "live"
+   ],
+   "focus": "",
+   "unit": "More consonants and digraphs"
+  },
+  {
+   "id": "L023",
+   "n": 23,
+   "title": "w",
+   "skills": [
+    {
+     "keys": [
+      "w:w"
+     ],
+     "grapheme": "w",
+     "sound": "/w/",
+     "keyWord": "web",
+     "tip": "Round your lips like a kiss: w."
+    }
+   ],
+   "tricky": [
+    "were",
+    "what"
+   ],
+   "focus": "",
+   "unit": "More consonants and digraphs"
+  },
+  {
+   "id": "L024",
+   "n": 24,
+   "title": "x",
+   "skills": [
+    {
+     "keys": [
+      "x:k+s"
+     ],
+     "grapheme": "x",
+     "sound": "/ks/",
+     "keyWord": "box",
+     "tip": "x says two sounds together: k-s."
+    }
+   ],
+   "tricky": [
+    "there",
+    "where"
+   ],
+   "focus": "",
+   "unit": "More consonants and digraphs"
+  },
+  {
+   "id": "L025",
+   "n": 25,
+   "title": "y",
+   "skills": [
+    {
+     "keys": [
+      "y:y"
+     ],
+     "grapheme": "y",
+     "sound": "/y/",
+     "keyWord": "yes",
+     "tip": "Tongue high, smile, then open: y."
+    }
+   ],
+   "tricky": [
+    "my",
+    "by"
+   ],
+   "focus": "",
+   "unit": "More consonants and digraphs"
+  },
+  {
+   "id": "L026",
+   "n": 26,
+   "title": "z, zz",
+   "skills": [
+    {
+     "keys": [
+      "z:z"
+     ],
+     "grapheme": "z",
+     "sound": "/z/",
+     "keyWord": "zip",
+     "tip": "Buzz like a bee: zzz."
+    },
+    {
+     "keys": [
+      "zz:z"
+     ],
+     "grapheme": "zz",
+     "sound": "/z/",
+     "keyWord": "buzz",
+     "tip": "Double z after a short vowel at the end."
+    }
+   ],
+   "tricky": [
+    "come",
+    "some"
+   ],
+   "focus": "",
+   "unit": "More consonants and digraphs"
+  },
+  {
+   "id": "L027",
+   "n": 27,
+   "title": "qu",
+   "skills": [
+    {
+     "keys": [
+      "qu:k+w"
+     ],
+     "grapheme": "qu",
+     "sound": "/kw/",
+     "keyWord": "queen",
+     "tip": "q and u go together and say k-w."
+    }
+   ],
+   "tricky": [
+    "one",
+    "two"
+   ],
+   "focus": "",
+   "unit": "More consonants and digraphs"
+  },
+  {
+   "id": "L028",
+   "n": 28,
+   "title": "sh",
+   "skills": [
+    {
+     "keys": [
+      "sh:sh"
+     ],
+     "grapheme": "sh",
+     "sound": "/sh/",
+     "keyWord": "ship",
+     "tip": "Round lips and hush: shhh."
+    }
+   ],
+   "tricky": [
+    "want"
+   ],
+   "focus": "Digraphs: two letters, one sound.",
+   "unit": "More consonants and digraphs"
+  },
+  {
+   "id": "L029",
+   "n": 29,
+   "title": "ch",
+   "skills": [
+    {
+     "keys": [
+      "ch:ch"
+     ],
+     "grapheme": "ch",
+     "sound": "/ch/",
+     "keyWord": "chip",
+     "tip": "Lips out, a quick sneeze sound: ch."
+    }
+   ],
+   "tricky": [
+    "from"
+   ],
+   "focus": "",
+   "unit": "More consonants and digraphs"
+  },
+  {
+   "id": "L030",
+   "n": 30,
+   "title": "th",
+   "skills": [
+    {
+     "keys": [
+      "th:th"
+     ],
+     "grapheme": "th",
+     "sound": "/th/ quiet",
+     "keyWord": "thumb",
+     "tip": "Tongue between teeth, blow quietly: th."
+    },
+    {
+     "keys": [
+      "th:dh"
+     ],
+     "grapheme": "th",
+     "sound": "/th/ voiced",
+     "keyWord": "this",
+     "tip": "Tongue between teeth, voice on: th."
+    }
+   ],
+   "tricky": [
+    "could",
+    "would",
+    "should"
+   ],
+   "focus": "",
+   "unit": "More consonants and digraphs"
+  },
+  {
+   "id": "L031",
+   "n": 31,
+   "title": "ng",
+   "skills": [
+    {
+     "keys": [
+      "ng:ng"
+     ],
+     "grapheme": "ng",
+     "sound": "/ng/",
+     "keyWord": "ring",
+     "tip": "Back of the tongue up, hum through your nose: ng."
+    }
+   ],
+   "tricky": [
+    "your"
+   ],
+   "focus": "",
+   "unit": "More consonants and digraphs"
+  },
+  {
+   "id": "L032",
+   "n": 32,
+   "title": "nk",
+   "skills": [
+    {
+     "keys": [
+      "n:ng"
+     ],
+     "grapheme": "n (in nk)",
+     "sound": "/ng/",
+     "keyWord": "pink",
+     "tip": "Before k, n says /ng/: pink."
+    }
+   ],
+   "tricky": [
+    "look"
+   ],
+   "focus": "",
+   "unit": "More consonants and digraphs"
+  },
+  {
+   "id": "L033",
+   "n": 33,
+   "title": "wh",
+   "skills": [
+    {
+     "keys": [
+      "wh:w"
+     ],
+     "grapheme": "wh",
+     "sound": "/w/",
+     "keyWord": "whale",
+     "tip": "wh says /w/ in question words."
+    }
+   ],
+   "tricky": [
+    "who",
+    "why"
+   ],
+   "focus": "",
+   "unit": "More consonants and digraphs"
+  },
+  {
+   "id": "L034",
+   "n": 34,
+   "title": "-ed endings",
+   "skills": [
+    {
+     "keys": [
+      "+ed:t"
+     ],
+     "grapheme": "-ed",
+     "sound": "/t/",
+     "keyWord": "jumped",
+     "tip": "-ed means it already happened. Here it sounds like /t/."
+    },
+    {
+     "keys": [
+      "+ed:d"
+     ],
+     "grapheme": "-ed",
+     "sound": "/d/",
+     "keyWord": "filled",
+     "tip": "Here -ed sounds like /d/."
+    },
+    {
+     "keys": [
+      "+ed:ih+d",
+      "+ed:ax+d"
+     ],
+     "grapheme": "-ed",
+     "sound": "/id/",
+     "keyWord": "landed",
+     "tip": "After t or d, -ed adds a beat: /id/."
+    }
+   ],
+   "tricky": [
+    "walk",
+    "talk"
+   ],
+   "focus": "Past tense with -ed.",
+   "unit": "More consonants and digraphs"
+  },
+  {
+   "id": "L035",
+   "n": 35,
+   "title": "-ing endings",
+   "skills": [
+    {
+     "keys": [
+      "+ing:ih+ng"
+     ],
+     "grapheme": "-ing",
+     "sound": "/ing/",
+     "keyWord": "jumping",
+     "tip": "-ing means it is happening now."
+    }
+   ],
+   "tricky": [
+    "very"
+   ],
+   "focus": "",
+   "unit": "More consonants and digraphs"
+  },
+  {
+   "id": "L036",
+   "n": 36,
+   "title": "tch",
+   "skills": [
+    {
+     "keys": [
+      "tch:ch"
+     ],
+     "grapheme": "tch",
+     "sound": "/ch/",
+     "keyWord": "catch",
+     "tip": "Three letters, one sound /ch/, after a short vowel."
+    }
+   ],
+   "tricky": [
+    "many",
+    "any"
+   ],
+   "focus": "",
+   "unit": "More consonants and digraphs"
+  },
+  {
+   "id": "L037",
+   "n": 37,
+   "title": "Final blends",
+   "skills": [],
+   "tricky": [
+    "again"
+   ],
+   "focus": "Ending blends: lamp, desk, best, hand, jump. Each letter keeps its sound.",
+   "unit": "Consonant blends and longer words"
+  },
+  {
+   "id": "L038",
+   "n": 38,
+   "title": "s blends",
+   "skills": [],
+   "tricky": [
+    "because"
+   ],
+   "focus": "Starting blends: stop, spot, snap, skip, swim.",
+   "unit": "Consonant blends and longer words"
+  },
+  {
+   "id": "L039",
+   "n": 39,
+   "title": "l blends",
+   "skills": [],
+   "tricky": [
+    "friend"
+   ],
+   "focus": "Starting blends: flag, clap, plan, slip, glad.",
+   "unit": "Consonant blends and longer words"
+  },
+  {
+   "id": "L040",
+   "n": 40,
+   "title": "r blends",
+   "skills": [],
+   "tricky": [
+    "about"
+   ],
+   "focus": "Starting blends: frog, crab, drip, trip, grin.",
+   "unit": "Consonant blends and longer words"
+  },
+  {
+   "id": "L041",
+   "n": 41,
+   "title": "Three-letter blends",
+   "skills": [],
+   "tricky": [
+    "through"
+   ],
+   "focus": "str, spl, scr, spr: strap, splash, scrub.",
+   "unit": "Consonant blends and longer words"
+  },
+  {
+   "id": "L042",
+   "n": 42,
+   "title": "Compound words",
+   "skills": [],
+   "tricky": [
+    "people"
+   ],
+   "focus": "Two small words make one: sunset, bathtub.",
+   "unit": "Consonant blends and longer words"
+  },
+  {
+   "id": "L043",
+   "n": 43,
+   "title": "Two-syllable words",
+   "skills": [
+    {
+     "keys": [
+      "a:ax",
+      "e:ax",
+      "i:ax",
+      "o:ax",
+      "u:ax",
+      "e:ih"
+     ],
+     "grapheme": "vowel in a quiet beat",
+     "sound": "/uh/ (schwa)",
+     "keyWord": "rabbit",
+     "tip": "In a quiet beat a vowel can sound lazy: rab-bit."
+    },
+    {
+     "keys": [
+      "bb:b",
+      "dd:d",
+      "gg:g",
+      "mm:m",
+      "nn:n",
+      "pp:p",
+      "rr:r",
+      "tt:t"
+     ],
+     "grapheme": "doubled consonant",
+     "sound": "same sound",
+     "keyWord": "rabbit",
+     "tip": "Two of the same letter in the middle of a word make one sound: rab-bit, hap-py."
+    }
+   ],
+   "tricky": [
+    "water"
+   ],
+   "focus": "Split between two consonants: rab-bit, nap-kin.",
+   "unit": "Consonant blends and longer words"
+  },
+  {
+   "id": "L044",
+   "n": 44,
+   "title": "a_e",
+   "skills": [
+    {
+     "keys": [
+      "a_e:ey"
+     ],
+     "grapheme": "a_e",
+     "sound": "/ay/",
+     "keyWord": "cake",
+     "tip": "The e is silent and makes a say its name: cake."
+    }
+   ],
+   "tricky": [
+    "eye"
+   ],
+   "focus": "",
+   "unit": "Silent e and long vowels"
+  },
+  {
+   "id": "L045",
+   "n": 45,
+   "title": "i_e",
+   "skills": [
+    {
+     "keys": [
+      "i_e:ay"
+     ],
+     "grapheme": "i_e",
+     "sound": "/ie/",
+     "keyWord": "kite",
+     "tip": "Silent e makes i say its name: kite."
+    }
+   ],
+   "tricky": [
+    "once"
+   ],
+   "focus": "",
+   "unit": "Silent e and long vowels"
+  },
+  {
+   "id": "L046",
+   "n": 46,
+   "title": "o_e",
+   "skills": [
+    {
+     "keys": [
+      "o_e:ow"
+     ],
+     "grapheme": "o_e",
+     "sound": "/oa/",
+     "keyWord": "bone",
+     "tip": "Silent e makes o say its name: bone."
+    }
+   ],
+   "tricky": [
+    "done"
+   ],
+   "focus": "",
+   "unit": "Silent e and long vowels"
+  },
+  {
+   "id": "L047",
+   "n": 47,
+   "title": "u_e",
+   "skills": [
+    {
+     "keys": [
+      "u_e:y+uw",
+      "u_e:uw"
+     ],
+     "grapheme": "u_e",
+     "sound": "/yoo/ or /oo/",
+     "keyWord": "cube",
+     "tip": "Silent e makes u say its name: cube, or /oo/: tube."
+    }
+   ],
+   "tricky": [
+    "gone"
+   ],
+   "focus": "",
+   "unit": "Silent e and long vowels"
+  },
+  {
+   "id": "L048",
+   "n": 48,
+   "title": "e_e",
+   "skills": [
+    {
+     "keys": [
+      "e_e:iy"
+     ],
+     "grapheme": "e_e",
+     "sound": "/ee/",
+     "keyWord": "these",
+     "tip": "Silent e makes e say its name: these."
+    }
+   ],
+   "tricky": [
+    "only"
+   ],
+   "focus": "",
+   "unit": "Silent e and long vowels"
+  },
+  {
+   "id": "L049",
+   "n": 49,
+   "title": "Soft c",
+   "skills": [
+    {
+     "keys": [
+      "c:s"
+     ],
+     "grapheme": "c (before e, i, y)",
+     "sound": "/s/",
+     "keyWord": "city",
+     "tip": "Before e, i or y, c says /s/."
+    }
+   ],
+   "tricky": [
+    "other"
+   ],
+   "focus": "",
+   "unit": "Silent e and long vowels"
+  },
+  {
+   "id": "L050",
+   "n": 50,
+   "title": "Soft g and dge",
+   "skills": [
+    {
+     "keys": [
+      "g:jh"
+     ],
+     "grapheme": "g (before e, i, y)",
+     "sound": "/j/",
+     "keyWord": "gem",
+     "tip": "Before e, i or y, g often says /j/."
+    },
+    {
+     "keys": [
+      "dge:jh"
+     ],
+     "grapheme": "dge",
+     "sound": "/j/",
+     "keyWord": "badge",
+     "tip": "dge says /j/ after a short vowel."
+    }
+   ],
+   "tricky": [
+    "mother",
+    "brother"
+   ],
+   "focus": "",
+   "unit": "Silent e and long vowels"
+  },
+  {
+   "id": "L051",
+   "n": 51,
+   "title": "Open syllables",
+   "skills": [
+    {
+     "keys": [
+      "o:ow"
+     ],
+     "grapheme": "o",
+     "sound": "/oa/ (long)",
+     "keyWord": "go",
+     "tip": "At the end of a syllable a vowel can say its name: go."
+    },
+    {
+     "keys": [
+      "e:iy"
+     ],
+     "grapheme": "e",
+     "sound": "/ee/ (long)",
+     "keyWord": "me",
+     "tip": "e at the end says its name: me."
+    },
+    {
+     "keys": [
+      "i:ay"
+     ],
+     "grapheme": "i",
+     "sound": "/ie/ (long)",
+     "keyWord": "hi",
+     "tip": "i at the end says its name: hi."
+    }
+   ],
+   "tricky": [
+    "father"
+   ],
+   "focus": "",
+   "unit": "Silent e and long vowels"
+  },
+  {
+   "id": "L052",
+   "n": 52,
+   "title": "y says /ie/",
+   "skills": [
+    {
+     "keys": [
+      "y:ay"
+     ],
+     "grapheme": "y",
+     "sound": "/ie/",
+     "keyWord": "fly",
+     "tip": "At the end of a short word y says /ie/: my, fly."
+    }
+   ],
+   "tricky": [
+    "laugh"
+   ],
+   "focus": "",
+   "unit": "Silent e and long vowels"
+  },
+  {
+   "id": "L053",
+   "n": 53,
+   "title": "y says /ee/",
+   "skills": [
+    {
+     "keys": [
+      "y:iy"
+     ],
+     "grapheme": "y",
+     "sound": "/ee/",
+     "keyWord": "happy",
+     "tip": "At the end of a longer word y says /ee/: happy."
+    }
+   ],
+   "tricky": [
+    "busy"
+   ],
+   "focus": "",
+   "unit": "Silent e and long vowels"
+  },
+  {
+   "id": "L054",
+   "n": 54,
+   "title": "-le",
+   "skills": [
+    {
+     "keys": [
+      "le:ax+l"
+     ],
+     "grapheme": "-le",
+     "sound": "/ul/",
+     "keyWord": "table",
+     "tip": "Final -le says /ul/: ta-ble."
+    }
+   ],
+   "tricky": [
+    "early"
+   ],
+   "focus": "",
+   "unit": "Silent e and long vowels"
+  },
+  {
+   "id": "L055",
+   "n": 55,
+   "title": "ai",
+   "skills": [
+    {
+     "keys": [
+      "ai:ey"
+     ],
+     "grapheme": "ai",
+     "sound": "/ay/",
+     "keyWord": "rain",
+     "tip": "a and i team up to say /ay/ in the middle."
+    }
+   ],
+   "tricky": [
+    "great"
+   ],
+   "focus": "",
+   "unit": "Vowel teams"
+  },
+  {
+   "id": "L056",
+   "n": 56,
+   "title": "ay",
+   "skills": [
+    {
+     "keys": [
+      "ay:ey"
+     ],
+     "grapheme": "ay",
+     "sound": "/ay/",
+     "keyWord": "play",
+     "tip": "ay says /ay/ at the end of a word."
+    }
+   ],
+   "tricky": [
+    "say",
+    "says"
+   ],
+   "focus": "",
+   "unit": "Vowel teams"
+  },
+  {
+   "id": "L057",
+   "n": 57,
+   "title": "ee",
+   "skills": [
+    {
+     "keys": [
+      "ee:iy"
+     ],
+     "grapheme": "ee",
+     "sound": "/ee/",
+     "keyWord": "tree",
+     "tip": "Two e's say /ee/."
+    }
+   ],
+   "tricky": [
+    "been"
+   ],
+   "focus": "",
+   "unit": "Vowel teams"
+  },
+  {
+   "id": "L058",
+   "n": 58,
+   "title": "ea says /ee/",
+   "skills": [
+    {
+     "keys": [
+      "ea:iy"
+     ],
+     "grapheme": "ea",
+     "sound": "/ee/",
+     "keyWord": "leaf",
+     "tip": "e and a team up to say /ee/."
+    }
+   ],
+   "tricky": [
+    "sure"
+   ],
+   "focus": "",
+   "unit": "Vowel teams"
+  },
+  {
+   "id": "L059",
+   "n": 59,
+   "title": "ea says /e/",
+   "skills": [
+    {
+     "keys": [
+      "ea:eh"
+     ],
+     "grapheme": "ea",
+     "sound": "/e/",
+     "keyWord": "bread",
+     "tip": "Sometimes ea says short /e/: bread."
+    }
+   ],
+   "tricky": [
+    "word",
+    "work"
+   ],
+   "focus": "",
+   "unit": "Vowel teams"
+  },
+  {
+   "id": "L060",
+   "n": 60,
+   "title": "oa",
+   "skills": [
+    {
+     "keys": [
+      "oa:ow"
+     ],
+     "grapheme": "oa",
+     "sound": "/oa/",
+     "keyWord": "boat",
+     "tip": "o and a team up to say /oa/."
+    }
+   ],
+   "tricky": [
+    "toward"
+   ],
+   "focus": "",
+   "unit": "Vowel teams"
+  },
+  {
+   "id": "L061",
+   "n": 61,
+   "title": "ow says /oa/",
+   "skills": [
+    {
+     "keys": [
+      "ow:ow"
+     ],
+     "grapheme": "ow",
+     "sound": "/oa/",
+     "keyWord": "snow",
+     "tip": "ow can say /oa/, often at the end: snow."
+    }
+   ],
+   "tricky": [
+    "know"
+   ],
+   "focus": "",
+   "unit": "Vowel teams"
+  },
+  {
+   "id": "L062",
+   "n": 62,
+   "title": "oe and ie",
+   "skills": [
+    {
+     "keys": [
+      "oe:ow"
+     ],
+     "grapheme": "oe",
+     "sound": "/oa/",
+     "keyWord": "toe",
+     "tip": "oe says /oa/: toe."
+    },
+    {
+     "keys": [
+      "ie:ay"
+     ],
+     "grapheme": "ie",
+     "sound": "/ie/",
+     "keyWord": "pie",
+     "tip": "ie says /ie/: pie."
+    }
+   ],
+   "tricky": [
+    "does",
+    "shoe"
+   ],
+   "focus": "",
+   "unit": "Vowel teams"
+  },
+  {
+   "id": "L063",
+   "n": 63,
+   "title": "igh",
+   "skills": [
+    {
+     "keys": [
+      "igh:ay"
+     ],
+     "grapheme": "igh",
+     "sound": "/ie/",
+     "keyWord": "light",
+     "tip": "Three letters say /ie/: light."
+    }
+   ],
+   "tricky": [
+    "buy"
+   ],
+   "focus": "",
+   "unit": "Vowel teams"
+  },
+  {
+   "id": "L064",
+   "n": 64,
+   "title": "ar",
+   "skills": [
+    {
+     "keys": [
+      "ar:aa+r"
+     ],
+     "grapheme": "ar",
+     "sound": "/ar/",
+     "keyWord": "car",
+     "tip": "Bossy r: ar says /ar/, like a pirate."
+    }
+   ],
+   "tricky": [
+    "heart"
+   ],
+   "focus": "",
+   "unit": "R-controlled vowels"
+  },
+  {
+   "id": "L065",
+   "n": 65,
+   "title": "or and ore",
+   "skills": [
+    {
+     "keys": [
+      "or:ao+r"
+     ],
+     "grapheme": "or",
+     "sound": "/or/",
+     "keyWord": "corn",
+     "tip": "or says /or/: corn."
+    },
+    {
+     "keys": [
+      "ore:ao+r"
+     ],
+     "grapheme": "ore",
+     "sound": "/or/",
+     "keyWord": "more",
+     "tip": "ore says /or/ at the end: more."
+    }
+   ],
+   "tricky": [
+    "door",
+    "floor"
+   ],
+   "focus": "",
+   "unit": "R-controlled vowels"
+  },
+  {
+   "id": "L066",
+   "n": 66,
+   "title": "er",
+   "skills": [
+    {
+     "keys": [
+      "er:er"
+     ],
+     "grapheme": "er",
+     "sound": "/er/",
+     "keyWord": "her",
+     "tip": "er says /er/: her, after."
+    }
+   ],
+   "tricky": [
+    "earth"
+   ],
+   "focus": "",
+   "unit": "R-controlled vowels"
+  },
+  {
+   "id": "L067",
+   "n": 67,
+   "title": "ir and ur",
+   "skills": [
+    {
+     "keys": [
+      "ir:er"
+     ],
+     "grapheme": "ir",
+     "sound": "/er/",
+     "keyWord": "bird",
+     "tip": "ir says /er/ too: bird."
+    },
+    {
+     "keys": [
+      "ur:er"
+     ],
+     "grapheme": "ur",
+     "sound": "/er/",
+     "keyWord": "turtle",
+     "tip": "ur says /er/ too: turn."
+    }
+   ],
+   "tricky": [
+    "learn"
+   ],
+   "focus": "",
+   "unit": "R-controlled vowels"
+  },
+  {
+   "id": "L068",
+   "n": 68,
+   "title": "air and are",
+   "skills": [
+    {
+     "keys": [
+      "air:eh+r"
+     ],
+     "grapheme": "air",
+     "sound": "/air/",
+     "keyWord": "chair",
+     "tip": "air says /air/."
+    },
+    {
+     "keys": [
+      "are:eh+r"
+     ],
+     "grapheme": "are",
+     "sound": "/air/",
+     "keyWord": "care",
+     "tip": "are can say /air/: care."
+    }
+   ],
+   "tricky": [
+    "their"
+   ],
+   "focus": "",
+   "unit": "R-controlled vowels"
+  },
+  {
+   "id": "L069",
+   "n": 69,
+   "title": "ear and eer",
+   "skills": [
+    {
+     "keys": [
+      "ear:ih+r",
+      "ear:iy+r"
+     ],
+     "grapheme": "ear",
+     "sound": "/eer/",
+     "keyWord": "ear",
+     "tip": "ear says /eer/: hear."
+    },
+    {
+     "keys": [
+      "eer:ih+r",
+      "eer:iy+r"
+     ],
+     "grapheme": "eer",
+     "sound": "/eer/",
+     "keyWord": "deer",
+     "tip": "eer says /eer/: deer."
+    }
+   ],
+   "tricky": [
+    "bear",
+    "pear"
+   ],
+   "focus": "",
+   "unit": "R-controlled vowels"
+  },
+  {
+   "id": "L070",
+   "n": 70,
+   "title": "oo says /oo/",
+   "skills": [
+    {
+     "keys": [
+      "oo:uw"
+     ],
+     "grapheme": "oo",
+     "sound": "/oo/ long",
+     "keyWord": "moon",
+     "tip": "oo says /oo/ like a ghost: moon."
+    }
+   ],
+   "tricky": [
+    "move"
+   ],
+   "focus": "",
+   "unit": "Other vowel patterns"
+  },
+  {
+   "id": "L071",
+   "n": 71,
+   "title": "oo says /u/",
+   "skills": [
+    {
+     "keys": [
+      "oo:uh"
+     ],
+     "grapheme": "oo",
+     "sound": "/oo/ short",
+     "keyWord": "book",
+     "tip": "oo can be short: book, look."
+    }
+   ],
+   "tricky": [
+    "push",
+    "pull",
+    "full"
+   ],
+   "focus": "",
+   "unit": "Other vowel patterns"
+  },
+  {
+   "id": "L072",
+   "n": 72,
+   "title": "ou",
+   "skills": [
+    {
+     "keys": [
+      "ou:aw"
+     ],
+     "grapheme": "ou",
+     "sound": "/ow/",
+     "keyWord": "cloud",
+     "tip": "ou says /ow/, like when you are hurt: out."
+    }
+   ],
+   "tricky": [
+    "country"
+   ],
+   "focus": "",
+   "unit": "Other vowel patterns"
+  },
+  {
+   "id": "L073",
+   "n": 73,
+   "title": "ow says /ow/",
+   "skills": [
+    {
+     "keys": [
+      "ow:aw"
+     ],
+     "grapheme": "ow",
+     "sound": "/ow/",
+     "keyWord": "cow",
+     "tip": "ow can say /ow/: cow."
+    }
+   ],
+   "tricky": [
+    "touch"
+   ],
+   "focus": "",
+   "unit": "Other vowel patterns"
+  },
+  {
+   "id": "L074",
+   "n": 74,
+   "title": "oi and oy",
+   "skills": [
+    {
+     "keys": [
+      "oi:oy"
+     ],
+     "grapheme": "oi",
+     "sound": "/oy/",
+     "keyWord": "coin",
+     "tip": "oi says /oy/ in the middle: coin."
+    },
+    {
+     "keys": [
+      "oy:oy"
+     ],
+     "grapheme": "oy",
+     "sound": "/oy/",
+     "keyWord": "boy",
+     "tip": "oy says /oy/ at the end: boy."
+    }
+   ],
+   "tricky": [
+    "young"
+   ],
+   "focus": "",
+   "unit": "Other vowel patterns"
+  },
+  {
+   "id": "L075",
+   "n": 75,
+   "title": "au and aw",
+   "skills": [
+    {
+     "keys": [
+      "au:ao",
+      "au:aa"
+     ],
+     "grapheme": "au",
+     "sound": "/aw/",
+     "keyWord": "haul",
+     "tip": "au says /aw/: haul."
+    },
+    {
+     "keys": [
+      "aw:ao",
+      "aw:aa"
+     ],
+     "grapheme": "aw",
+     "sound": "/aw/",
+     "keyWord": "saw",
+     "tip": "aw says /aw/: saw."
+    }
+   ],
+   "tricky": [
+    "caught",
+    "bought"
+   ],
+   "focus": "",
+   "unit": "Other vowel patterns"
+  },
+  {
+   "id": "L076",
+   "n": 76,
+   "title": "ew and ue",
+   "skills": [
+    {
+     "keys": [
+      "ew:uw",
+      "ew:y+uw"
+     ],
+     "grapheme": "ew",
+     "sound": "/oo/",
+     "keyWord": "new",
+     "tip": "ew says /oo/: new."
+    },
+    {
+     "keys": [
+      "ue:uw",
+      "ue:y+uw"
+     ],
+     "grapheme": "ue",
+     "sound": "/oo/",
+     "keyWord": "blue",
+     "tip": "ue says /oo/: blue."
+    }
+   ],
+   "tricky": [
+    "though"
+   ],
+   "focus": "",
+   "unit": "Other vowel patterns"
+  },
+  {
+   "id": "L077",
+   "n": 77,
+   "title": "al and a after w",
+   "skills": [
+    {
+     "keys": [
+      "al:ao"
+     ],
+     "grapheme": "al",
+     "sound": "/aw/",
+     "keyWord": "walk",
+     "tip": "al can say /aw/: walk, talk."
+    },
+    {
+     "keys": [
+      "a:ao",
+      "a:aa"
+     ],
+     "grapheme": "a",
+     "sound": "/aw/",
+     "keyWord": "ball",
+     "tip": "a can say /aw/ before ll and after w: ball, wash."
+    }
+   ],
+   "tricky": [
+    "warm"
+   ],
+   "focus": "",
+   "unit": "Other vowel patterns"
+  },
+  {
+   "id": "L078",
+   "n": 78,
+   "title": "o says /u/",
+   "skills": [
+    {
+     "keys": [
+      "o:ah"
+     ],
+     "grapheme": "o",
+     "sound": "/u/",
+     "keyWord": "son",
+     "tip": "o can say short /u/: son, love."
+    }
+   ],
+   "tricky": [
+    "nothing"
+   ],
+   "focus": "",
+   "unit": "Other vowel patterns"
+  },
+  {
+   "id": "L079",
+   "n": 79,
+   "title": "Silent letters kn, wr, mb",
+   "skills": [
+    {
+     "keys": [
+      "kn:n"
+     ],
+     "grapheme": "kn",
+     "sound": "/n/",
+     "keyWord": "knee",
+     "tip": "k is silent before n."
+    },
+    {
+     "keys": [
+      "wr:r"
+     ],
+     "grapheme": "wr",
+     "sound": "/r/",
+     "keyWord": "write",
+     "tip": "w is silent before r."
+    },
+    {
+     "keys": [
+      "mb:m"
+     ],
+     "grapheme": "mb",
+     "sound": "/m/",
+     "keyWord": "lamb",
+     "tip": "b is silent after m."
+    }
+   ],
+   "tricky": [
+    "listen"
+   ],
+   "focus": "",
+   "unit": "Other vowel patterns"
+  },
+  {
+   "id": "L080",
+   "n": 80,
+   "title": "ph",
+   "skills": [
+    {
+     "keys": [
+      "ph:f"
+     ],
+     "grapheme": "ph",
+     "sound": "/f/",
+     "keyWord": "phone",
+     "tip": "ph says /f/."
+    }
+   ],
+   "tricky": [
+    "island"
+   ],
+   "focus": "",
+   "unit": "Other vowel patterns"
+  },
+  {
+   "id": "L081",
+   "n": 81,
+   "title": "-es endings",
+   "skills": [
+    {
+     "keys": [
+      "+es:ih+z",
+      "+es:ax+z"
+     ],
+     "grapheme": "-es",
+     "sound": "/iz/",
+     "keyWord": "boxes",
+     "tip": "After s, x, z, sh, ch add -es, which adds a beat."
+    }
+   ],
+   "tricky": [
+    "ocean"
+   ],
+   "focus": "",
+   "unit": "Morphology"
+  },
+  {
+   "id": "L082",
+   "n": 82,
+   "title": "Doubling before endings",
+   "skills": [],
+   "tricky": [
+    "machine"
+   ],
+   "focus": "Short vowel words double the last letter before -ed and -ing: hop, hopping, hopped.",
+   "unit": "Morphology"
+  },
+  {
+   "id": "L083",
+   "n": 83,
+   "title": "Drop the e before endings",
+   "skills": [],
+   "tricky": [
+    "half"
+   ],
+   "focus": "hope, hoping, hoped: drop the e, keep the long vowel.",
+   "unit": "Morphology"
+  },
+  {
+   "id": "L084",
+   "n": 84,
+   "title": "y changes to i",
+   "skills": [
+    {
+     "keys": [
+      "+es:z"
+     ],
+     "grapheme": "-ies",
+     "sound": "/eez/ or /ize/",
+     "keyWord": "cries",
+     "tip": "y changes to i before -es and -ed: cry, cries."
+    }
+   ],
+   "tricky": [
+    "piece"
+   ],
+   "focus": "",
+   "unit": "Morphology"
+  },
+  {
+   "id": "L085",
+   "n": 85,
+   "title": "-er and -est",
+   "skills": [],
+   "tricky": [
+    "enough"
+   ],
+   "focus": "Compare things: fast, faster, fastest.",
+   "unit": "Morphology"
+  },
+  {
+   "id": "L086",
+   "n": 86,
+   "title": "Prefix un-",
+   "skills": [],
+   "tricky": [
+    "above"
+   ],
+   "focus": "un- means not: unhappy, unpack.",
+   "unit": "Morphology"
+  },
+  {
+   "id": "L087",
+   "n": 87,
+   "title": "Prefix re-",
+   "skills": [],
+   "tricky": [
+    "build"
+   ],
+   "focus": "re- means again: redo, retell. The e in re- says its name, as in me.",
+   "unit": "Morphology"
+  },
+  {
+   "id": "L088",
+   "n": 88,
+   "title": "-ful and -less",
+   "skills": [],
+   "tricky": [
+    "beautiful"
+   ],
+   "focus": "-ful means full of, -less means without: helpful, helpless.",
+   "unit": "Morphology"
+  },
+  {
+   "id": "L089",
+   "n": 89,
+   "title": "-ly",
+   "skills": [],
+   "tricky": [
+    "usually"
+   ],
+   "focus": "-ly tells how: quickly, slowly.",
+   "unit": "Morphology"
+  },
+  {
+   "id": "L090",
+   "n": 90,
+   "title": "-ness and -ment",
+   "skills": [],
+   "tricky": [
+    "science"
+   ],
+   "focus": "",
+   "unit": "Morphology"
+  },
+  {
+   "id": "L091",
+   "n": 91,
+   "title": "Open and closed syllables",
+   "skills": [
+    {
+     "keys": [
+      "a:ey",
+      "u:y+uw",
+      "u:uw"
+     ],
+     "grapheme": "vowel at a syllable end",
+     "sound": "long vowel",
+     "keyWord": "robot",
+     "tip": "Split before the consonant and try the long sound first: ro-bot."
+    }
+   ],
+   "tricky": [
+    "animal"
+   ],
+   "focus": "",
+   "unit": "Bigger words"
+  },
+  {
+   "id": "L092",
+   "n": 92,
+   "title": "-tion",
+   "skills": [
+    {
+     "keys": [
+      "tion:sh+ax+n"
+     ],
+     "grapheme": "-tion",
+     "sound": "/shun/",
+     "keyWord": "action",
+     "tip": "-tion says /shun/: ac-tion."
+    }
+   ],
+   "tricky": [
+    "question"
+   ],
+   "focus": "",
+   "unit": "Bigger words"
+  },
+  {
+   "id": "L093",
+   "n": 93,
+   "title": "-sion",
+   "skills": [
+    {
+     "keys": [
+      "sion:zh+ax+n",
+      "sion:sh+ax+n"
+     ],
+     "grapheme": "-sion",
+     "sound": "/zhun/ or /shun/",
+     "keyWord": "vision",
+     "tip": "-sion says /zhun/ or /shun/."
+    }
+   ],
+   "tricky": [
+    "television"
+   ],
+   "focus": "",
+   "unit": "Bigger words"
+  },
+  {
+   "id": "L094",
+   "n": 94,
+   "title": "-ture",
+   "skills": [
+    {
+     "keys": [
+      "ture:ch+er"
+     ],
+     "grapheme": "-ture",
+     "sound": "/cher/",
+     "keyWord": "picture",
+     "tip": "-ture says /cher/: pic-ture."
+    }
+   ],
+   "tricky": [
+    "adventure"
+   ],
+   "focus": "",
+   "unit": "Bigger words"
+  },
+  {
+   "id": "L095",
+   "n": 95,
+   "title": "Schwa in longer words",
+   "skills": [],
+   "tricky": [
+    "banana"
+   ],
+   "focus": "Many long words have a lazy /uh/ beat: a-bout, a-gain.",
+   "unit": "Bigger words"
+  },
+  {
+   "id": "L096",
+   "n": 96,
+   "title": "ei and eigh",
+   "skills": [
+    {
+     "keys": [
+      "ei:ey",
+      "ei:iy"
+     ],
+     "grapheme": "ei",
+     "sound": "/ay/ or /ee/",
+     "keyWord": "vein",
+     "tip": "ei says /ay/: vein, or /ee/: ceiling."
+    },
+    {
+     "keys": [
+      "eigh:ey"
+     ],
+     "grapheme": "eigh",
+     "sound": "/ay/",
+     "keyWord": "eight",
+     "tip": "eigh says /ay/: eight."
+    }
+   ],
+   "tricky": [
+    "weird"
+   ],
+   "focus": "",
+   "unit": "Bigger words"
+  },
+  {
+   "id": "L097",
+   "n": 97,
+   "title": "ey",
+   "skills": [
+    {
+     "keys": [
+      "ey:ey",
+      "ey:iy"
+     ],
+     "grapheme": "ey",
+     "sound": "/ay/ or /ee/",
+     "keyWord": "key",
+     "tip": "ey says /ee/: key, or /ay/: they."
+    }
+   ],
+   "tricky": [
+    "money"
+   ],
+   "focus": "",
+   "unit": "Bigger words"
+  },
+  {
+   "id": "L098",
+   "n": 98,
+   "title": "ie says /ee/",
+   "skills": [
+    {
+     "keys": [
+      "ie:iy"
+     ],
+     "grapheme": "ie",
+     "sound": "/ee/",
+     "keyWord": "chief",
+     "tip": "ie can say /ee/: chief, field."
+    }
+   ],
+   "tricky": [
+    "field"
+   ],
+   "focus": "",
+   "unit": "Bigger words"
+  },
+  {
+   "id": "L099",
+   "n": 99,
+   "title": "ui and ou say /oo/",
+   "skills": [
+    {
+     "keys": [
+      "ui:uw"
+     ],
+     "grapheme": "ui",
+     "sound": "/oo/",
+     "keyWord": "fruit",
+     "tip": "ui says /oo/: fruit."
+    },
+    {
+     "keys": [
+      "ou:uw"
+     ],
+     "grapheme": "ou",
+     "sound": "/oo/",
+     "keyWord": "soup",
+     "tip": "ou can say /oo/: soup."
+    }
+   ],
+   "tricky": [
+    "group"
+   ],
+   "focus": "",
+   "unit": "Bigger words"
+  },
+  {
+   "id": "L100",
+   "n": 100,
+   "title": "Prefixes dis-, mis-, pre-",
+   "skills": [],
+   "tricky": [
+    "different"
+   ],
+   "focus": "dis- and mis- change meaning: dislike, misspell.",
+   "unit": "Bigger words"
+  },
+  {
+   "id": "L101",
+   "n": 101,
+   "title": "-able and -ible",
+   "skills": [],
+   "tricky": [
+    "vegetable"
+   ],
+   "focus": "",
+   "unit": "Bigger words"
+  },
+  {
+   "id": "L102",
+   "n": 102,
+   "title": "-er and -or people",
+   "skills": [
+    {
+     "keys": [
+      "or:er"
+     ],
+     "grapheme": "-or",
+     "sound": "/er/",
+     "keyWord": "actor",
+     "tip": "-er and -or can mean a person who: teacher, actor."
+    }
+   ],
+   "tricky": [
+    "doctor"
+   ],
+   "focus": "",
+   "unit": "Bigger words"
+  },
+  {
+   "id": "L103",
+   "n": 103,
+   "title": "ar and or in longer words",
+   "skills": [
+    {
+     "keys": [
+      "ar:er"
+     ],
+     "grapheme": "ar",
+     "sound": "/er/",
+     "keyWord": "dollar",
+     "tip": "In a quiet beat ar can say /er/: dollar."
+    }
+   ],
+   "tricky": [
+    "calendar"
+   ],
+   "focus": "",
+   "unit": "Bigger words"
+  },
+  {
+   "id": "L104",
+   "n": 104,
+   "title": "Three-syllable words",
+   "skills": [],
+   "tricky": [
+    "dinosaur"
+   ],
+   "focus": "Break long words into beats: fan-tas-tic.",
+   "unit": "Bigger words"
+  },
+  {
+   "id": "L105",
+   "n": 105,
+   "title": "Review: reading long words",
+   "skills": [],
+   "tricky": [
+    "library"
+   ],
+   "focus": "Mixed review of every pattern.",
+   "unit": "Bigger words"
+  }
+ ]
+}

@@ -1,0 +1,149 @@
+{
+ "id": "L061",
+ "names": [
+  "Gus"
+ ],
+ "oral": [
+  {
+   "type": "count-sounds",
+   "word": "snow",
+   "answer": 3
+  },
+  {
+   "type": "rhyme",
+   "word": "grow",
+   "options": [
+    "slow",
+    "gum",
+    "grab"
+   ],
+   "answer": "slow"
+  },
+  {
+   "type": "first-sound",
+   "word": "bowl",
+   "options": [
+    "bat",
+    "dog",
+    "sun"
+   ],
+   "answer": "bat"
+  },
+  {
+   "type": "delete-first",
+   "word": "slow",
+   "options": [
+    "low",
+    "so",
+    "lot"
+   ],
+   "answer": "low"
+  }
+ ],
+ "blend": [
+  "snow",
+  "blow",
+  "grow",
+  "slow",
+  "bowl",
+  "yellow"
+ ],
+ "wordLab": [
+  [
+   "low",
+   "glow",
+   "grow",
+   "row"
+  ]
+ ],
+ "spell": [
+  "snow",
+  "grow",
+  "bowl",
+  "window"
+ ],
+ "tricky": [
+  {
+   "word": "know",
+   "heart": "k",
+   "note": "In know, k is silent."
+  }
+ ],
+ "sentences": [
+  {
+   "text": "The snow fell on the window.",
+   "question": {
+    "q": "What fell on the window?",
+    "options": [
+     "snow",
+     "rain"
+    ],
+    "answer": "snow"
+   }
+  },
+  {
+   "text": "Gus will grow a big yellow plant.",
+   "pictures": [
+    "🧒🌻",
+    "🧒🌲",
+    "🧒🍎"
+   ],
+   "answer": "🧒🌻"
+  },
+  {
+   "text": "I know the snow is cold.",
+   "question": {
+    "q": "What is cold?",
+    "options": [
+     "the snow",
+     "the toast"
+    ],
+    "answer": "the snow"
+   }
+  }
+ ],
+ "readAndDo": [
+  {
+   "text": "Tap the yellow one.",
+   "scene": [
+    {
+     "id": "yellow",
+     "emoji": "🟡",
+     "label": "yellow dot"
+    },
+    {
+     "id": "red",
+     "emoji": "🔴",
+     "label": "red dot"
+    },
+    {
+     "id": "green",
+     "emoji": "🟢",
+     "label": "green dot"
+    }
+   ],
+   "answer": "yellow"
+  }
+ ],
+ "transfer": [
+  "crow",
+  "throw",
+  "elbow"
+ ],
+ "alien": [
+  {
+   "word": "smowl",
+   "tokens": "s.s m.m ow.ow l.l"
+  },
+  {
+   "word": "jowp",
+   "tokens": "j.jh ow.ow p.p"
+  }
+ ],
+ "vocab": [
+  {
+   "word": "grow",
+   "meaning": "To grow is to get bigger."
+  }
+ ]
+}

@@ -1,0 +1,154 @@
+{
+ "id": "L006",
+ "names": [
+  "Tom",
+  "Pat"
+ ],
+ "oral": [
+  {
+   "type": "first-sound",
+   "word": "octopus",
+   "options": [
+    "otter",
+    "apple",
+    "igloo"
+   ],
+   "answer": "otter"
+  },
+  {
+   "type": "rhyme",
+   "word": "pot",
+   "options": [
+    "dot",
+    "pat",
+    "pit"
+   ],
+   "answer": "dot"
+  },
+  {
+   "type": "count-sounds",
+   "word": "stop",
+   "answer": 4
+  },
+  {
+   "type": "delete-first",
+   "word": "spot",
+   "options": [
+    "pot",
+    "spit",
+    "top"
+   ],
+   "answer": "pot"
+  }
+ ],
+ "blend": [
+  "on",
+  "not",
+  "top",
+  "pot",
+  "mop",
+  "pond"
+ ],
+ "wordLab": [
+  [
+   "pot",
+   "dot",
+   "not",
+   "nod"
+  ],
+  [
+   "mop",
+   "top",
+   "tap",
+   "tip"
+  ]
+ ],
+ "spell": [
+  "top",
+  "pot",
+  "mop",
+  "on"
+ ],
+ "tricky": [
+  {
+   "word": "to",
+   "heart": "o",
+   "note": "In to, o says /oo/."
+  }
+ ],
+ "sentences": [
+  {
+   "text": "Stop, Tom! Stop!",
+   "pictures": [
+    "🛑",
+    "😴",
+    "🍳"
+   ],
+   "answer": "🛑"
+  },
+  {
+   "text": "Pat sat on the mat.",
+   "question": {
+    "q": "Where did Pat sit?",
+    "options": [
+     "on the mat",
+     "on the map"
+    ],
+    "answer": "on the mat"
+   }
+  },
+  {
+   "text": "Tom is not sad.",
+   "pictures": [
+    "🧒😢",
+    "🐶😢",
+    "🧒😄"
+   ],
+   "answer": "🧒😄"
+  }
+ ],
+ "readAndDo": [
+  {
+   "text": "Tap the pot.",
+   "scene": [
+    {
+     "id": "pot",
+     "emoji": "🍲",
+     "label": "pot"
+    },
+    {
+     "id": "pan",
+     "emoji": "🍳",
+     "label": "pan"
+    },
+    {
+     "id": "mop",
+     "emoji": "🧹",
+     "label": "mop"
+    }
+   ],
+   "answer": "pot"
+  }
+ ],
+ "transfer": [
+  "spot",
+  "stomp",
+  "pop"
+ ],
+ "alien": [
+  {
+   "word": "dop",
+   "tokens": "d.d o.aa p.p"
+  },
+  {
+   "word": "smod",
+   "tokens": "s.s m.m o.aa d.d"
+  }
+ ],
+ "vocab": [
+  {
+   "word": "pond",
+   "meaning": "A pond is a small lake. Ducks swim on a pond."
+  }
+ ]
+}

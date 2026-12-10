@@ -1,7 +1,7 @@
 # Wonder Atlas
 
 Run `npm test` and `npm run build:shell` before submitting application changes.
-Stage explicit paths and keep the app repository code-only. Keep main linear and
+Stage explicit paths and keep franchise and R2 material out of the repository. Keep main linear and
 use normal non-force Git updates.
 
 ## Owner inbox
@@ -14,15 +14,26 @@ it. Decisions, questions and reviews don't go in the inbox: put them in your
 report or on the roadmap. Agents with Worker or Sites access should check the inbox at the start of a
 session and work through open items.
 
-Start content work with the [agent guide](AGENT-BRIEF.md). Store content, media, authoring sources
-and publishing state in the existing R2 bucket. Preserve existing credits and provenance.
+Start content work with the [agent guide](AGENT-BRIEF.md). Store published content, media and
+publishing state in the existing R2 bucket. Preserve existing credits and provenance.
 
-## Keep public Git code-only
+## Keep franchise and R2 material out of public Git
 
-Keep franchise titles, character and place names, quotes, media, content IDs,
-test fixtures derived from franchises, and custom pronunciation entries in R2 or
-a private working directory. Use invented names and neutral fixtures in public
-code, docs, tests, filenames, and commit messages.
+Git holds code and original text sources. Two kinds of material stay out of it,
+in R2 or a private working directory:
+
+- **Franchise or copyrighted material**: franchise titles, character and place
+  names, quotes, third-party media, content IDs, test fixtures derived from
+  franchises, custom pronunciation entries, and anything whose license does not
+  allow public redistribution. Use invented names and neutral fixtures in public
+  code, docs, tests, filenames, and commit messages.
+- **Anything R2 already holds**: published datasets, built `*-data.js` scripts,
+  generated media and audio, and other binaries. Commit the source a file is
+  built from, not the built file.
+
+Original, openly licensable authoring sources that R2 does not hold, such as the
+Learn to Read curriculum, lexicon, lessons, books and SVG art in `reading/`,
+belong in Git so they are reviewed and versioned with the code that checks them.
 
 Enable the public-content Git hooks once per checkout with
 `git config --local core.hooksPath .githooks`. If the checkout already uses

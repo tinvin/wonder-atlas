@@ -1,0 +1,69 @@
+{
+ "id": "B003",
+ "title": "Brin and Bud",
+ "afterLesson": 16,
+ "theme": "knights",
+ "genre": "fiction",
+ "names": [
+  "Brin",
+  "Bud"
+ ],
+ "credit": "Original text and illustrations, Wonder Atlas (Learn to Read).",
+ "readTogether": false,
+ "pages": [
+  {
+   "text": "Brin is on Bud. Bud is big and tan.",
+   "art": "B003-1.svg",
+   "alt": "A young knight in a silver helmet sits on a tan pony in a green field near a castle."
+  },
+  {
+   "text": "Brin and Bud trot to the pond.",
+   "art": "B003-2.svg",
+   "alt": "The knight and the pony trot toward a blue pond."
+  },
+  {
+   "text": "A bug is stuck in the mud! The bug is sad.",
+   "art": "B003-3.svg",
+   "alt": "A small green beetle is stuck in a patch of thick brown mud and looks sad."
+  },
+  {
+   "text": "Brin can get it. Brin can pick up the bug.",
+   "art": "B003-4.svg",
+   "alt": "The knight stands at the edge of the mud and lifts the beetle out with one hand."
+  },
+  {
+   "text": "The bug is not stuck. The bug can sit on Bud.",
+   "art": "B003-5.svg",
+   "alt": "The beetle sits happily on the pony's back while the knight smiles."
+  },
+  {
+   "text": "Brin and Bud and the bug trot back.",
+   "art": "B003-6.svg",
+   "alt": "At sunset the knight, the pony and the beetle trot home together toward the castle."
+  }
+ ],
+ "vocab": [
+  {
+   "word": "trot",
+   "meaning": "To trot is to run with short, quick steps, like a horse."
+  }
+ ],
+ "questions": [
+  {
+   "q": "What was stuck in the mud?",
+   "options": [
+    "a bug",
+    "a bun"
+   ],
+   "answer": "a bug"
+  },
+  {
+   "q": "Where did Brin and Bud trot to?",
+   "options": [
+    "the pond",
+    "the bus"
+   ],
+   "answer": "the pond"
+  }
+ ]
+}

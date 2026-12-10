@@ -1,0 +1,148 @@
+{
+ "id": "L042",
+ "names": [
+  "Ben",
+  "Jen"
+ ],
+ "oral": [
+  {
+   "type": "count-sounds",
+   "word": "sunset",
+   "answer": 6
+  },
+  {
+   "type": "first-sound",
+   "word": "bathtub",
+   "options": [
+    "bed",
+    "cup",
+    "dog"
+   ],
+   "answer": "bed"
+  },
+  {
+   "type": "rhyme",
+   "word": "pen",
+   "options": [
+    "hen",
+    "pig",
+    "cup"
+   ],
+   "answer": "hen"
+  },
+  {
+   "type": "delete-last",
+   "word": "pant",
+   "options": [
+    "pan",
+    "pat",
+    "pet"
+   ],
+   "answer": "pan"
+  }
+ ],
+ "blend": [
+  "sunset",
+  "bathtub",
+  "catfish",
+  "hilltop",
+  "sandpit",
+  "laptop"
+ ],
+ "wordLab": [
+  [
+   "dish",
+   "fish",
+   "fist",
+   "mist"
+  ]
+ ],
+ "spell": [
+  "sunset",
+  "catfish",
+  "padlock",
+  "upset"
+ ],
+ "tricky": [
+  {
+   "word": "people",
+   "heart": "eo",
+   "note": "In people, eo says /ee/."
+  }
+ ],
+ "sentences": [
+  {
+   "text": "The people sat on the hilltop at sunset.",
+   "pictures": [
+    "👥⛰️🌅",
+    "👥🛁",
+    "🐶⛰️🌅"
+   ],
+   "answer": "👥⛰️🌅"
+  },
+  {
+   "text": "Ben is in the bathtub with a duck.",
+   "question": {
+    "q": "Where is Ben?",
+    "options": [
+     "in the bathtub",
+     "on the hilltop"
+    ],
+    "answer": "in the bathtub"
+   }
+  },
+  {
+   "text": "Jen has a laptop on the desk.",
+   "pictures": [
+    "👧💻",
+    "👧📚",
+    "👦🎸"
+   ],
+   "answer": "👧💻"
+  }
+ ],
+ "readAndDo": [
+  {
+   "text": "Tap the catfish.",
+   "scene": [
+    {
+     "id": "catfish",
+     "emoji": "🐟",
+     "label": "catfish"
+    },
+    {
+     "id": "cat",
+     "emoji": "🐱",
+     "label": "cat"
+    },
+    {
+     "id": "dog",
+     "emoji": "🐶",
+     "label": "dog"
+    }
+   ],
+   "answer": "catfish"
+  }
+ ],
+ "transfer": [
+  "dustpan",
+  "handbag",
+  "backpack"
+ ],
+ "alien": [
+  {
+   "word": "fizbat",
+   "tokens": "f.f i.ih z.z b.b a.ae t.t"
+  },
+  {
+   "word": "tomlip",
+   "tokens": "t.t o.aa m.m l.l i.ih p.p"
+  }
+ ],
+ "vocab": [
+  {
+   "word": "hilltop",
+   "meaning": "A hilltop is the very top of a hill."
+  }
+ ]
+}

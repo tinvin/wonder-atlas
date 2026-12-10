@@ -1,0 +1,149 @@
+{
+ "id": "L010",
+ "names": [
+  "Kit",
+  "Sam"
+ ],
+ "oral": [
+  {
+   "type": "last-sound",
+   "word": "sock",
+   "options": [
+    "bike",
+    "bus",
+    "pig"
+   ],
+   "answer": "bike"
+  },
+  {
+   "type": "count-sounds",
+   "word": "duck",
+   "answer": 3
+  },
+  {
+   "type": "count-sounds",
+   "word": "snack",
+   "answer": 4
+  },
+  {
+   "type": "rhyme",
+   "word": "kick",
+   "options": [
+    "stick",
+    "kid",
+    "sock"
+   ],
+   "answer": "stick"
+  }
+ ],
+ "blend": [
+  "sock",
+  "kick",
+  "pick",
+  "sack",
+  "stick",
+  "snack"
+ ],
+ "wordLab": [
+  [
+   "pick",
+   "pack",
+   "sack",
+   "sock"
+  ],
+  [
+   "tick",
+   "stick",
+   "stack",
+   "snack"
+  ]
+ ],
+ "spell": [
+  "sock",
+  "kick",
+  "pack",
+  "sick"
+ ],
+ "tricky": [
+  {
+   "word": "no",
+   "heart": "o",
+   "note": "In no, o says its name, /oh/."
+  }
+ ],
+ "sentences": [
+  {
+   "text": "Kit can kick.",
+   "pictures": [
+    "🧒😴",
+    "🧒⚽",
+    "🐱⚽"
+   ],
+   "answer": "🧒⚽"
+  },
+  {
+   "text": "Sam got a snack.",
+   "pictures": [
+    "🧒🧦",
+    "🧒🧢",
+    "🧒🍪"
+   ],
+   "answer": "🧒🍪"
+  },
+  {
+   "text": "No, the sock is in the pot!",
+   "question": {
+    "q": "Where is the sock?",
+    "options": [
+     "in the sack",
+     "in the pot"
+    ],
+    "answer": "in the pot"
+   }
+  }
+ ],
+ "readAndDo": [
+  {
+   "text": "Tap the stick.",
+   "scene": [
+    {
+     "id": "sock",
+     "emoji": "🧦",
+     "label": "sock"
+    },
+    {
+     "id": "stick",
+     "emoji": "🪵",
+     "label": "stick"
+    },
+    {
+     "id": "cap",
+     "emoji": "🧢",
+     "label": "cap"
+    }
+   ],
+   "answer": "stick"
+  }
+ ],
+ "transfer": [
+  "dock",
+  "stock",
+  "tack"
+ ],
+ "alien": [
+  {
+   "word": "dack",
+   "tokens": "d.d a.ae ck.k"
+  },
+  {
+   "word": "gick",
+   "tokens": "g.g i.ih ck.k"
+  }
+ ],
+ "vocab": [
+  {
+   "word": "snack",
+   "meaning": "A snack is a little bit of food between meals."
+  }
+ ]
+}

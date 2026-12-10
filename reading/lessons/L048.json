@@ -1,0 +1,150 @@
+{
+ "id": "L048",
+ "names": [
+  "Pete",
+  "Kit"
+ ],
+ "oral": [
+  {
+   "type": "count-sounds",
+   "word": "these",
+   "answer": 3
+  },
+  {
+   "type": "rhyme",
+   "word": "Pete",
+   "options": [
+    "feet",
+    "pot",
+    "pat"
+   ],
+   "answer": "feet"
+  },
+  {
+   "type": "first-sound",
+   "word": "theme",
+   "options": [
+    "thumb",
+    "tip",
+    "mop"
+   ],
+   "answer": "thumb"
+  },
+  {
+   "type": "last-sound",
+   "word": "these",
+   "options": [
+    "nose",
+    "net",
+    "cup"
+   ],
+   "answer": "nose"
+  }
+ ],
+ "blend": [
+  "these",
+  "theme",
+  "compete",
+  "athlete",
+  "cube",
+  "stone"
+ ],
+ "wordLab": [
+  [
+   "them",
+   "theme",
+   "these",
+   "those"
+  ]
+ ],
+ "spell": [
+  "these",
+  "theme",
+  "kite",
+  "home"
+ ],
+ "tricky": [
+  {
+   "word": "only",
+   "heart": "o",
+   "note": "In only, o says /oa/ and y says /ee/."
+  }
+ ],
+ "sentences": [
+  {
+   "text": "Pete has only one sock.",
+   "question": {
+    "q": "How many socks does Pete have?",
+    "options": [
+     "only one",
+     "five"
+    ],
+    "answer": "only one"
+   }
+  },
+  {
+   "text": "Pete and Kit compete in a big swim.",
+   "question": {
+    "q": "What do Pete and Kit do?",
+    "options": [
+     "swim",
+     "ride bikes"
+    ],
+    "answer": "swim"
+   }
+  },
+  {
+   "text": "These are my bikes.",
+   "pictures": [
+    "🚲🚲",
+    "🪁🪁",
+    "🚲"
+   ],
+   "answer": "🚲🚲"
+  }
+ ],
+ "readAndDo": [
+  {
+   "text": "Tap these two cakes.",
+   "scene": [
+    {
+     "id": "cakes",
+     "emoji": "🎂🎂",
+     "label": "two cakes"
+    },
+    {
+     "id": "cake",
+     "emoji": "🎂",
+     "label": "one cake"
+    },
+    {
+     "id": "bones",
+     "emoji": "🦴🦴",
+     "label": "two bones"
+    }
+   ],
+   "answer": "cakes"
+  }
+ ],
+ "transfer": [
+  "complete",
+  "stripe",
+  "flame"
+ ],
+ "alien": [
+  {
+   "word": "blene",
+   "tokens": "b.b l.l e_e.iy n.n"
+  },
+  {
+   "word": "vete",
+   "tokens": "v.v e_e.iy t.t"
+  }
+ ],
+ "vocab": [
+  {
+   "word": "compete",
+   "meaning": "To compete is to try to win, like in a race."
+  }
+ ]
+}

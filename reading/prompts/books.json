@@ -1,0 +1,17 @@
+{
+ "books-shelf": "Here are your books. Tap a book to read it. Books with a lock open after more reading missions.",
+ "books-modes": "How do you want to read? Listen to Me: I read the book to you. Read With Me: you read, and you can tap a word to hear it. I'll Read It: you read it all by yourself. Read Together: we take turns.",
+ "books-locked": "This book is coming soon. Keep going with your reading missions to open it.",
+ "books-with-me": "You read. Tap a word if you need help. Hold a word, or use Sound it out, to see its sounds.",
+ "books-solo": "You read it all by yourself. If you get stuck, tap Help.",
+ "books-together": "Let's take turns. I read the story pages, and you read your pages.",
+ "books-your-turn": "Your turn to read.",
+ "books-help-on": "Tap a word to hear it.",
+ "books-sound-out": "Tap a word to see its sounds.",
+ "books-words": "Some words from the book.",
+ "books-questions": "Let's think about the book.",
+ "books-try-again": "Good try. Read the question again and have another go.",
+ "books-answer-was": "Good try. Here is the answer.",
+ "books-right": "Yes, that's right!",
+ "books-done": "You finished the book. Great reading!"
+}

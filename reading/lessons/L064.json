@@ -1,0 +1,150 @@
+{
+ "id": "L064",
+ "names": [
+  "Kit",
+  "Meg"
+ ],
+ "oral": [
+  {
+   "type": "count-sounds",
+   "word": "star",
+   "answer": 4
+  },
+  {
+   "type": "rhyme",
+   "word": "car",
+   "options": [
+    "star",
+    "cat",
+    "cup"
+   ],
+   "answer": "star"
+  },
+  {
+   "type": "first-sound",
+   "word": "park",
+   "options": [
+    "pig",
+    "dog",
+    "sun"
+   ],
+   "answer": "pig"
+  },
+  {
+   "type": "last-sound",
+   "word": "farm",
+   "options": [
+    "jam",
+    "fan",
+    "fig"
+   ],
+   "answer": "jam"
+  }
+ ],
+ "blend": [
+  "car",
+  "star",
+  "park",
+  "farm",
+  "shark",
+  "jar"
+ ],
+ "wordLab": [
+  [
+   "bar",
+   "barn",
+   "yarn",
+   "yard"
+  ]
+ ],
+ "spell": [
+  "car",
+  "star",
+  "jar",
+  "park"
+ ],
+ "tricky": [
+  {
+   "word": "heart",
+   "heart": "ea",
+   "note": "In heart, ea says /ar/ with the r."
+  }
+ ],
+ "sentences": [
+  {
+   "text": "The farm has a barn and six pigs.",
+   "question": {
+    "q": "What does the farm have?",
+    "options": [
+     "a barn and six pigs",
+     "a car and a jar"
+    ],
+    "answer": "a barn and six pigs"
+   }
+  },
+  {
+   "text": "Kit can spot a star in the dark.",
+   "pictures": [
+    "⭐🌙",
+    "☀️🏖️",
+    "🌧️"
+   ],
+   "answer": "⭐🌙"
+  },
+  {
+   "text": "Meg put a big red heart on the card.",
+   "question": {
+    "q": "What did Meg put on the card?",
+    "options": [
+     "a red heart",
+     "a star"
+    ],
+    "answer": "a red heart"
+   }
+  }
+ ],
+ "readAndDo": [
+  {
+   "text": "Tap the shark.",
+   "scene": [
+    {
+     "id": "shark",
+     "emoji": "🦈",
+     "label": "shark"
+    },
+    {
+     "id": "car",
+     "emoji": "🚗",
+     "label": "car"
+    },
+    {
+     "id": "star",
+     "emoji": "⭐",
+     "label": "star"
+    }
+   ],
+   "answer": "shark"
+  }
+ ],
+ "transfer": [
+  "scarf",
+  "sharp",
+  "harp"
+ ],
+ "alien": [
+  {
+   "word": "zarp",
+   "tokens": "z.z ar.aa+r p.p"
+  },
+  {
+   "word": "blarn",
+   "tokens": "b.b l.l ar.aa+r n.n"
+  }
+ ],
+ "vocab": [
+  {
+   "word": "barn",
+   "meaning": "A barn is a big farm building for animals and hay."
+  }
+ ]
+}

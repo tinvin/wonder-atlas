@@ -1,0 +1,149 @@
+{
+ "id": "L067",
+ "names": [
+  "Kit"
+ ],
+ "oral": [
+  {
+   "type": "count-sounds",
+   "word": "bird",
+   "answer": 3
+  },
+  {
+   "type": "rhyme",
+   "word": "girl",
+   "options": [
+    "curl",
+    "gum",
+    "goat"
+   ],
+   "answer": "curl"
+  },
+  {
+   "type": "first-sound",
+   "word": "turn",
+   "options": [
+    "tap",
+    "bed",
+    "sun"
+   ],
+   "answer": "tap"
+  },
+  {
+   "type": "last-sound",
+   "word": "shirt",
+   "options": [
+    "cat",
+    "ship",
+    "sun"
+   ],
+   "answer": "cat"
+  }
+ ],
+ "blend": [
+  "bird",
+  "girl",
+  "shirt",
+  "fur",
+  "turn",
+  "purple"
+ ],
+ "wordLab": [
+  [
+   "burn",
+   "turn",
+   "torn",
+   "corn"
+  ]
+ ],
+ "spell": [
+  "bird",
+  "girl",
+  "shirt",
+  "turn"
+ ],
+ "tricky": [
+  {
+   "word": "learn",
+   "heart": "ear",
+   "note": "In learn, ear says /er/."
+  }
+ ],
+ "sentences": [
+  {
+   "text": "The girl has a purple shirt.",
+   "question": {
+    "q": "What does the girl have?",
+    "options": [
+     "a purple shirt",
+     "a yellow bird"
+    ],
+    "answer": "a purple shirt"
+   }
+  },
+  {
+   "text": "Kit will learn to surf.",
+   "pictures": [
+    "🧒🏄",
+    "🧒🚲",
+    "🐶🏄"
+   ],
+   "answer": "🧒🏄"
+  },
+  {
+   "text": "It is my turn to feed the bird.",
+   "question": {
+    "q": "What will I feed?",
+    "options": [
+     "the bird",
+     "the fish"
+    ],
+    "answer": "the bird"
+   }
+  }
+ ],
+ "readAndDo": [
+  {
+   "text": "Tap the bird.",
+   "scene": [
+    {
+     "id": "bird",
+     "emoji": "🐦",
+     "label": "bird"
+    },
+    {
+     "id": "girl",
+     "emoji": "👧",
+     "label": "girl"
+    },
+    {
+     "id": "turtle",
+     "emoji": "🐢",
+     "label": "turtle"
+    }
+   ],
+   "answer": "bird"
+  }
+ ],
+ "transfer": [
+  "dirt",
+  "burst",
+  "skirt"
+ ],
+ "alien": [
+  {
+   "word": "glurb",
+   "tokens": "g.g l.l ur.er b.b"
+  },
+  {
+   "word": "sirf",
+   "tokens": "s.s ir.er f.f"
+  }
+ ],
+ "vocab": [
+  {
+   "word": "fur",
+   "meaning": "Fur is the soft, thick hair on an animal."
+  }
+ ]
+}

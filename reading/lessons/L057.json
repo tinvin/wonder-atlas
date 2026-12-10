@@ -1,0 +1,149 @@
+{
+ "id": "L057",
+ "names": [
+  "Tom"
+ ],
+ "oral": [
+  {
+   "type": "count-sounds",
+   "word": "sheep",
+   "answer": 3
+  },
+  {
+   "type": "rhyme",
+   "word": "bee",
+   "options": [
+    "tree",
+    "bed",
+    "bat"
+   ],
+   "answer": "tree"
+  },
+  {
+   "type": "first-sound",
+   "word": "feet",
+   "options": [
+    "fan",
+    "sun",
+    "pig"
+   ],
+   "answer": "fan"
+  },
+  {
+   "type": "last-sound",
+   "word": "seed",
+   "options": [
+    "red",
+    "sun",
+    "cat"
+   ],
+   "answer": "red"
+  }
+ ],
+ "blend": [
+  "tree",
+  "bee",
+  "feet",
+  "sheep",
+  "green",
+  "sleep"
+ ],
+ "wordLab": [
+  [
+   "see",
+   "seed",
+   "feed",
+   "feet"
+  ]
+ ],
+ "spell": [
+  "tree",
+  "bee",
+  "feet",
+  "sheep"
+ ],
+ "tricky": [
+  {
+   "word": "been",
+   "heart": "ee",
+   "note": "In been, ee says /i/."
+  }
+ ],
+ "sentences": [
+  {
+   "text": "A bee sat on my feet.",
+   "pictures": [
+    "🐝🦶",
+    "🐝🌸",
+    "🐞🦶"
+   ],
+   "answer": "🐝🦶"
+  },
+  {
+   "text": "Tom has been to see the queen.",
+   "question": {
+    "q": "Who did Tom see?",
+    "options": [
+     "the queen",
+     "the sheep"
+    ],
+    "answer": "the queen"
+   }
+  },
+  {
+   "text": "Six sheep sleep by the tree.",
+   "question": {
+    "q": "What do the sheep do?",
+    "options": [
+     "sleep",
+     "jump"
+    ],
+    "answer": "sleep"
+   }
+  }
+ ],
+ "readAndDo": [
+  {
+   "text": "Tap the green tree.",
+   "scene": [
+    {
+     "id": "tree",
+     "emoji": "🌳",
+     "label": "green tree"
+    },
+    {
+     "id": "apple",
+     "emoji": "🍎",
+     "label": "red apple"
+    },
+    {
+     "id": "sheep",
+     "emoji": "🐑",
+     "label": "sheep"
+    }
+   ],
+   "answer": "tree"
+  }
+ ],
+ "transfer": [
+  "weed",
+  "peel",
+  "sweet"
+ ],
+ "alien": [
+  {
+   "word": "feem",
+   "tokens": "f.f ee.iy m.m"
+  },
+  {
+   "word": "sneet",
+   "tokens": "s.s n.n ee.iy t.t"
+  }
+ ],
+ "vocab": [
+  {
+   "word": "seed",
+   "meaning": "A seed is a tiny thing you plant to grow a new plant."
+  }
+ ]
+}

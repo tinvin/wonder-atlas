@@ -1,0 +1,155 @@
+{
+ "id": "L014",
+ "names": [
+  "Kit"
+ ],
+ "oral": [
+  {
+   "type": "first-sound",
+   "word": "rabbit",
+   "options": [
+    "rain",
+    "sun",
+    "pig"
+   ],
+   "answer": "rain"
+  },
+  {
+   "type": "count-sounds",
+   "word": "drum",
+   "answer": 4
+  },
+  {
+   "type": "rhyme",
+   "word": "rock",
+   "options": [
+    "sock",
+    "rat",
+    "run"
+   ],
+   "answer": "sock"
+  },
+  {
+   "type": "delete-first",
+   "word": "trip",
+   "options": [
+    "rip",
+    "tip",
+    "trap"
+   ],
+   "answer": "rip"
+  }
+ ],
+ "blend": [
+  "red",
+  "run",
+  "rug",
+  "drum",
+  "truck",
+  "trap"
+ ],
+ "wordLab": [
+  [
+   "rat",
+   "ran",
+   "run",
+   "rug"
+  ],
+  [
+   "rip",
+   "trip",
+   "trap",
+   "tap"
+  ]
+ ],
+ "spell": [
+  "red",
+  "run",
+  "rug",
+  "drum"
+ ],
+ "tricky": [
+  {
+   "word": "said",
+   "heart": "ai",
+   "note": "In said, ai says /e/."
+  }
+ ],
+ "sentences": [
+  {
+   "text": "The red truck got stuck.",
+   "question": {
+    "q": "What got stuck?",
+    "options": [
+     "the red drum",
+     "the red truck"
+    ],
+    "answer": "the red truck"
+   }
+  },
+  {
+   "text": "Kit said, \"I can run!\"",
+   "pictures": [
+    "🧒🏃",
+    "🧒😴",
+    "🐢"
+   ],
+   "answer": "🧒🏃"
+  },
+  {
+   "text": "A rat sat on a rug.",
+   "question": {
+    "q": "Where did the rat sit?",
+    "options": [
+     "on a rock",
+     "on a rug"
+    ],
+    "answer": "on a rug"
+   }
+  }
+ ],
+ "readAndDo": [
+  {
+   "text": "Tap the drum.",
+   "scene": [
+    {
+     "id": "truck",
+     "emoji": "🚚",
+     "label": "truck"
+    },
+    {
+     "id": "rock",
+     "emoji": "🪨",
+     "label": "rock"
+    },
+    {
+     "id": "drum",
+     "emoji": "🥁",
+     "label": "drum"
+    }
+   ],
+   "answer": "drum"
+  }
+ ],
+ "transfer": [
+  "grin",
+  "crisp",
+  "strap"
+ ],
+ "alien": [
+  {
+   "word": "trem",
+   "tokens": "t.t r.r e.eh m.m"
+  },
+  {
+   "word": "grap",
+   "tokens": "g.g r.r a.ae p.p"
+  }
+ ],
+ "vocab": [
+  {
+   "word": "rag",
+   "meaning": "A rag is an old bit of cloth for cleaning."
+  }
+ ]
+}

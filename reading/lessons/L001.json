@@ -1,0 +1,128 @@
+{
+ "id": "L001",
+ "names": [
+  "Pat"
+ ],
+ "oral": [
+  {
+   "type": "first-sound",
+   "word": "sun",
+   "options": [
+    "sock",
+    "map",
+    "dog"
+   ],
+   "answer": "sock"
+  },
+  {
+   "type": "first-sound",
+   "word": "top",
+   "options": [
+    "fish",
+    "tent",
+    "bed"
+   ],
+   "answer": "tent"
+  },
+  {
+   "type": "count-sounds",
+   "word": "sat",
+   "answer": 3
+  },
+  {
+   "type": "rhyme",
+   "word": "cat",
+   "options": [
+    "hat",
+    "dog",
+    "sun"
+   ],
+   "answer": "hat"
+  }
+ ],
+ "blend": [
+  "at",
+  "sat",
+  "pat",
+  "tap",
+  "sap"
+ ],
+ "wordLab": [
+  [
+   "at",
+   "sat",
+   "sap",
+   "tap"
+  ]
+ ],
+ "spell": [
+  "at",
+  "sat",
+  "tap",
+  "pat"
+ ],
+ "tricky": [],
+ "sentences": [
+  {
+   "text": "Pat sat.",
+   "pictures": [
+    "🧒🪑",
+    "🧒🏃",
+    "🐶🛏️"
+   ],
+   "answer": "🧒🪑"
+  },
+  {
+   "text": "Tap, tap, tap!",
+   "pictures": [
+    "👆🥁",
+    "😴",
+    "🍎"
+   ],
+   "answer": "👆🥁"
+  }
+ ],
+ "readAndDo": [
+  {
+   "text": "Tap at Pat.",
+   "scene": [
+    {
+     "id": "pat",
+     "emoji": "🧒",
+     "label": "Pat"
+    },
+    {
+     "id": "tree",
+     "emoji": "🌳",
+     "label": "tree"
+    },
+    {
+     "id": "sun",
+     "emoji": "☀️",
+     "label": "sun"
+    }
+   ],
+   "answer": "pat"
+  }
+ ],
+ "transfer": [
+  "past",
+  "spat"
+ ],
+ "alien": [
+  {
+   "word": "tas",
+   "tokens": "t.t a.ae s.s"
+  },
+  {
+   "word": "tapt",
+   "tokens": "t.t a.ae p.p t.t"
+  }
+ ],
+ "vocab": [
+  {
+   "word": "sap",
+   "meaning": "Sap is sticky juice inside a tree."
+  }
+ ]
+}

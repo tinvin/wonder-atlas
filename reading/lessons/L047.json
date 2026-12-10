@@ -1,0 +1,147 @@
+{
+ "id": "L047",
+ "names": [
+  "Max",
+  "Pat"
+ ],
+ "oral": [
+  {
+   "type": "count-sounds",
+   "word": "cube",
+   "answer": 4
+  },
+  {
+   "type": "rhyme",
+   "word": "tune",
+   "options": [
+    "dune",
+    "tin",
+    "ten"
+   ],
+   "answer": "dune"
+  },
+  {
+   "type": "first-sound",
+   "word": "mule",
+   "options": [
+    "map",
+    "nut",
+    "lip"
+   ],
+   "answer": "map"
+  },
+  {
+   "type": "delete-last",
+   "word": "cute",
+   "options": [
+    "cue",
+    "cut",
+    "cat"
+   ],
+   "answer": "cue"
+  }
+ ],
+ "blend": [
+  "cube",
+  "mule",
+  "cute",
+  "tube",
+  "tune",
+  "flute"
+ ],
+ "wordLab": [
+  [
+   "cub",
+   "cube",
+   "tube",
+   "tub"
+  ]
+ ],
+ "spell": [
+  "cube",
+  "tube",
+  "cute",
+  "flute"
+ ],
+ "tricky": [
+  {
+   "word": "gone",
+   "heart": "o",
+   "note": "In gone, o says /o/ and the e does not change it."
+  }
+ ],
+ "sentences": [
+  {
+   "text": "Max has a flute and a drum.",
+   "question": {
+    "q": "What does Max have?",
+    "options": [
+     "a flute and a drum",
+     "a tube and a cube"
+    ],
+    "answer": "a flute and a drum"
+   }
+  },
+  {
+   "text": "The cake is all gone.",
+   "pictures": [
+    "🍽️",
+    "🎂"
+   ],
+   "answer": "🍽️"
+  },
+  {
+   "text": "Pat has a cute pup.",
+   "pictures": [
+    "🧒🐶",
+    "🧒🐱",
+    "🧒🐍"
+   ],
+   "answer": "🧒🐶"
+  }
+ ],
+ "readAndDo": [
+  {
+   "text": "Tap the cube.",
+   "scene": [
+    {
+     "id": "cube",
+     "emoji": "🧊",
+     "label": "cube"
+    },
+    {
+     "id": "cake",
+     "emoji": "🎂",
+     "label": "cake"
+    },
+    {
+     "id": "bone",
+     "emoji": "🦴",
+     "label": "bone"
+    }
+   ],
+   "answer": "cube"
+  }
+ ],
+ "transfer": [
+  "dune",
+  "prune",
+  "rule"
+ ],
+ "alien": [
+  {
+   "word": "zube",
+   "tokens": "z.z u_e.uw b.b"
+  },
+  {
+   "word": "plute",
+   "tokens": "p.p l.l u_e.uw t.t"
+  }
+ ],
+ "vocab": [
+  {
+   "word": "mule",
+   "meaning": "A mule is an animal like a horse, with long ears."
+  }
+ ]
+}

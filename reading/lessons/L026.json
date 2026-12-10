@@ -1,0 +1,158 @@
+{
+ "id": "L026",
+ "names": [
+  "Jen"
+ ],
+ "oral": [
+  {
+   "type": "first-sound",
+   "word": "zip",
+   "options": [
+    "zoo",
+    "sun",
+    "bee"
+   ],
+   "answer": "zoo"
+  },
+  {
+   "type": "count-sounds",
+   "word": "buzz",
+   "answer": 3
+  },
+  {
+   "type": "rhyme",
+   "word": "zip",
+   "options": [
+    "lip",
+    "zap",
+    "zoo"
+   ],
+   "answer": "lip"
+  },
+  {
+   "type": "last-sound",
+   "word": "buzz",
+   "options": [
+    "nose",
+    "bus",
+    "cup"
+   ],
+   "answer": "nose"
+  }
+ ],
+ "blend": [
+  "zip",
+  "zap",
+  "zigzag",
+  "buzz",
+  "fizz"
+ ],
+ "wordLab": [
+  [
+   "zip",
+   "zap",
+   "lap",
+   "lip"
+  ],
+  [
+   "fizz",
+   "fuzz",
+   "buzz"
+  ]
+ ],
+ "spell": [
+  "zip",
+  "zap",
+  "buzz",
+  "fizz"
+ ],
+ "tricky": [
+  {
+   "word": "come",
+   "heart": "o",
+   "note": "In come, o says /u/ and the e is quiet."
+  },
+  {
+   "word": "some",
+   "heart": "o",
+   "note": "In some, o says /u/ and the e is quiet."
+  }
+ ],
+ "sentences": [
+  {
+   "text": "Come and zip up the tent.",
+   "question": {
+    "q": "What can you zip up?",
+    "options": [
+     "the bus",
+     "the tent"
+    ],
+    "answer": "the tent"
+   }
+  },
+  {
+   "text": "Some bugs buzz.",
+   "pictures": [
+    "🐝",
+    "🐶",
+    "🐟"
+   ],
+   "answer": "🐝"
+  },
+  {
+   "text": "Come and get some jam, Jen!",
+   "question": {
+    "q": "What can Jen get?",
+    "options": [
+     "some ham",
+     "some jam"
+    ],
+    "answer": "some jam"
+   }
+  }
+ ],
+ "readAndDo": [
+  {
+   "text": "Tap the zigzag.",
+   "scene": [
+    {
+     "id": "dot",
+     "emoji": "⚫",
+     "label": "dot"
+    },
+    {
+     "id": "box",
+     "emoji": "📦",
+     "label": "box"
+    },
+    {
+     "id": "zigzag",
+     "emoji": "⚡",
+     "label": "zigzag"
+    }
+   ],
+   "answer": "zigzag"
+  }
+ ],
+ "transfer": [
+  "zest",
+  "jazz",
+  "zips"
+ ],
+ "alien": [
+  {
+   "word": "zub",
+   "tokens": "z.z u.ah b.b"
+  },
+  {
+   "word": "vozz",
+   "tokens": "v.v o.aa zz.z"
+  }
+ ],
+ "vocab": [
+  {
+   "word": "zigzag",
+   "meaning": "A zigzag line goes up, down, up, down, with sharp points."
+  }
+ ]
+}

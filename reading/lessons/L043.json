@@ -1,0 +1,149 @@
+{
+ "id": "L043",
+ "names": [
+  "Max"
+ ],
+ "oral": [
+  {
+   "type": "count-sounds",
+   "word": "rabbit",
+   "answer": 5
+  },
+  {
+   "type": "rhyme",
+   "word": "kitten",
+   "options": [
+    "mitten",
+    "kitchen",
+    "rabbit"
+   ],
+   "answer": "mitten"
+  },
+  {
+   "type": "first-sound",
+   "word": "lemon",
+   "options": [
+    "leg",
+    "man",
+    "sun"
+   ],
+   "answer": "leg"
+  },
+  {
+   "type": "last-sound",
+   "word": "napkin",
+   "options": [
+    "pen",
+    "cat",
+    "dog"
+   ],
+   "answer": "pen"
+  }
+ ],
+ "blend": [
+  "lemon",
+  "chicken",
+  "kitchen",
+  "napkin",
+  "muffin",
+  "wagon"
+ ],
+ "wordLab": [
+  [
+   "pet",
+   "pit",
+   "pin",
+   "tin"
+  ]
+ ],
+ "spell": [
+  "napkin",
+  "lemon",
+  "muffin",
+  "chicken"
+ ],
+ "tricky": [
+  {
+   "word": "water",
+   "heart": "a",
+   "note": "In water, a says /aw/."
+  }
+ ],
+ "sentences": [
+  {
+   "text": "The chicken is in the kitchen.",
+   "question": {
+    "q": "Where is the chicken?",
+    "options": [
+     "in the kitchen",
+     "in the bathtub"
+    ],
+    "answer": "in the kitchen"
+   }
+  },
+  {
+   "text": "Max has a napkin and a lemon.",
+   "pictures": [
+    "🧒🍋",
+    "🧒🍎",
+    "🐶🍋"
+   ],
+   "answer": "🧒🍋"
+  },
+  {
+   "text": "The chicken drinks water from a dish.",
+   "question": {
+    "q": "What does the chicken drink?",
+    "options": [
+     "water",
+     "milk"
+    ],
+    "answer": "water"
+   }
+  }
+ ],
+ "readAndDo": [
+  {
+   "text": "Tap the lemon.",
+   "scene": [
+    {
+     "id": "lemon",
+     "emoji": "🍋",
+     "label": "lemon"
+    },
+    {
+     "id": "melon",
+     "emoji": "🍈",
+     "label": "melon"
+    },
+    {
+     "id": "button",
+     "emoji": "🔘",
+     "label": "button"
+    }
+   ],
+   "answer": "lemon"
+  }
+ ],
+ "transfer": [
+  "magnet",
+  "dentist",
+  "seven"
+ ],
+ "alien": [
+  {
+   "word": "gobit",
+   "tokens": "g.g o.aa b.b i.ax t.t"
+  },
+  {
+   "word": "tumlet",
+   "tokens": "t.t u.ah m.m l.l e.ax t.t"
+  }
+ ],
+ "vocab": [
+  {
+   "word": "napkin",
+   "meaning": "A napkin is a cloth or paper to wipe your mouth when you eat."
+  }
+ ]
+}

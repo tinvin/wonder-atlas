@@ -1,0 +1,150 @@
+{
+ "id": "L044",
+ "names": [
+  "Sam",
+  "Kit"
+ ],
+ "oral": [
+  {
+   "type": "count-sounds",
+   "word": "cake",
+   "answer": 3
+  },
+  {
+   "type": "rhyme",
+   "word": "game",
+   "options": [
+    "name",
+    "gum",
+    "cat"
+   ],
+   "answer": "name"
+  },
+  {
+   "type": "first-sound",
+   "word": "lake",
+   "options": [
+    "leg",
+    "cat",
+    "sun"
+   ],
+   "answer": "leg"
+  },
+  {
+   "type": "delete-first",
+   "word": "gate",
+   "options": [
+    "ate",
+    "get",
+    "gap"
+   ],
+   "answer": "ate"
+  }
+ ],
+ "blend": [
+  "cake",
+  "game",
+  "gate",
+  "cave",
+  "lake",
+  "snake"
+ ],
+ "wordLab": [
+  [
+   "cap",
+   "cape",
+   "tape",
+   "tame"
+  ]
+ ],
+ "spell": [
+  "cake",
+  "game",
+  "gate",
+  "snake"
+ ],
+ "tricky": [
+  {
+   "word": "eye",
+   "heart": "eye",
+   "note": "The whole word eye says /ie/."
+  }
+ ],
+ "sentences": [
+  {
+   "text": "Sam made a big cake.",
+   "pictures": [
+    "🧒🎂",
+    "🧒🍕",
+    "🐶🎂"
+   ],
+   "answer": "🧒🎂"
+  },
+  {
+   "text": "The snake is by the lake.",
+   "question": {
+    "q": "Where is the snake?",
+    "options": [
+     "by the lake",
+     "in a cave"
+    ],
+    "answer": "by the lake"
+   }
+  },
+  {
+   "text": "Kit shut one eye and gave a wave.",
+   "question": {
+    "q": "What did Kit shut?",
+    "options": [
+     "one eye",
+     "the gate"
+    ],
+    "answer": "one eye"
+   }
+  }
+ ],
+ "readAndDo": [
+  {
+   "text": "Tap the cake.",
+   "scene": [
+    {
+     "id": "cake",
+     "emoji": "🎂",
+     "label": "cake"
+    },
+    {
+     "id": "snake",
+     "emoji": "🐍",
+     "label": "snake"
+    },
+    {
+     "id": "plane",
+     "emoji": "✈️",
+     "label": "plane"
+    }
+   ],
+   "answer": "cake"
+  }
+ ],
+ "transfer": [
+  "shade",
+  "blade",
+  "crate"
+ ],
+ "alien": [
+  {
+   "word": "zake",
+   "tokens": "z.z a_e.ey k.k"
+  },
+  {
+   "word": "plame",
+   "tokens": "p.p l.l a_e.ey m.m"
+  }
+ ],
+ "vocab": [
+  {
+   "word": "cave",
+   "meaning": "A cave is a big hole in the side of a hill or a rock."
+  }
+ ]
+}

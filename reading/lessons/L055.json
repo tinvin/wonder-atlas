@@ -1,0 +1,150 @@
+{
+ "id": "L055",
+ "names": [
+  "Meg",
+  "Pat"
+ ],
+ "oral": [
+  {
+   "type": "count-sounds",
+   "word": "train",
+   "answer": 4
+  },
+  {
+   "type": "rhyme",
+   "word": "rain",
+   "options": [
+    "train",
+    "ran",
+    "run"
+   ],
+   "answer": "train"
+  },
+  {
+   "type": "first-sound",
+   "word": "snail",
+   "options": [
+    "sun",
+    "net",
+    "lip"
+   ],
+   "answer": "sun"
+  },
+  {
+   "type": "last-sound",
+   "word": "tail",
+   "options": [
+    "bell",
+    "tap",
+    "tin"
+   ],
+   "answer": "bell"
+  }
+ ],
+ "blend": [
+  "rain",
+  "train",
+  "tail",
+  "snail",
+  "paint",
+  "chain"
+ ],
+ "wordLab": [
+  [
+   "rain",
+   "train",
+   "trail",
+   "tail"
+  ]
+ ],
+ "spell": [
+  "rain",
+  "tail",
+  "snail",
+  "paint"
+ ],
+ "tricky": [
+  {
+   "word": "great",
+   "heart": "ea",
+   "note": "In great, ea says /ay/."
+  }
+ ],
+ "sentences": [
+  {
+   "text": "We got wet in the rain.",
+   "pictures": [
+    "🧒🌧️",
+    "🧒☀️",
+    "🐶☀️"
+   ],
+   "answer": "🧒🌧️"
+  },
+  {
+   "text": "Meg had a great time on the train.",
+   "question": {
+    "q": "What did Meg ride on?",
+    "options": [
+     "the train",
+     "a snail"
+    ],
+    "answer": "the train"
+   }
+  },
+  {
+   "text": "Pat will paint the gate.",
+   "question": {
+    "q": "What will Pat paint?",
+    "options": [
+     "the gate",
+     "the cake"
+    ],
+    "answer": "the gate"
+   }
+  }
+ ],
+ "readAndDo": [
+  {
+   "text": "Tap the snail.",
+   "scene": [
+    {
+     "id": "snail",
+     "emoji": "🐌",
+     "label": "snail"
+    },
+    {
+     "id": "train",
+     "emoji": "🚂",
+     "label": "train"
+    },
+    {
+     "id": "chain",
+     "emoji": "⛓️",
+     "label": "chain"
+    }
+   ],
+   "answer": "snail"
+  }
+ ],
+ "transfer": [
+  "drain",
+  "sail",
+  "grain"
+ ],
+ "alien": [
+  {
+   "word": "gaim",
+   "tokens": "g.g ai.ey m.m"
+  },
+  {
+   "word": "flain",
+   "tokens": "f.f l.l ai.ey n.n"
+  }
+ ],
+ "vocab": [
+  {
+   "word": "chain",
+   "meaning": "A chain is a line of metal rings joined together."
+  }
+ ]
+}

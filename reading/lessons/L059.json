@@ -1,0 +1,155 @@
+{
+ "id": "L059",
+ "names": [
+  "Max",
+  "Sam",
+  "Pat"
+ ],
+ "oral": [
+  {
+   "type": "count-sounds",
+   "word": "bread",
+   "answer": 4
+  },
+  {
+   "type": "rhyme",
+   "word": "head",
+   "options": [
+    "bed",
+    "hat",
+    "hid"
+   ],
+   "answer": "bed"
+  },
+  {
+   "type": "first-sound",
+   "word": "heavy",
+   "options": [
+    "hat",
+    "van",
+    "dog"
+   ],
+   "answer": "hat"
+  },
+  {
+   "type": "last-sound",
+   "word": "ready",
+   "options": [
+    "tree",
+    "red",
+    "rat"
+   ],
+   "answer": "tree"
+  }
+ ],
+ "blend": [
+  "bread",
+  "head",
+  "ready",
+  "heavy",
+  "spread",
+  "eat"
+ ],
+ "wordLab": [
+  [
+   "bread",
+   "tread",
+   "thread"
+  ]
+ ],
+ "spell": [
+  "bread",
+  "head",
+  "ready",
+  "heavy"
+ ],
+ "tricky": [
+  {
+   "word": "word",
+   "heart": "or",
+   "note": "In word, or says /er/."
+  },
+  {
+   "word": "work",
+   "heart": "or",
+   "note": "In work, or says /er/."
+  }
+ ],
+ "sentences": [
+  {
+   "text": "Max put jam on his bread.",
+   "pictures": [
+    "🧒🍞",
+    "🧒🍎",
+    "🐶🍞"
+   ],
+   "answer": "🧒🍞"
+  },
+  {
+   "text": "Sam has to work. He is not ready to play.",
+   "question": {
+    "q": "Is Sam ready to play?",
+    "options": [
+     "no",
+     "yes"
+    ],
+    "answer": "no"
+   }
+  },
+  {
+   "text": "Pat can read the word.",
+   "question": {
+    "q": "What can Pat read?",
+    "options": [
+     "the word",
+     "the bread"
+    ],
+    "answer": "the word"
+   }
+  }
+ ],
+ "readAndDo": [
+  {
+   "text": "Tap the bread.",
+   "scene": [
+    {
+     "id": "bread",
+     "emoji": "🍞",
+     "label": "bread"
+    },
+    {
+     "id": "cheese",
+     "emoji": "🧀",
+     "label": "cheese"
+    },
+    {
+     "id": "egg",
+     "emoji": "🥚",
+     "label": "egg"
+    }
+   ],
+   "answer": "bread"
+  }
+ ],
+ "transfer": [
+  "instead",
+  "steady",
+  "health"
+ ],
+ "alien": [
+  {
+   "word": "chead",
+   "tokens": "ch.ch ea.eh d.d"
+  },
+  {
+   "word": "fleab",
+   "tokens": "f.f l.l ea.eh b.b"
+  }
+ ],
+ "vocab": [
+  {
+   "word": "heavy",
+   "meaning": "Heavy means hard to lift."
+  }
+ ]
+}

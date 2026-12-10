@@ -1,0 +1,153 @@
+{
+ "id": "L018",
+ "names": [
+  "Kit"
+ ],
+ "oral": [
+  {
+   "type": "first-sound",
+   "word": "leg",
+   "options": [
+    "lion",
+    "bed",
+    "sun"
+   ],
+   "answer": "lion"
+  },
+  {
+   "type": "count-sounds",
+   "word": "flag",
+   "answer": 4
+  },
+  {
+   "type": "rhyme",
+   "word": "log",
+   "options": [
+    "dog",
+    "lip",
+    "leg"
+   ],
+   "answer": "dog"
+  },
+  {
+   "type": "last-sound",
+   "word": "bell",
+   "options": [
+    "doll",
+    "bed",
+    "sun"
+   ],
+   "answer": "doll"
+  }
+ ],
+ "blend": [
+  "leg",
+  "lip",
+  "log",
+  "lamp",
+  "flag",
+  "clock"
+ ],
+ "wordLab": [
+  [
+   "lip",
+   "lap",
+   "clap",
+   "flap"
+  ],
+  [
+   "lock",
+   "clock",
+   "block",
+   "black"
+  ]
+ ],
+ "spell": [
+  "leg",
+  "lid",
+  "log",
+  "flag"
+ ],
+ "tricky": [
+  {
+   "word": "they",
+   "heart": "ey",
+   "note": "In they, ey says /ay/. You will learn th soon."
+  }
+ ],
+ "sentences": [
+  {
+   "text": "They sat on a log.",
+   "pictures": [
+    "🧒🧒🪵",
+    "🧒🧒🛏️",
+    "🐸🪵"
+   ],
+   "answer": "🧒🧒🪵"
+  },
+  {
+   "text": "The lid is on the pot.",
+   "question": {
+    "q": "Where is the lid?",
+    "options": [
+     "on the pot",
+     "on the pan"
+    ],
+    "answer": "on the pot"
+   }
+  },
+  {
+   "text": "Kit got a black flag.",
+   "pictures": [
+    "🧒🏳️",
+    "🧒🐸",
+    "🧒🏴"
+   ],
+   "answer": "🧒🏴"
+  }
+ ],
+ "readAndDo": [
+  {
+   "text": "Tap the clock.",
+   "scene": [
+    {
+     "id": "clock",
+     "emoji": "🕐",
+     "label": "clock"
+    },
+    {
+     "id": "lock",
+     "emoji": "🔒",
+     "label": "lock"
+    },
+    {
+     "id": "log",
+     "emoji": "🪵",
+     "label": "log"
+    }
+   ],
+   "answer": "clock"
+  }
+ ],
+ "transfer": [
+  "slip",
+  "plum",
+  "melt"
+ ],
+ "alien": [
+  {
+   "word": "lom",
+   "tokens": "l.l o.aa m.m"
+  },
+  {
+   "word": "flid",
+   "tokens": "f.f l.l i.ih d.d"
+  }
+ ],
+ "vocab": [
+  {
+   "word": "lid",
+   "meaning": "A lid is a top that covers a pot or a box."
+  }
+ ]
+}

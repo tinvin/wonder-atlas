@@ -1,8 +1,10 @@
 # Learn to Read foundations
 
 The curriculum, lexicon, lessons, books, adventures and audio for Learn to Read
-are content: they live in a private working directory or R2 (`READING_SRC`, default
-`reading/`), never in Git. This page describes their schema and the rules
+are original authoring sources, versioned in Git under `reading/` (`READING_SRC`
+overrides the location). What is built from them stays out of Git and lives in R2:
+`reading-data.js`, the narration clips (`audio/reading/`), the WebP book art and the
+full lexicon (`media/reading/`). This page describes their schema and the rules
 `node scripts/reading.mjs check` enforces. A tiny invented fixture in
 `scripts/fixtures/reading/` exercises every rule in `npm test`.
 

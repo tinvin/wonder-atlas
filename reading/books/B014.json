@@ -1,0 +1,63 @@
+{
+ "id": "B014",
+ "title": "Flick the Crab",
+ "afterLesson": 18,
+ "theme": "oceans",
+ "genre": "fiction",
+ "names": [
+  "Flick"
+ ],
+ "credit": "Original text and illustrations, Wonder Atlas (Learn to Read).",
+ "readTogether": false,
+ "pages": [
+  {
+   "text": "Flick is a crab. Flick is red.",
+   "art": "B014-1.svg",
+   "alt": "A bright red crab smiles on the sandy beach beside the sea."
+  },
+  {
+   "text": "Flick can run left. Flick can run fast.",
+   "art": "B014-2.svg",
+   "alt": "The red crab scuttles sideways very fast across the sand."
+  },
+  {
+   "text": "A little crab is stuck in a lot of sand.",
+   "art": "B014-3.svg",
+   "alt": "A little orange crab is buried in a pile of sand. Only its eyes and claws poke out, and it looks sad."
+  },
+  {
+   "text": "Flick can help! Flick can dig and lift.",
+   "art": "B014-4.svg",
+   "alt": "The red crab digs fast, flinging sand away to free the little crab."
+  },
+  {
+   "text": "The little crab is not stuck. Flick and the little crab run, run, run!",
+   "art": "B014-5.svg",
+   "alt": "The red crab and the little crab run off together, both smiling."
+  }
+ ],
+ "vocab": [
+  {
+   "word": "crab",
+   "meaning": "A crab is a sea animal with a hard shell, ten legs and two big claws."
+  }
+ ],
+ "questions": [
+  {
+   "q": "Who was stuck?",
+   "options": [
+    "a little crab",
+    "a big clam"
+   ],
+   "answer": "a little crab"
+  },
+  {
+   "q": "What did Flick do to help?",
+   "options": [
+    "dig and lift",
+    "sit and nap"
+   ],
+   "answer": "dig and lift"
+  }
+ ]
+}

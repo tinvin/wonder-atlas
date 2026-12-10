@@ -1,0 +1,63 @@
+{
+ "id": "B010",
+ "title": "Kip Can Dig",
+ "afterLesson": 10,
+ "theme": "trucks",
+ "genre": "fiction",
+ "names": [
+  "Kip"
+ ],
+ "credit": "Original text and illustrations, Wonder Atlas (Learn to Read).",
+ "readTogether": false,
+ "pages": [
+  {
+   "text": "Kip can dig.",
+   "art": "B010-1.svg",
+   "alt": "A friendly yellow digger with big eyes in its window smiles on a sandy building site."
+  },
+  {
+   "text": "Kip and Dad stop at a spot in the sand.",
+   "art": "B010-2.svg",
+   "alt": "A builder in a yellow hard hat points at a small red flag in the sand next to the digger."
+  },
+  {
+   "text": "Kip can dig a pit. Dig, dig, dig!",
+   "art": "B010-3.svg",
+   "alt": "The digger scoops sand out of a deep hole and sand flies into the air."
+  },
+  {
+   "text": "Kip can tip the sand on a stack.",
+   "art": "B010-4.svg",
+   "alt": "The digger lifts its bucket high and tips sand onto a big sandy pile."
+  },
+  {
+   "text": "Kip did it! Dad can pat Kip.",
+   "art": "B010-5.svg",
+   "alt": "The builder smiles and pats the happy digger next to the hole and the pile of sand."
+  }
+ ],
+ "vocab": [
+  {
+   "word": "dig",
+   "meaning": "To dig is to make a hole in the ground."
+  }
+ ],
+ "questions": [
+  {
+   "q": "What did Kip dig?",
+   "options": [
+    "a pit",
+    "a sack"
+   ],
+   "answer": "a pit"
+  },
+  {
+   "q": "Where did Kip tip the sand?",
+   "options": [
+    "on a stack",
+    "in a sack"
+   ],
+   "answer": "on a stack"
+  }
+ ]
+}

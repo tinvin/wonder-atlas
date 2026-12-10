@@ -1,0 +1,148 @@
+{
+ "id": "L045",
+ "names": [
+  "Pat",
+  "Tom"
+ ],
+ "oral": [
+  {
+   "type": "count-sounds",
+   "word": "kite",
+   "answer": 3
+  },
+  {
+   "type": "rhyme",
+   "word": "five",
+   "options": [
+    "hive",
+    "fan",
+    "fig"
+   ],
+   "answer": "hive"
+  },
+  {
+   "type": "first-sound",
+   "word": "bike",
+   "options": [
+    "bed",
+    "kit",
+    "pig"
+   ],
+   "answer": "bed"
+  },
+  {
+   "type": "delete-last",
+   "word": "time",
+   "options": [
+    "tie",
+    "tin",
+    "tap"
+   ],
+   "answer": "tie"
+  }
+ ],
+ "blend": [
+  "kite",
+  "bike",
+  "five",
+  "slide",
+  "smile",
+  "hide"
+ ],
+ "wordLab": [
+  [
+   "pin",
+   "pine",
+   "line",
+   "lime"
+  ]
+ ],
+ "spell": [
+  "kite",
+  "bike",
+  "five",
+  "hide"
+ ],
+ "tricky": [
+  {
+   "word": "once",
+   "heart": "o",
+   "note": "In once, o says /w/ and /u/, and c says /s/."
+  }
+ ],
+ "sentences": [
+  {
+   "text": "Pat rides a bike up the hill.",
+   "pictures": [
+    "🧒🚲⛰️",
+    "🧒🛶",
+    "🐶🚲"
+   ],
+   "answer": "🧒🚲⛰️"
+  },
+  {
+   "text": "Tom has five kites.",
+   "question": {
+    "q": "How many kites does Tom have?",
+    "options": [
+     "five",
+     "nine"
+    ],
+    "answer": "five"
+   }
+  },
+  {
+   "text": "Once the kids slide, they smile.",
+   "pictures": [
+    "🧒😀",
+    "🧒😢",
+    "🐶😴"
+   ],
+   "answer": "🧒😀"
+  }
+ ],
+ "readAndDo": [
+  {
+   "text": "Tap the bike.",
+   "scene": [
+    {
+     "id": "bike",
+     "emoji": "🚲",
+     "label": "bike"
+    },
+    {
+     "id": "kite",
+     "emoji": "🪁",
+     "label": "kite"
+    },
+    {
+     "id": "pine",
+     "emoji": "🌲",
+     "label": "pine tree"
+    }
+   ],
+   "answer": "bike"
+  }
+ ],
+ "transfer": [
+  "spine",
+  "prize",
+  "wipe"
+ ],
+ "alien": [
+  {
+   "word": "zibe",
+   "tokens": "z.z i_e.ay b.b"
+  },
+  {
+   "word": "plite",
+   "tokens": "p.p l.l i_e.ay t.t"
+  }
+ ],
+ "vocab": [
+  {
+   "word": "pine",
+   "meaning": "A pine is a tall tree with thin, sharp leaves called needles."
+  }
+ ]
+}

@@ -1,0 +1,152 @@
+{
+ "id": "L069",
+ "names": [
+  "Max"
+ ],
+ "oral": [
+  {
+   "type": "count-sounds",
+   "word": "deer",
+   "answer": 3
+  },
+  {
+   "type": "rhyme",
+   "word": "ear",
+   "options": [
+    "hear",
+    "egg",
+    "eat"
+   ],
+   "answer": "hear"
+  },
+  {
+   "type": "first-sound",
+   "word": "near",
+   "options": [
+    "nut",
+    "dog",
+    "pig"
+   ],
+   "answer": "nut"
+  },
+  {
+   "type": "delete-first",
+   "word": "hear",
+   "options": [
+    "ear",
+    "her",
+    "hat"
+   ],
+   "answer": "ear"
+  }
+ ],
+ "blend": [
+  "ear",
+  "hear",
+  "near",
+  "deer",
+  "cheer",
+  "year"
+ ],
+ "wordLab": [
+  [
+   "ear",
+   "dear",
+   "deer",
+   "cheer"
+  ]
+ ],
+ "spell": [
+  "ear",
+  "hear",
+  "deer",
+  "year"
+ ],
+ "tricky": [
+  {
+   "word": "bear",
+   "heart": "ear",
+   "note": "In bear, ear says /air/."
+  },
+  {
+   "word": "pear",
+   "heart": "ear",
+   "note": "In pear, ear says /air/."
+  }
+ ],
+ "sentences": [
+  {
+   "text": "The bear ate a pear.",
+   "pictures": [
+    "🐻🍐",
+    "🐻🍎",
+    "🦌🍐"
+   ],
+   "answer": "🐻🍐"
+  },
+  {
+   "text": "The deer is near the clear pond.",
+   "question": {
+    "q": "Where is the deer?",
+    "options": [
+     "near the pond",
+     "near the bear"
+    ],
+    "answer": "near the pond"
+   }
+  },
+  {
+   "text": "The kids cheer for Max.",
+   "pictures": [
+    "🧒🧒🎉",
+    "🧒🧒😴",
+    "🐶🐶🎉"
+   ],
+   "answer": "🧒🧒🎉"
+  }
+ ],
+ "readAndDo": [
+  {
+   "text": "Tap the pear.",
+   "scene": [
+    {
+     "id": "pear",
+     "emoji": "🍐",
+     "label": "pear"
+    },
+    {
+     "id": "bear",
+     "emoji": "🐻",
+     "label": "bear"
+    },
+    {
+     "id": "deer",
+     "emoji": "🦌",
+     "label": "deer"
+    }
+   ],
+   "answer": "pear"
+  }
+ ],
+ "transfer": [
+  "gear",
+  "beard",
+  "steer"
+ ],
+ "alien": [
+  {
+   "word": "zeer",
+   "tokens": "z.z eer.iy+r"
+  },
+  {
+   "word": "pleer",
+   "tokens": "p.p l.l eer.iy+r"
+  }
+ ],
+ "vocab": [
+  {
+   "word": "deer",
+   "meaning": "A deer is a wild animal with long legs. Some have antlers."
+  }
+ ]
+}

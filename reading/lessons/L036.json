@@ -1,0 +1,155 @@
+{
+ "id": "L036",
+ "names": [
+  "Max",
+  "Jen"
+ ],
+ "oral": [
+  {
+   "type": "first-sound",
+   "word": "catch",
+   "options": [
+    "cup",
+    "dog",
+    "sun"
+   ],
+   "answer": "cup"
+  },
+  {
+   "type": "count-sounds",
+   "word": "match",
+   "answer": 3
+  },
+  {
+   "type": "rhyme",
+   "word": "patch",
+   "options": [
+    "catch",
+    "pig",
+    "bell"
+   ],
+   "answer": "catch"
+  },
+  {
+   "type": "last-sound",
+   "word": "witch",
+   "options": [
+    "much",
+    "pin",
+    "dog"
+   ],
+   "answer": "much"
+  }
+ ],
+ "blend": [
+  "catch",
+  "match",
+  "patch",
+  "witch",
+  "ditch",
+  "fetch"
+ ],
+ "wordLab": [
+  [
+   "catch",
+   "match",
+   "patch",
+   "pitch"
+  ]
+ ],
+ "spell": [
+  "catch",
+  "fetch",
+  "hatch",
+  "pitch"
+ ],
+ "tricky": [
+  {
+   "word": "many",
+   "heart": "a",
+   "note": "In many, a says /e/."
+  },
+  {
+   "word": "any",
+   "heart": "a",
+   "note": "In any, a says /e/."
+  }
+ ],
+ "sentences": [
+  {
+   "text": "The dog will fetch the stick.",
+   "pictures": [
+    "🐶🪵",
+    "🐱🪵",
+    "🐶🛏️"
+   ],
+   "answer": "🐶🪵"
+  },
+  {
+   "text": "Max has a patch on his leg.",
+   "question": {
+    "q": "Where is the patch?",
+    "options": [
+     "on his leg",
+     "on his hat"
+    ],
+    "answer": "on his leg"
+   }
+  },
+  {
+   "text": "Jen did not catch any fish.",
+   "question": {
+    "q": "How many fish did Jen catch?",
+    "options": [
+     "no fish",
+     "six fish"
+    ],
+    "answer": "no fish"
+   }
+  }
+ ],
+ "readAndDo": [
+  {
+   "text": "Tap the pet that can fetch a stick.",
+   "scene": [
+    {
+     "id": "dog",
+     "emoji": "🐶",
+     "label": "dog"
+    },
+    {
+     "id": "fish",
+     "emoji": "🐟",
+     "label": "fish"
+    },
+    {
+     "id": "snake",
+     "emoji": "🐍",
+     "label": "snake"
+    }
+   ],
+   "answer": "dog"
+  }
+ ],
+ "transfer": [
+  "itch",
+  "sketch",
+  "hutch"
+ ],
+ "alien": [
+  {
+   "word": "lotch",
+   "tokens": "l.l o.aa tch.ch"
+  },
+  {
+   "word": "jutch",
+   "tokens": "j.jh u.ah tch.ch"
+  }
+ ],
+ "vocab": [
+  {
+   "word": "hatch",
+   "meaning": "To hatch is to break out of an egg, like a baby chick."
+  }
+ ]
+}
