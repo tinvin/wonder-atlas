@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { runInNewContext } from 'node:vm';
-import { shellList, stampServiceWorker, assetManifest } from './offline-shell.mjs';
+import { shellList, stampServiceWorker, assetManifest, readingOrder } from './offline-shell.mjs';
 
 const dist = fileURLToPath(new URL('../dist/',import.meta.url));
 const source = readFileSync(join(dist,'sw.js'),'utf8');
@@ -198,4 +198,19 @@ test('missing page timestamps are omitted without hiding known authorship', () =
   assert.match(itemUpdateLabel({provenance:{generatedAt:'2026-01-01T12:00:00Z'}}), /^Created Jan 1, 2026/);
   assert.match(html, /id="site-code" datetime=""><\/time>/);
   assert.match(html, /id="site-content" datetime=""><\/time>/);
+});
+
+test('reading clips and art come first in the cache order, in lesson order, and a missing lock changes nothing',() => {
+  const root = mkdtempSync(join(tmpdir(),'reading-order-'));
+  try {
+    for (const folder of ['media/pics','media/reading','audio/cards','audio/reading']) mkdirSync(join(root,folder),{recursive:true});
+    for (const file of ['media/pics/a.webp','media/reading/art.svg','audio/cards/c.mp3','audio/reading/late.mp3','audio/reading/early.mp3']) writeFileSync(join(root,file),file);
+    const order = new Map([['/audio/reading/early.mp3',1],['/audio/reading/late.mp3',9]]);
+    assert.deepEqual(assetManifest(root,order).files.map(f=>f[0]),
+      ['/media/reading/art.svg','/media/pics/a.webp','/audio/reading/early.mp3','/audio/reading/late.mp3','/audio/cards/c.mp3']);
+    assert.equal(readingOrder(join(root,'no-such-lock.json')).size,0);
+    const sw = context.AtlasOfflineSW;
+    assert.equal(sw.isPriority('/audio/reading/x.mp3'),true);
+    assert.equal(sw.isPriority('/audio/cards/x.mp3'),false);
+  } finally { rmSync(root,{recursive:true,force:true}); }
 });
