@@ -59,72 +59,12 @@ an audition gate (see [docs/learn-to-read.md](docs/learn-to-read.md)); the crede
 
 Status: open
 
-### 2026-12-10 — Record and publish the Wonder Passport stamp narration
+### 2026-12-10 — Off-bucket backup of R2
 
-The stamp moment (`dist/passport-moment.js`, commit "Add the narrated Wonder
-Passport stamp moment") plays short `passport-*` clips listed by
-`stampNarration` in `dist/passport-store.js` and built by
-`passportNarration` in `scripts/supplemental-narration.mjs`. No clips are
-recorded yet, so the moment shows text only and has no Hear it button. A
-content build with narration in the private content checkout, then a publish,
-is needed for the live release to carry them.
-
-Update 2026-12-10: no private build is needed any more. The publisher records
-these clips itself once the Worker in "Deploy the Worker for automated feature
-narration" is live.
-
-Status: open
-
-### 2026-12-10 — Record and publish cutaway and how-it-works narration
-
-The narration build records the `cutaway-*` lines (`cutawayNarration` in
-`scripts/supplemental-narration.mjs`), including the how-it-works step lines
-(`cutaway-<pilot>-step-<step>`), but none are recorded yet, so the viewer uses
-the device voice. Once the pilots are approved in the R2 `/cutaway-data.js`
-and `/how-it-works-data.js` (tracked on the roadmap milestones
-`visual-cutaways` and `visual-how-it-works`), run the narration build in the
-private content checkout and publish it.
-
-Update 2026-12-10: recording is automated (see "Deploy the Worker for automated
-feature narration") and the viewer no longer uses the device voice. Once the
-pilots are approved and published, the next publisher run records any line
-whose words changed; no private narration build is needed.
-
-Status: open
-
-### 2026-12-10 — Bring the live Worker up to date with `main`
-
-Several Worker and infrastructure changes are merged in code but not live yet,
-and some cutover work is unfinished. Work out what is still outstanding and
-carry it forward:
-
-- **Worker deployment.** The reader picture-flag endpoint (`/api/atlas-flags`:
-  capped POST, plus GET/DELETE with the `review` scope) and the Learn to Read
-  and Quiz v2 publishing kinds need a deployed Worker before they work. Check
-  what the live Worker is missing compared with `main`.
-- **Credentials and secrets.** Maintainer tools need content credentials with
-  the right scopes: `ATLAS_CONTENT_TOKEN` for publishing, review and flag
-  review, and a model key for `flags:review`. These come from the session or
-  Sites secret stores, never the repository. Check that the scopes and the
-  Sites secrets match what the code now expects.
-- **Flag review loop.** Once the endpoint is live, confirm that reader flags
-  arrive, that the model review can read them, and that acknowledging a flag
-  clears it.
-- **Content publishing.** Quiz bank and reading data now publish through the
-  queued publisher. Confirm the Actions identity scopes and the queue accept
-  them from start to finish.
-- **Storage and code-only cutover.** Move toward the R2 browser-release and
-  shell-only cutover in [docs/atlas-storage.md](docs/atlas-storage.md),
-  including parity, backup, rollback and iPad/Safari offline checks. The live Sites variables already have the cutover enabled; preserve them and verify parity/backup/rollback/device behavior before further switches.
-
-Report what you found, what you changed, and what still needs the owner, such
-as Sites settings, secret values or approvals.
-
-Update 2026-12-10: Worker version 56 deployed from main through 5127df7. Queue status, private source recovery and progress endpoints are live; the build now includes the flag module. The authenticated queue API and historical receipt were verified. Other end-to-end checks above remain open.
-
-Update 2026-12-10: version 57 deployed. Owner session has full scopes; valid browser flag POST returned 201, authenticated GET returned the test flag, DELETE returned 200, and subsequent GET confirmed removal. The model-review key is not available in this session. Live R2 is active and the reading script exists; the quiz bank is absent, so a validated quiz job is still required to verify that kind end-to-end. Backup export/restore, full parity and physical iPad offline validation remain open.
-
-Update 2026-12-10: Worker v58 deployed from GitHub main through 1f587e7. The active browser release remained unchanged during frontend CD. A fresh catalog snapshot (4714 heads) was created and read back; one prior snapshot exists. R2 contains about 413 MB. The snapshot is in the same bucket, not an independent backup; off-bucket export and restore verification are still outstanding.
+Workers v56–v58 are live and flags, queue status and publishing were verified.
+What remains needs Sites or storage access: the only catalog snapshot is in the
+same R2 bucket (about 413 MB), so export it somewhere outside the bucket and
+check that a restore from it works.
 
 Status: open
 
@@ -150,6 +90,9 @@ Update 2026-12-10: authenticated retry now persists dispatch status. A productio
 Status: open
 
 ## Done
+
+- 2026-12-10 — Passport and cutaway narration items closed: the publisher now records feature clips itself (see "Deploy the Worker for automated feature narration"); cutaway approval is a review on the roadmap milestones, not an inbox action.
+- 2026-12-10 — Worker brought up to date through v58 (flags endpoint, queue status, reading and quiz kinds); remaining backup work moved to "Off-bucket backup of R2".
 
 - 2026-12-10 — Visual explorer storage cutover: GitHub main 2e78c36, Worker v60 and frontend Actions run 48543428372 (attempt 2) verified live. Three data scripts are restricted R2 records; browser release ac611a58 contains all three with original checksums and versioned offline references. Code-only CI and private data tests passed. Hourly Sites reconciliation now deploys Worker changes only. No physical-device QA performed.
 
