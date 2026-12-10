@@ -212,8 +212,14 @@ the manifest, actual data, artwork or narration to public Git.
    Skip if already deployed or if another deploy is underway. Never deploy
    an untested revision, downgrade, force-push, or disclose runtime secrets.
 
-The GitHub pull request merge event wakes the controller; the hourly Sites
-reconciliation is the fallback for direct pushes, delayed CI, or missed events.
+The [Worker classifier](../.github/workflows/atlas-worker-label.yml) compares
+the PR's runtime fingerprint with its merge base and applies the
+`worker-deploy` label only when it changes. It runs trusted base code and
+reads PR Git objects as data, without executing them. Wait for the classifier
+before merging a Worker PR. Only merges with this label wake the Sites
+controller. Routine frontend, content, and documentation PRs do not wake it.
+The daily Sites reconciliation is a low-frequency fallback for direct pushes,
+delayed CI, or missed events; use a labeled PR for prompt deployment.
 GitHub Actions does not hold Sites credentials and does not upload executable
 Worker code through an application endpoint. Content releases remain independent.
 
