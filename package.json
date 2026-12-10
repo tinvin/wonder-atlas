@@ -2,7 +2,7 @@
   "name": "wonder-atlas",
   "private": true,
   "scripts": {
-    "test": "node --test scripts/check-public-content.test.mjs scripts/content-store.test.mjs scripts/offline.test.mjs scripts/check-packs.test.mjs scripts/check-stories.test.mjs scripts/taxonomy.test.mjs scripts/restore-published-narration.test.mjs scripts/sources.test.mjs scripts/roadmap.test.mjs scripts/pipeline.test.mjs scripts/scale.test.mjs scripts/cutaways.test.mjs scripts/narration-delta.test.mjs scripts/deploy-plan.test.mjs scripts/authoring-tree.test.mjs scripts/atlas-quiz.test.mjs scripts/flags.test.mjs && python3 scripts/pronunciation.py",
+    "test": "node --test scripts/check-public-content.test.mjs scripts/content-store.test.mjs scripts/offline.test.mjs scripts/check-packs.test.mjs scripts/check-stories.test.mjs scripts/taxonomy.test.mjs scripts/restore-published-narration.test.mjs scripts/sources.test.mjs scripts/roadmap.test.mjs scripts/pipeline.test.mjs scripts/scale.test.mjs scripts/cutaways.test.mjs scripts/narration-delta.test.mjs scripts/deploy-plan.test.mjs scripts/authoring-tree.test.mjs scripts/atlas-quiz.test.mjs scripts/flags.test.mjs scripts/review-flags.test.mjs && python3 scripts/pronunciation.py",
     "content:build": "node scripts/content.mjs build",
     "storage": "node scripts/atlas-storage.mjs",
     "test:storage": "node --test scripts/content-store.test.mjs",
@@ -30,6 +30,7 @@
     "deploy": "node scripts/deploy-plan.mjs --dispatch",
     "images:check": "node scripts/check-images-online.mjs",
     "usage": "node scripts/usage.mjs",
+    "flags:review": "node scripts/review-flags.mjs",
     "pronunciation:audition": "python3 scripts/audition-pronunciation.py",
     "pronunciation:test": "python3 scripts/pronunciation.py",
     "publish:content": "node scripts/atlas-publish-content.mjs",

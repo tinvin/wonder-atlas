@@ -31,3 +31,5 @@ dist/reading-data.js
 dist/stories-data.js
 pronunciation.json
 pronunciation-overrides.json
+# Reader flag reviews quote free-text notes, so they stay on the reviewer's machine.
+flag-reviews/
