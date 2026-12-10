@@ -55,3 +55,18 @@
 .cutaway-sources{color:var(--dim)}
 .cutaway-sources summary{cursor:pointer;min-height:44px;display:flex;align-items:center}
 .cutaway-sources a{color:var(--paper)}
+
+/* How it works (how-it-works-data.js): pull-apart view, numbered steps and reset. */
+.cutaway-hub-title{margin:10px 0 0;font:700 clamp(1.6rem,4.5vw,2.2rem)/1.15 Georgia,serif}
+.cutaway-steps{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px}
+.cutaway-step{display:inline-flex;align-items:center;gap:8px;font-weight:700;min-width:120px}
+.cutaway-step[aria-pressed=true]{background:#254f43;border-color:#83d6a8}
+.cutaway-stage.is-stepping .cutaway-frame [data-cutaway-part]:not(.is-lit){opacity:.3}
+.cutaway-stage.is-stepping .cutaway-dot:not(.is-lit):not(.is-selected){opacity:.55}
+.cutaway-dot.is-lit{background:#83d6a8}
+@media(prefers-reduced-motion:no-preference){
+  .cutaway-frame [data-cutaway-part]{transition:transform .6s ease-in-out,opacity .3s}
+  .cutaway-stage .cutaway-dot{transition:left .6s ease-in-out,top .6s ease-in-out,transform .15s,background-color .15s}
+  .cutaway-leaders line,.cutaway-leaders circle{transition:none}
+}
+@media(forced-colors:active){.cutaway-stage.is-stepping .cutaway-frame [data-cutaway-part]:not(.is-lit){opacity:.45}}

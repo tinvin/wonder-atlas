@@ -54,11 +54,13 @@ export function passportNarration(dist, taxonomy) {
   return createRequire(import.meta.url)(resolve(dist, 'passport-store.js')).stampNarration(taxonomy);
 }
 
-// Interactive cutaway lines (dist/cutaway-data.js): each pilot's title and intro ('cutaway-<pilot>')
-// and each part's label and detail ('cutaway-<pilot>-<part>'), the same words the viewer shows.
+// Interactive cutaway and how-it-works lines (dist/cutaway-data.js, dist/how-it-works-data.js): each
+// pilot's title and intro ('cutaway-<pilot>'), each part's label and detail ('cutaway-<pilot>-<part>')
+// and each numbered step ('cutaway-<pilot>-step-<step>'), the same words the viewer shows.
 export function cutawayNarration(dist) {
   const sandbox = {};
   sandbox.globalThis = sandbox;
   runInNewContext(read(dist, 'cutaway-data.js'), sandbox);
+  runInNewContext(read(dist, 'how-it-works-data.js'), sandbox);
   return {...sandbox.CutawayCore.narration()};
 }

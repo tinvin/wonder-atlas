@@ -10,7 +10,9 @@ const read = file => readFileSync(new URL(file, dist), 'utf8');
 const sandbox = {};
 sandbox.globalThis = sandbox;
 runInNewContext(read('cutaway-data.js'), sandbox);
+runInNewContext(read('how-it-works-data.js'), sandbox);
 const core = sandbox.CutawayCore;
+const machines = core.pilots.filter(p => core.isMechanism(p));
 
 // Every combination of a pilot's layer toggles, plus the default.
 function layerStates(pilot) {
@@ -42,8 +44,8 @@ test('negative: validation catches broken pilots', () => {
 test('dots never overlap, whatever layers are showing', () => {
   // The smallest iPad layout is landscape, with the details beside the picture (about 625 px wide):
   // a 48 px dot plus a small gap covers 100 of the 1200 picture units.
-  for (const pilot of core.pilots) for (const state of layerStates(pilot)) {
-    const shown = pilot.hotspots.filter(h => core.visible(h, state));
+  for (const pilot of core.pilots) for (const state of layerStates(pilot)) for (const apart of core.canPullApart(pilot) ? [false, true] : [false]) {
+    const shown = pilot.hotspots.filter(h => core.visible(h, state)).map(h => ({id: h.id, ...core.spotAt(pilot, h, apart)}));
     for (let i = 0; i < shown.length; i++) for (let j = i + 1; j < shown.length; j++) {
       const [a, b] = [shown[i], shown[j]];
       const gap = Math.hypot((a.x - b.x) * pilot.viewBox[0], (a.y - b.y) * pilot.viewBox[1]);
@@ -56,7 +58,7 @@ test('default view shows every part that is not drawn only with the picture clos
   for (const pilot of core.pilots) {
     const state = core.initialLayers(pilot);
     for (const h of pilot.hotspots) {
-      if (h.layer === 'outside') assert.equal(core.visible(h, state), false, h.id);
+      if (h.layer === 'outside' || /^without-/.test(h.layer || '')) assert.equal(core.visible(h, state), false, h.id);
       else assert.equal(core.visible(h, state), true, `${pilot.id}: ${h.id}`);
     }
   }
@@ -74,7 +76,7 @@ test('layer toggles hide and reveal their parts', () => {
 
 test('narration covers every intro and part with unique clip ids', () => {
   const clips = core.narration();
-  const expected = core.pilots.reduce((n, p) => n + 1 + p.hotspots.length, 0);
+  const expected = core.pilots.reduce((n, p) => n + 1 + p.hotspots.length + (p.steps || []).length, 0);
   assert.equal(Object.keys(clips).length, expected);
   for (const [id, text] of Object.entries(clips)) {
     assert.match(id, /^cutaway-[a-z0-9-]+$/);
@@ -101,13 +103,13 @@ test('the page loads the cutaways before the router and routes to them', () => {
   const at = src => html.indexOf('<script src="' + src);
   assert.ok(html.includes('<section id="cutaways"'));
   assert.ok(html.includes('href="cutaways.css'));
-  assert.ok(at('cutaway-data.js') > 0 && at('cutaway-data.js') < at('cutaways.js') && at('cutaways.js') < at('quiz.js'));
+  assert.ok(at('cutaway-data.js') > 0 && at('cutaway-data.js') < at('how-it-works-data.js') && at('how-it-works-data.js') < at('cutaways.js') && at('cutaways.js') < at('quiz.js'));
   assert.match(read('quiz.js'), /WonderCutaways\?\.route\(route\)/);
   assert.match(read('picture-shelves.js'), /\['cutaways','Cutaways'/);
 });
 
 test('browser scripts avoid syntax newer than Safari 15', () => {
-  for (const file of ['cutaway-data.js', 'cutaways.js']) {
+  for (const file of ['cutaway-data.js', 'how-it-works-data.js', 'cutaways.js']) {
     const source = read(file);
     assert.ok(!/\?\?=|\|\|=|&&=|\bstatic\s*\{|this\.#/i.test(source), file);
     assert.ok(!/\.at\(|structuredClone|replaceAll\(/.test(source), file);
@@ -156,4 +158,105 @@ test('the viewer plays recorded clips through the shared narrator', () => {
   assert.match(source, /core\.clipFile\(clip, typeof atlasSupplementalNarration === 'undefined' \? null : atlasSupplementalNarration\)/);
   assert.match(source, /mine === turn && host && !host\.hidden && core\.speakInstead\(error\)/);
   assert.match(source, /function quiet\(\) \{\n    turn\+\+;/);
+});
+
+// ---- How it works: exploded diagrams and numbered sequences ----
+
+test('ships at least three how-it-works machines with numbered steps', () => {
+  const ids = machines.map(p => p.id);
+  for (const id of ['jet-engine', 'pin-lock', 'rocket-stages']) assert.ok(ids.includes(id), id);
+  for (const p of machines) {
+    assert.ok(p.steps.length >= 3, p.id);
+    assert.ok(core.canPullApart(p), p.id + ' pulls apart');
+  }
+  assert.equal(core.isMechanism(core.find('volcano')), false);
+});
+
+test('every component is its own artwork part, and every part is used by a step or a dot', () => {
+  for (const p of machines) {
+    const art = core.svg(p);
+    const parts = [...art.matchAll(/data-cutaway-part="([^"]+)"/g)].map(m => m[1]);
+    for (const h of p.hotspots) assert.ok(parts.includes(h.id), `${p.id}: ${h.id}`);
+    for (const id of parts) assert.ok(p.hotspots.some(h => h.id === id), `${p.id}: stray part ${id}`);
+    const lit = new Set(p.steps.flatMap(s => s.parts));
+    assert.ok(lit.size >= 3, p.id);
+  }
+});
+
+test('pulling apart moves dots and leader targets with their component', () => {
+  const jet = core.find('jet-engine');
+  const fan = jet.hotspots.find(h => h.id === 'fan');
+  assert.deepEqual({...core.spotAt(jet, fan, false)}, {x: fan.x, y: fan.y, tx: fan.tx, ty: fan.ty});
+  const apart = core.spotAt(jet, fan, true);
+  assert.equal(apart.x, fan.ex);
+  assert.ok(Math.abs(apart.tx - (fan.tx - 100 / 1200)) < 1e-9 && Math.abs(apart.ty - (fan.ty + 250 / 900)) < 1e-9);
+  const lock = core.find('pin-lock');
+  const housing = lock.hotspots.find(h => h.id === 'housing');
+  assert.equal(core.spotAt(lock, housing, true).tx, housing.tx, 'a part without a shift stays put');
+});
+
+test('steps light their parts and switch layers without losing the others', () => {
+  const lock = core.find('pin-lock');
+  const start = core.initialLayers(lock);
+  assert.deepEqual({...core.stepLayers(lock, 0, start)}, {key: false});
+  assert.deepEqual({...start}, {key: true}, 'the caller state is not changed');
+  assert.deepEqual(Object.keys(core.stepParts(lock, 0)).sort(), ['driver-pins', 'shear-line', 'springs']);
+  const key = lock.hotspots.find(h => h.id === 'key');
+  assert.equal(core.visible(key, core.stepLayers(lock, 0, start)), false);
+  assert.equal(core.visible(key, core.stepLayers(lock, 1, start)), true);
+  assert.equal(core.layerOn('without-key', {key: false}), true);
+  assert.equal(core.layerOn('without-key', {key: true}), false);
+  const rocket = core.find('rocket-stages');
+  assert.equal(core.stepLayers(rocket, 1, core.initialLayers(rocket)).flame, true);
+});
+
+test('step narration has its own clip ids and says the step number', () => {
+  const jet = core.find('jet-engine');
+  const clips = core.narration();
+  assert.equal(clips['cutaway-jet-engine-step-suck'], 'Step 1. Suck. ' + jet.steps[0].text);
+  assert.equal(core.stepClip(jet, jet.steps[2]), 'cutaway-jet-engine-step-bang');
+});
+
+test('negative: validation catches broken machines', () => {
+  const lock = core.find('pin-lock');
+  const step = lock.steps[0];
+  const saved = step.parts;
+  try {
+    step.parts = ['no-such-part'];
+    assert.ok(core.validate().some(e => e.includes('unknown part no-such-part')));
+    step.parts = ['key'];
+    assert.ok(core.validate().some(e => e.includes('part key is hidden during the step')));
+  } finally {
+    step.parts = saved;
+  }
+  const fan = core.find('jet-engine').hotspots[0];
+  const ey = fan.ey;
+  fan.ey = 1.2;
+  try {
+    assert.ok(core.validate().some(e => e.includes('pulled-apart dot')));
+  } finally {
+    fan.ey = ey;
+  }
+  const volcano = core.find('volcano');
+  volcano.steps = [];
+  try {
+    assert.ok(core.validate().some(e => e.includes('only how-it-works pictures have steps')));
+  } finally {
+    delete volcano.steps;
+  }
+  assert.deepEqual([...core.validate()], []);
+});
+
+test('the viewer offers pull apart, reset and a step list, and motion is reduced-motion safe', () => {
+  const source = read('cutaways.js');
+  assert.match(source, /id="cutaway-apart" aria-pressed="false"/);
+  assert.match(source, /id="cutaway-reset"/);
+  assert.match(source, /class="btn cutaway-step" data-step=/);
+  assert.match(source, /tile\.querySelectorAll\('\[data-cutaway-layer\]'\)/, 'thumbnails start with the default layers');
+  assert.match(source, /say\(core\.stepClip\(pilot, st\), core\.stepSpeech\(pilot, i\)\)/);
+  const css = read('cutaways.css');
+  // Transitions for parts and dots live only inside the no-preference block.
+  const outside = css.replace(/@media\(prefers-reduced-motion:no-preference\)\{[\s\S]*?\n\}/g, '');
+  assert.ok(!/transition|animation:/.test(outside), 'motion outside the no-preference block');
+  assert.match(css, /\.cutaway-step\{[^}]*min-width/);
 });

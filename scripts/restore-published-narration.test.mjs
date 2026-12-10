@@ -136,7 +136,7 @@ test('published cache restores cutaway and passport clips whose lines still matc
  const write=(path,data)=>writeFileSync(join(root,path),typeof data==='string'?data:JSON.stringify(data));
  try{
   for(const dir of ['content/sections','dist/audio'])mkdirSync(join(root,dir),{recursive:true});
-  for(const file of ['cutaway-data.js','passport-store.js'])write('dist/'+file,readFileSync(resolve('dist',file),'utf8'));
+  for(const file of ['cutaway-data.js','how-it-works-data.js','passport-store.js'])write('dist/'+file,readFileSync(resolve('dist',file),'utf8'));
   write('content/section-titles.json',{});write('content/taxonomy.json',{hubs:[]});
   write('content/narration-lock.json',{});
   const lines=execFileSync(process.execPath,['--input-type=module','-e',

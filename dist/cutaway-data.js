@@ -12,7 +12,15 @@
        line points to when the part is too small for a dot, and layer (optional) names a layer
        that must be showing ('outside' means the inside layer must be off),
      sources [{title, url}] for the facts, review {status, by?, at?},
-     provenance {author, createdAt}. */
+     provenance {author, createdAt}.
+   A layer value 'without-<id>' (for artwork groups and hotspots) shows only while layer <id> is off.
+
+   How-it-works pilots (how-it-works-data.js adds them with CutawayCore.add) also have:
+     kind 'mechanism'; every hotspot is a component whose artwork is wrapped in part(id, body);
+     shift [dx, dy] (optional, picture units) moves that component in the pulled-apart view, and
+       ex, ey (optional, 0–1) place its dot there instead of moving it by the shift;
+     steps [{id, title, text, parts: [hotspot ids], layers?: {layerId: boolean}}], the numbered
+       sequence: each step lights up its parts and may switch layers (e.g. take a key out). */
 (function (root) {
   'use strict';
 
@@ -54,6 +62,10 @@
     var out = '';
     for (var i = 0; i < n; i++) out += fn(i);
     return out;
+  }
+  // Wraps one component of a how-it-works picture, so it can light up and move apart.
+  function part(id, body) {
+    return '<g data-cutaway-part="' + id + '">' + body + '</g>';
   }
 
   // ---------- Volcano ----------
@@ -422,6 +434,11 @@
   // Narration clip id and the words it speaks; shared by the browser and the narration build.
   function introClip(pilot) { return 'cutaway-' + pilot.id; }
   function hotspotClip(pilot, spot) { return 'cutaway-' + pilot.id + '-' + spot.id; }
+  function stepClip(pilot, step) { return 'cutaway-' + pilot.id + '-step-' + step.id; }
+  function stepSpeech(pilot, i) {
+    var st = pilot.steps[i];
+    return 'Step ' + (i + 1) + '. ' + st.title + '. ' + st.text;
+  }
   // The recorded file for a clip from atlasSupplementalNarration ({clipId: file}), or null.
   function clipFile(clip, files) {
     var file = files && Object.prototype.hasOwnProperty.call(files, clip) ? files[clip] : null;
@@ -438,6 +455,7 @@
     pilots.forEach(function (p) {
       clips[introClip(p)] = p.title + '. ' + p.intro;
       p.hotspots.forEach(function (h) { clips[hotspotClip(p, h)] = h.label + '. ' + h.detail; });
+      (p.steps || []).forEach(function (st, i) { clips[stepClip(p, st)] = stepSpeech(p, i); });
     });
     return clips;
   }
@@ -461,7 +479,11 @@
       });
       var art = p.art();
       Object.keys(layers).forEach(function (id) {
-        if (art.indexOf('data-cutaway-layer="' + id + '"') < 0) errors.push(where + ': layer ' + id + ' has no artwork');
+        if (art.indexOf('data-cutaway-layer="' + id + '"') < 0 && art.indexOf('data-cutaway-layer="without-' + id + '"') < 0) errors.push(where + ': layer ' + id + ' has no artwork');
+      });
+      (art.match(/data-cutaway-layer="[^"]*"/g) || []).forEach(function (m) {
+        var id = m.slice(20, -1);
+        if (id !== 'outside' && !layers[layerBase(id)]) errors.push(where + ': artwork uses unknown layer ' + id);
       });
       if (/\sid="/.test(art)) errors.push(where + ': artwork must not use element ids');
       var spots = {};
@@ -473,9 +495,36 @@
         if (!h.label || !h.detail) errors.push(at + ': needs a label and detail');
         if (!(h.x >= 0.03 && h.x <= 0.97 && h.y >= 0.03 && h.y <= 0.97)) errors.push(at + ': coordinates must be within 0.03–0.97');
         if ((h.tx !== undefined || h.ty !== undefined) && !(h.tx >= 0 && h.tx <= 1 && h.ty >= 0 && h.ty <= 1)) errors.push(at + ': leader target must be within 0–1');
-        if (h.layer && !layers[h.layer] && h.layer !== 'outside') errors.push(at + ': unknown layer ' + h.layer);
+        if (h.layer && !layers[layerBase(h.layer)] && h.layer !== 'outside') errors.push(at + ': unknown layer ' + h.layer);
         if (h.layer === 'outside' && !(p.layers || []).some(function (l) { return l.id === 'inside'; })) errors.push(at + ': outside needs an inside layer');
+        if (/^step-/.test(h.id)) errors.push(at + ': ids starting with step- are kept for steps');
+        if (p.kind === 'mechanism') {
+          if (art.indexOf('data-cutaway-part="' + h.id + '"') < 0) errors.push(at + ': component has no artwork part');
+          if (h.shift !== undefined && !(Array.isArray(h.shift) && h.shift.length === 2 && isFinite(h.shift[0]) && isFinite(h.shift[1]))) errors.push(at + ': bad shift');
+          var apart = spotAt(p, h, true);
+          if (!(apart.x >= 0.03 && apart.x <= 0.97 && apart.y >= 0.03 && apart.y <= 0.97)) errors.push(at + ': pulled-apart dot must be within 0.03–0.97');
+          if (apart.tx !== undefined && !(apart.tx >= 0 && apart.tx <= 1 && apart.ty >= 0 && apart.ty <= 1)) errors.push(at + ': pulled-apart leader target must be within 0–1');
+        } else if (h.shift !== undefined || h.ex !== undefined) errors.push(at + ': only how-it-works pictures pull apart');
       });
+      if (p.kind !== undefined && p.kind !== 'mechanism') errors.push(where + ': unknown kind');
+      if (p.kind === 'mechanism') {
+        if (!p.steps || p.steps.length < 3) errors.push(where + ': needs at least three steps');
+        var stepIds = {};
+        (p.steps || []).forEach(function (st, i) {
+          var at = where + ' step ' + (i + 1);
+          if (!slug.test(st.id) || stepIds[st.id]) errors.push(at + ': bad or duplicate id');
+          stepIds[st.id] = true;
+          if (!st.title || !st.text) errors.push(at + ': needs a title and text');
+          if (!st.parts || !st.parts.length) errors.push(at + ': needs parts to light up');
+          (st.parts || []).forEach(function (id) { if (!spots[id]) errors.push(at + ': unknown part ' + id); });
+          Object.keys(st.layers || {}).forEach(function (id) { if (!layers[id]) errors.push(at + ': unknown layer ' + id); });
+          var state = stepLayers(p, i, initialLayers(p));
+          (st.parts || []).forEach(function (id) {
+            var h = p.hotspots.filter(function (s) { return s.id === id; })[0];
+            if (h && !visible(h, state)) errors.push(at + ': part ' + id + ' is hidden during the step');
+          });
+        });
+      } else if (p.steps) errors.push(where + ': only how-it-works pictures have steps');
       if (!p.sources || !p.sources.length) errors.push(where + ': needs sources');
       (p.sources || []).forEach(function (s) { if (!/^https:\/\//.test(s.url) || !s.title) errors.push(where + ': bad source'); });
       if (!p.review || ['pending', 'approved', 'changes-requested'].indexOf(p.review.status) < 0) errors.push(where + ': bad review status');
@@ -489,8 +538,45 @@
   // "outside" is the reverse of the inside layer: parts you see only with the picture closed.
   function visible(spot, state) {
     if (!spot.layer) return true;
-    if (spot.layer === 'outside') return !state.inside;
-    return Boolean(state[spot.layer]);
+    return layerOn(spot.layer, state);
+  }
+  // Whether an artwork group or hotspot tagged with layer value id is showing.
+  function layerOn(id, state) {
+    if (id === 'outside') return !state.inside;
+    if (id.indexOf('without-') === 0) return !state[id.slice(8)];
+    return Boolean(state[id]);
+  }
+  function layerBase(id) { return id.indexOf('without-') === 0 ? id.slice(8) : id; }
+
+  // Where a hotspot's dot (x, y) and leader target (tx, ty) sit, as 0–1 fractions of the picture,
+  // with the picture put together or pulled apart.
+  function spotAt(pilot, spot, apart) {
+    var dx = apart && spot.shift ? spot.shift[0] / pilot.viewBox[0] : 0;
+    var dy = apart && spot.shift ? spot.shift[1] / pilot.viewBox[1] : 0;
+    var at = apart && spot.ex !== undefined ? { x: spot.ex, y: spot.ey } : { x: spot.x + dx, y: spot.y + dy };
+    if (spot.tx !== undefined) { at.tx = spot.tx + dx; at.ty = spot.ty + dy; }
+    return at;
+  }
+  function canPullApart(pilot) {
+    return pilot.kind === 'mechanism' && pilot.hotspots.some(function (h) { return Boolean(h.shift); });
+  }
+  // The layer state while step i is showing: the current state with the step's own switches applied.
+  function stepLayers(pilot, i, state) {
+    var out = {};
+    Object.keys(state).forEach(function (k) { out[k] = state[k]; });
+    var st = pilot.steps && pilot.steps[i];
+    if (st && st.layers) Object.keys(st.layers).forEach(function (k) { out[k] = Boolean(st.layers[k]); });
+    return out;
+  }
+  // The component ids lit during step i, as {id: true}.
+  function stepParts(pilot, i) {
+    var lit = {};
+    ((pilot.steps && pilot.steps[i] && pilot.steps[i].parts) || []).forEach(function (id) { lit[id] = true; });
+    return lit;
+  }
+  // Adds more pilots (the how-it-works mechanisms) after this file has loaded.
+  function add(more) {
+    more.forEach(function (p) { if (!find(p.id)) pilots.push(p); });
   }
 
   function initialLayers(pilot) {
@@ -509,8 +595,19 @@
     reviewed: function (pilot) { return Boolean(pilot.review && pilot.review.status === 'approved'); },
     introClip: introClip,
     hotspotClip: hotspotClip,
+    stepClip: stepClip,
+    stepSpeech: stepSpeech,
     validate: validate,
     visible: visible,
-    initialLayers: initialLayers
+    layerOn: layerOn,
+    initialLayers: initialLayers,
+    spotAt: spotAt,
+    canPullApart: canPullApart,
+    stepLayers: stepLayers,
+    stepParts: stepParts,
+    isMechanism: function (pilot) { return pilot.kind === 'mechanism'; },
+    add: add,
+    // Drawing helpers for the pictures in other files (how-it-works-data.js).
+    draw: { layer: layer, part: part, shape: shape, poly: poly, rect: rect, circle: circle, ellipse: ellipse, path: path, line: line, repeat: repeat, STROKE: STROKE }
   };
 })(typeof window !== 'undefined' ? window : globalThis);
