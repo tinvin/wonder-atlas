@@ -50,6 +50,8 @@ Update 2026-12-10: Worker version 56 deployed from main through 5127df7. Queue s
 
 Update 2026-12-10: version 57 deployed. Owner session has full scopes; valid browser flag POST returned 201, authenticated GET returned the test flag, DELETE returned 200, and subsequent GET confirmed removal. The model-review key is not available in this session. Live R2 is active and the reading script exists; the quiz bank is absent, so a validated quiz job is still required to verify that kind end-to-end. Backup export/restore, full parity and physical iPad offline validation remain open.
 
+Update 2026-12-10: Worker v58 deployed from GitHub main through 1f587e7. The active browser release remained unchanged during frontend CD. A fresh catalog snapshot (4714 heads) was created and read back; one prior snapshot exists. R2 contains about 413 MB. The snapshot is in the same bucket, not an independent backup; off-bucket export and restore verification are still outstanding.
+
 Status: open
 
 ### 2026-12-10 — Scheduled publisher has never run
@@ -61,7 +63,7 @@ dispatches the workflow. The redundant repository-variable job gate was removed;
 drain the whole queue, so any one run catches up, but agents without Actions
 access depend on the schedule.
 
-Update 2026-12-10: authenticated retry now persists dispatch status. A production retry returned github_dispatch_unconfirmed; an older manual run was active and another was waiting. Scheduling and dispatch connectivity still need investigation. GitHub reports the workflow active but zero schedule runs; manual dispatches are still pending/in progress. Five-minute schedule and runtime release gate are committed. Neither the workflow active state nor a successful manual run establishes that cron actually executes.
+Update 2026-12-10: authenticated retry now persists dispatch status. A production retry returned github_dispatch_unconfirmed; an older manual run was active and another was waiting. Scheduling and dispatch connectivity still need investigation. GitHub reports the workflow active but zero schedule runs; manual dispatches are still pending/in progress. Five-minute schedule and runtime release gate are committed. Neither the workflow active state nor a successful manual run establishes that cron actually executes. At the last check the public Actions API still returned zero schedule runs; older manually dispatched runs were in progress/pending. The available GitHub connector has no workflow scheduling/settings mutation or fresh workflow dispatch operation; the owner should inspect Actions scheduling and the dispatch credential.
 
 Status: open
 
@@ -75,15 +77,9 @@ is the owner's call whether to leave it.
 
 Status: open
 
-### 2026-12-10 — Separate frontend, content and Worker deployments
-
-Restore frontend CD using the checked code-only shell and a separate R2 pointer.
-Keep schedule and build rules in Git, leave the content publisher separate,
-and deploy Worker changes via Sites. See [deployment lanes](docs/atlas-storage.md#separate-deployment-lanes).
-
-Status: Worker v57 deployed and frontend enabled; first Actions run rejected the shell because the optional quiz bundle is absent. Fix prepared to exclude that bundle from rendered HTML and offline inventory until content is published. Verify next Actions run.
-
 ## Done
+
+- 2026-12-10 — Frontend/Worker/content deployment separation: frontend Actions run 48465603683 succeeded and the live release endpoint reported frontend 1f587e7, with the independent content pointer unchanged. Worker v58 is live. Optional quiz script no longer blocks a shell release before a bank exists; content and infrastructure deploy independently.
 
 - 2026-12-10 — Scoped roadmap notes and blocked claims: API, CLI, concurrency tests and all three private note scopes updated live; 184 tasks preserved. Blocked release reason covered by unit tests.
 - 2026-12-10 — Publish-job cancellation: maintenance-scoped API/CLI and tests; obsolete job `e76fcd9b…` cancelled and its terminal receipt verified live. Source retained.
