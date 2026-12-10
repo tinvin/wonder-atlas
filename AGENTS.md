@@ -4,8 +4,14 @@ Run `npm test` and `npm run build:shell` before submitting application changes.
 Stage explicit paths and keep the app repository code-only. Keep main linear and
 use normal non-force Git updates.
 
-Infrastructure and Site-owner requests wait in [OWNER-INBOX.md](OWNER-INBOX.md);
-agents with Worker or Sites access should check it at the start of a session.
+## Owner inbox
+
+When your work needs something you cannot do yourself, such as a Worker
+deployment, a Sites setting or secret, a credential scope, an approval or a
+cutover step, add a request to [OWNER-INBOX.md](OWNER-INBOX.md) and commit it
+with the change that needs it. Don't stop to wait for it, and don't work around
+it. Agents with Worker or Sites access should check the inbox at the start of a
+session and work through open items.
 
 Start content work with the [agent guide](AGENT-BRIEF.md). Store content, media, authoring sources
 and publishing state in the existing R2 bucket. Preserve existing credits and provenance.

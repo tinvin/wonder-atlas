@@ -7,6 +7,15 @@ and update each item's status here when it changes. Move finished items to
 **Done** with a date and a one-line note. Never put secret values, tokens or
 franchise material in this file.
 
+## Adding a request
+
+Any agent that needs owner or infrastructure action adds an item under
+**Open** and commits it with the change that needs it, or on its own if no
+change goes with it. Use a heading of the form `### YYYY-MM-DD — short title`
+and describe the need and the reason, not a step-by-step fix. Link the commits,
+files or docs involved, say what is blocked until it's done, and end with
+`Status: open`. Add to an existing open item instead of duplicating it.
+
 ## Open
 
 ### 2026-12-10 — Bring the live Worker up to date with `main`

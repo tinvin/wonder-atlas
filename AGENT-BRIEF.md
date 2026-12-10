@@ -118,5 +118,9 @@ Check the live collection or the authenticated browser preview before
 completing the roadmap claim. If a release changes while you prepare a direct
 delta, read the current release and recheck the delta before retrying.
 
+If a task is blocked on the Site owner or on infrastructure (a Worker deploy,
+a Sites secret or variable, a missing scope or an approval), add a request to
+[OWNER-INBOX.md](OWNER-INBOX.md) and mention it when you report back.
+
 See [CONTENT.md](CONTENT.md) for the structure format and the
 [storage runbook](docs/atlas-storage.md) for payloads and recovery.
