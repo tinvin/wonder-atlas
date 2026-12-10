@@ -14,16 +14,16 @@
 
   function esc(v) { return A().esc(v); }
   function say(id) { return A().audio.prompt(id); }
-  var talkSeq = 0;
+  var talkSeq = 0, lastTalk = Promise.resolve();
   // Speaks a list of ['p', id] | ['w', word] | ['t', text] steps in order; a newer call cancels the rest.
   function talk(list) {
     var me = ++talkSeq, a = A().audio;
-    return (list || []).reduce(function (pr, s) {
+    return (lastTalk = (list || []).reduce(function (pr, s) {
       return pr.then(function () {
         if (me !== talkSeq) return;
         return s[0] === 'p' ? say(s[1]) : s[0] === 'w' ? a.word(s[1]) : a.text(s[1]);
       });
-    }, Promise.resolve());
+    }, Promise.resolve()));
   }
   function hush() { talkSeq++; A().audio.stop(); }
 
@@ -104,16 +104,27 @@
   function extraGraphemes(ctx, avoid, count, seed) {
     return shuffle(trayGraphemes(ctx).filter(function (g) { return avoid.indexOf(g) < 0; }), seed).slice(0, count);
   }
-  function praiseId(item) { return 'yes-' + (1 + E().hash(item + Date.now()) % 3); }
+  // Praise: a different cheer each time (never the same twice running), and a bigger one for a streak.
+  var streak = 0, lastPraise = 0, PRAISE = 12;
+  function praiseId(item) {
+    streak++;
+    if (streak === 3 || streak === 5 || streak === 10) return 'streak-' + streak;
+    var k = 1 + E().hash(item + Date.now()) % PRAISE;
+    if (k === lastPraise) k = k % PRAISE + 1;
+    lastPraise = k;
+    return 'yes-' + k;
+  }
 
   // ---------- scaffold shared by every mechanic ----------
   function scaffold(stage, ctx, o) {
+    // The child cannot read: the title is for screen readers, the big speaker repeats the spoken instruction,
+    // and a pointing hand shows what to tap once the instruction has been said.
     stage.innerHTML = '<div class="rl-task rl-' + o.kind + '">' +
-      '<div class="rl-ask"><button type="button" class="btn icon-button rl-replay" aria-label="Hear the instructions again" title="Hear again">' +
-      '<span aria-hidden="true">🔊</span></button><p class="reading-h3 rl-q">' + esc(o.title) + '</p></div>' +
+      '<div class="rl-ask"><button type="button" class="rl-replay rl-listen" aria-label="Hear the instructions again" title="Hear again">' +
+      '<span aria-hidden="true">🔊</span></button><p class="reading-sr rl-q">' + esc(o.title) + '</p></div>' +
       '<div class="rl-main"></div><p class="reading-feedback" role="status" aria-live="polite"></p>' +
       '<div class="reading-actions rl-acts"></div>' +
-      '<div class="rl-foot"><button type="button" class="btn rl-skip" aria-label="Skip this one">Skip <span aria-hidden="true">⏭</span></button></div></div>';
+      '<div class="rl-foot"><button type="button" class="btn icon-button rl-skip" aria-label="Skip this one" title="Skip"><span aria-hidden="true">⏭</span></button></div></div>';
     var root = stage.firstChild, s = {
       root: root, main: root.querySelector('.rl-main'), fb: root.querySelector('.reading-feedback'),
       acts: root.querySelector('.rl-acts'), said: o.say || [], t0: Date.now(), assisted: false, over: false
@@ -122,32 +133,78 @@
     s.feedback = function (text) { s.fb.textContent = text || ''; };
     s.ms = function () { return Date.now() - s.t0; };
     s.done = new Promise(function (resolve) {
-      s.finish = function (r) { if (s.over) return; s.over = true; hush(); resolve(r); };
+      s.finish = function (r) { if (s.over) return; s.over = true; clearTimeout(idle); unpoint(); hush(); resolve(r); };
     });
-    A().on(root.querySelector('.rl-replay'), 'click', function () { talk(s.said); });
+    // Guidance: point at the one thing to tap after the instruction, again (with the instruction) when idle.
+    var idle = null, pointed = null, nudges = 0;
+    function unpoint() { if (pointed) pointed.classList.remove('rl-point'); pointed = null; }
+    function point() {
+      if (s.over || !root.isConnected) return;
+      unpoint();
+      var el = guideTarget(root);
+      if (el) { pointed = el; el.classList.add('rl-point'); }
+    }
+    function arm(ms) {
+      clearTimeout(idle);
+      idle = setTimeout(function () {
+        if (s.over || !root.isConnected) return;
+        nudges++;
+        talk(s.said).then(function () { point(); arm(15000); });
+        if (nudges > 3) clearTimeout(idle);
+      }, ms);
+    }
+    A().on(root, 'pointerdown', function () { unpoint(); arm(12000); });
+    A().on(root, 'keydown', function () { unpoint(); arm(12000); });
+    s.point = function (delay) { setTimeout(point, delay == null ? 300 : delay); arm(12000); };
+    A().on(root.querySelector('.rl-replay'), 'click', function () { talk(s.said).then(function () { point(); }); });
     A().on(root.querySelector('.rl-skip'), 'click', function () {
       if (s.over) return;
       if (o.item) ctx.record({ item: o.item, skills: o.skills, mode: o.mode || 'decoding', correct: false, assisted: true, chose: '(skipped)', test: !!o.test, novel: o.novel });
       s.finish({ skipped: true, correct: null, item: o.item });
     });
-    // Show a big Next button and resolve with result when it is pressed.
+    // Show the big round Next arrow and resolve with result when it is pressed. A right answer is celebrated
+    // (chime, star burst, a star) and moves on by itself once the praise has been said.
     s.next = function (result, label) {
       s.acts.innerHTML = '';
-      var b = button('btn primary reading-next rl-next', (label || 'Next') + ' <span aria-hidden="true">➜</span>');
+      var b = button('reading-next rl-next rl-go', '<span aria-hidden="true">➜</span>', label || 'Next');
       s.acts.appendChild(b);
       A().on(b, 'click', function () { s.finish(result); });
       var skip = root.querySelector('.rl-skip'); if (skip) skip.hidden = true;
       try { b.focus({ preventScroll: true }); } catch (e) {}
+      if (result && result.correct === true && !result.teach) {
+        A().fx.win(root.querySelector('.reading-right') || s.main, streak >= 3);
+        root.classList.add('is-won');
+        var t0 = Date.now(), said = lastTalk;
+        said.then(function () {
+          setTimeout(function () { if (!s.over && root.isConnected) s.finish(result); }, Math.max(700, 1600 - (Date.now() - t0)));
+        });
+      } else {
+        if (result && result.correct === false) streak = 0;
+        lastTalk.then(function () { s.point(200); });
+      }
       return b;
     };
     s.button = function (cls, html, fn, label) { var b = button(cls, html, label); A().on(b, 'click', fn); s.acts.appendChild(b); return b; };
     s.hideSkip = function () { var skip = root.querySelector('.rl-skip'); if (skip) skip.hidden = true; };
-    if (o.say) talk(o.say);
+    if (o.say) talk(o.say).then(function () { s.point(); }); else s.point(600);
     return s;
+  }
+  // The element a child should tap next: the Next arrow, else the first untouched choice.
+  var GUIDE = ['.rl-ex:not(.is-heard)', '.rl-acts .rl-next', '.rl-unit:not(.is-lit)', '.rl-pic:not([disabled])', '.rl-acts .reading-next:not([disabled])',
+    '.rl-sound[aria-pressed=false]', '.rl-opt:not([disabled])', '.rl-tray-g:not([disabled])', '.rl-drum', '.rl-choice:not([disabled])',
+    '.rl-bin:not([disabled])', '.rl-obj', '.rl-plus', '.rl-slot', '.rl-tw', '.rl-main button:not([disabled])'];
+  function guideTarget(root) {
+    for (var i = 0; i < GUIDE.length; i++) {
+      var list = root.querySelectorAll(GUIDE[i]);
+      for (var k = 0; k < list.length; k++) if (list[k].offsetParent !== null && !list[k].hidden) return list[k];
+    }
+    return null;
   }
   function button(cls, html, label) {
     var b = document.createElement('button');
     b.type = 'button'; b.className = cls; b.innerHTML = html;
+    // Icon-only buttons still need a name for screen readers.
+    if (!label && !html.replace(/<span aria-hidden="true">[^<]*<\/span>/g, '').trim()) label = /➜/.test(html) ? 'Next' : /✔/.test(html) ? 'Done' : '';
     if (label) b.setAttribute('aria-label', label);
     return b;
   }
@@ -277,7 +334,7 @@
         focusFirst(pics);
       } else {
         s.say([['p', 'slider-read-it']]);
-        var b = s.button('btn primary reading-next', '<span aria-hidden="true">✔</span> I read it', function () {
+        var b = s.button('reading-next rl-go', '<span aria-hidden="true">✔</span>', function () {
           s.acts.innerHTML = '';
           s.say([['w', word], ['p', 'self-check']]);
           s.feedback('Did you read it the same way?');
@@ -290,7 +347,7 @@
             model(true);
           });
           try { yes.focus({ preventScroll: true }); } catch (e) {}
-        });
+        }, 'I read it');
         try { b.focus({ preventScroll: true }); } catch (e) {}
       }
     }
@@ -379,7 +436,7 @@
       var built = filled.map(function (f) { return f.g; }), ok = built.join('|') === target.join('|');
       var spelled = built.join('').replace(/([aeiou])_e/, '$1');
       ctx.record({ item: word, mode: 'encoding', correct: ok, assisted: s.assisted, chose: ok ? undefined : spelled, ms: s.ms(), novel: task.novel });
-      if (ok) { boxEls.forEach(function (b) { b.classList.add('reading-right'); }); s.feedback('Yes! ' + word); talk([['p', 'yes-spell'], ['w', word]]); s.next({ correct: true, item: word }); }
+      if (ok) { boxEls.forEach(function (b) { b.classList.add('reading-right'); }); s.feedback('Yes! ' + word); talk([['p', praiseId(word)], ['w', word]]); s.next({ correct: true, item: word }); }
       else {
         // Model the answer using the real box layout, so x still fills two boxes.
         filled = []; var at = 0;
@@ -444,18 +501,19 @@
     var opts = (o.options || []).slice();
     var sel = null;
     s.main.innerHTML = '<div class="rl-detective">' +
-      '<button type="button" class="reading-card rl-target" aria-label="Hear the word again"><span aria-hidden="true">🔊 🕵️</span>' +
-      (picture(w) && o.type !== 'delete-first' && o.type !== 'delete-last' ? ' <span class="reading-picture" aria-hidden="true">' + picture(w) + '</span>' : '') + '</button>' +
+      // One big picture to listen to, then one card per choice: its picture, or a speaker when it has none.
+      '<button type="button" class="reading-card rl-target" aria-label="Hear the word again">' +
+      (picture(w) && o.type !== 'delete-first' && o.type !== 'delete-last' ? '<span class="reading-picture" aria-hidden="true">' + picture(w) + '</span>' : '<span class="reading-picture" aria-hidden="true">👂</span>') +
+      '<span class="rl-badge" aria-hidden="true">🔊</span></button>' +
       '<div class="reading-row rl-opts" role="group" aria-label="Choices to listen to">' + opts.map(function (x, i) {
         return '<button type="button" class="reading-card rl-sound" data-w="' + esc(x) + '" aria-pressed="false" aria-label="Choice ' + (i + 1) + ', listen">' +
-          '<span aria-hidden="true">🔊</span> <span class="rl-num" aria-hidden="true">' + (i + 1) + '</span>' +
-          (picture(x) ? ' <span class="rl-emoji" aria-hidden="true">' + picture(x) + '</span>' : '') + '</button>';
+          '<span class="reading-picture" aria-hidden="true">' + (picture(x) || '🔊') + '</span>' + (picture(x) ? '<span class="rl-badge" aria-hidden="true">🔊</span>' : '') + '</button>';
       }).join('') + '</div></div>';
     A().on(s.main.querySelector('.rl-target'), 'click', function () { talk(lead ? [['w', w]] : [['p', 'oral-del-first-a'], ['w', w]]); });
-    var pick = s.button('btn primary reading-next rl-pick', '<span aria-hidden="true">✔</span> This one', function () {
+    var pick = s.button('reading-next rl-go rl-pick', '<span aria-hidden="true">✔</span>', function () {
       if (sel == null || s.over || answered) return;
       answer(sel);
-    });
+    }, 'This one');
     pick.disabled = true;
     var answered = false;
     A().$$('.rl-sound', s.main).forEach(function (b) {
@@ -581,7 +639,7 @@
     var s = scaffold(stage, ctx, { kind: 'reveal', title: 'Read the sentence', item: text, skills: skills, mode: mode, say: [['p', 'reveal']] });
     s.main.innerHTML = '<div class="rl-reveal">' + sentenceHTML(text) + '<div class="rl-choices"></div></div>';
     bindWordHelp(s);
-    var go = s.button('btn primary reading-next', '<span aria-hidden="true">✔</span> I read it', function () { s.acts.innerHTML = ''; show(); });
+    var go = s.button('reading-next rl-go', '<span aria-hidden="true">✔</span>', function () { s.acts.innerHTML = ''; show(); }, 'I read it');
     try { go.focus({ preventScroll: true }); } catch (e) {}
     function show() {
       var box = s.main.querySelector('.rl-choices'), t1 = Date.now();
@@ -651,7 +709,7 @@
       }).join('') + '</button>' +
       (t.note ? '<p class="rl-tip"><span aria-hidden="true">♥</span> ' + esc(t.note) + '</p>' : '') + '</div>';
     A().on(s.main.querySelector('.rl-tword'), 'click', function () { talk([['w', lw]]); });
-    s.button('btn primary reading-next', 'Next <span aria-hidden="true">➜</span>', find);
+    s.button('reading-next rl-go', '<span aria-hidden="true">➜</span>', find);
     function find() {
       s.acts.innerHTML = ''; s.feedback('');
       var opts = shuffle([lw].concat(similarWords(lw, ctx, 2)), seedOf(lw));
@@ -675,7 +733,7 @@
           s.feedback(ok ? 'Yes!' : 'This one says ' + word + '.');
           talk([['p', ok ? praiseId(lw) : 'good-try-word'], ['w', lw]]);
           s.acts.innerHTML = '';
-          var nb = s.button('btn primary reading-next', 'Next <span aria-hidden="true">➜</span>', build);
+          var nb = s.button('reading-next rl-go', '<span aria-hidden="true">➜</span>', build);
           try { nb.focus({ preventScroll: true }); } catch (e) {}
         });
       });
@@ -729,7 +787,7 @@
     var items = task.items || [], i = 0, allOk = true;
     var s = scaffold(stage, ctx, { kind: 'alien', title: 'Real or alien?', say: [['p', 'alien-intro']] });
     s.main.innerHTML = '<div class="rl-alien"><p class="rl-alien-intro"><span class="reading-picture" aria-hidden="true">👽</span><br>Aliens make up their own words. They are not real words, but you can still read them!</p></div>';
-    var go = s.button('btn primary reading-next', 'Let’s go <span aria-hidden="true">➜</span>', function () { one(); });
+    var go = s.button('reading-next rl-go', '<span aria-hidden="true">➜</span>', function () { one(); });
     try { go.focus({ preventScroll: true }); } catch (e) {}
     function one() {
       s.acts.innerHTML = ''; s.feedback('');
@@ -754,7 +812,7 @@
           s.feedback(P[key]);
           talk([['p', key]].concat(it.alien ? [] : [['w', it.word]]));
           i++;
-          var nb = s.button('btn primary reading-next', 'Next <span aria-hidden="true">➜</span>', one);
+          var nb = s.button('reading-next rl-go', '<span aria-hidden="true">➜</span>', one);
           try { nb.focus({ preventScroll: true }); } catch (e) {}
         });
       });

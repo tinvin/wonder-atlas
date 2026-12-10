@@ -171,8 +171,10 @@
     var steps = buildSteps(n, L, c, ls);
     var ctx = makeCtx(n, { beforeLeave: function () { advance(); persist(); } });
     var t0 = Date.now();
-    body.innerHTML = '<div class="rl-lesson"><div class="rl-top"><ol class="rl-progress" aria-label="Mission steps"></ol>' +
-      '<div class="rl-itembar" aria-hidden="true"><span></span></div></div><div class="reading-stage rl-stage"></div></div>';
+    // Progress is a rocket flying to the trophy: no step list to read.
+    body.innerHTML = '<div class="rl-lesson"><div class="rl-top"><div class="rl-trip" role="progressbar" aria-label="Lesson progress" aria-valuemin="0" aria-valuemax="100">' +
+      '<span class="rl-trip-fill"></span><span class="rl-rocket" aria-hidden="true">🚀</span><span class="rl-goal" aria-hidden="true">🏆</span></div></div>' +
+      '<div class="reading-stage rl-stage"></div></div>';
     var stage = body.querySelector('.rl-stage');
     app.setActive(true);
     function persist() {
@@ -185,31 +187,28 @@
       if (ls.step < steps.length && ls.item >= steps[ls.step].items.length) { ls.step++; ls.item = 0; ls.intro = false; }
     }
     function header(stepIx, inRetry) {
-      var ol = body.querySelector('.rl-progress');
-      var all = steps.concat(inRetry || (ls.queue.length && stepIx >= steps.length) ? [{ id: 'retry', label: 'Try again', icon: '🔁' }] : []);
-      ol.innerHTML = all.map(function (s, i) {
-        var state = i < stepIx ? 'is-done' : i === stepIx ? 'is-now' : '';
-        return '<li class="' + state + '"' + (i === stepIx ? ' aria-current="step"' : '') + '><span aria-hidden="true">' + s.icon + '</span>' +
-          '<span class="reading-sr">Step ' + (i + 1) + ' of ' + all.length + ': ' + esc(s.label) + (i < stepIx ? ', done' : '') + '</span></li>';
-      }).join('');
       var cnt = inRetry ? ls.queue.length : stepIx < steps.length ? steps[stepIx].items.length : 1;
       var at = inRetry ? (ls.retry || 0) : ls.item;
-      body.querySelector('.rl-itembar span').style.width = Math.round(100 * at / Math.max(1, cnt)) + '%';
+      var total = steps.length + (ls.queue.length ? 1 : 0);
+      var pct = Math.min(100, Math.round(100 * (Math.min(stepIx, steps.length) + at / Math.max(1, cnt)) / Math.max(1, total)));
+      var trip = body.querySelector('.rl-trip');
+      trip.setAttribute('aria-valuenow', pct);
+      trip.querySelector('.rl-trip-fill').style.width = pct + '%';
+      trip.querySelector('.rl-rocket').style.left = pct + '%';
     }
+    // Between activities: the activity's picture bounces in while its instruction is said, then it starts by
+    // itself (a tap starts it sooner). Nothing to read and no choice to make.
+    var lead = null;
     function intro(step) {
       return new Promise(function (resolve) {
-        stage.innerHTML = '<div class="rl-intro"><span class="rl-intro-icon" aria-hidden="true">' + step.icon + '</span>' +
-          '<p class="reading-h3">' + esc(step.label) + '</p><div class="reading-actions">' +
-          '<button type="button" class="btn icon-button rl-replay" aria-label="Hear the instructions again" title="Hear again"><span aria-hidden="true">🔊</span></button>' +
-          '<button type="button" class="btn primary reading-next rl-start">Start <span aria-hidden="true">➜</span></button>' +
-          (step.optional ? '<button type="button" class="btn rl-skipstep">Skip this activity <span aria-hidden="true">⏭</span></button>' : '') + '</div></div>';
-        var list = [['p', 'step-' + step.id]].concat(step.optional ? [['p', 'step-optional']] : []);
-        G.talk(list);
-        app.on(stage.querySelector('.rl-replay'), 'click', function () { G.talk(list); });
-        app.on(stage.querySelector('.rl-start'), 'click', function () { resolve('go'); });
-        var sk = stage.querySelector('.rl-skipstep');
-        if (sk) app.on(sk, 'click', function () { resolve('skip'); });
-        try { stage.querySelector('.rl-start').focus({ preventScroll: true }); } catch (e) {}
+        stage.innerHTML = '<button type="button" class="rl-intro" aria-label="Start: ' + esc(step.label) + '"><span class="rl-intro-icon" aria-hidden="true">' + step.icon + '</span>' +
+          '<span class="reading-sr">' + esc(step.label) + '</span></button>';
+        var list = (lead ? [['p', lead]] : []).concat([['p', 'step-' + step.id]]), t0 = Date.now(), gone = false;
+        lead = null;
+        function go() { if (gone) return; gone = true; resolve('go'); }
+        app.on(stage.querySelector('.rl-intro'), 'click', go);
+        G.talk(list).then(function () { setTimeout(go, Math.max(300, 1400 - (Date.now() - t0))); });
+        try { stage.querySelector('.rl-intro').focus({ preventScroll: true }); } catch (e) {}
       });
     }
     function done() {
@@ -267,17 +266,22 @@
         });
       });
     }
-    if (resumed && (ls.step || ls.item)) say('lesson-back'); else if (!opts.quietStart) say('lesson-start');
+    if (resumed && (ls.step || ls.item)) lead = 'lesson-back'; else if (!opts.quietStart) lead = 'lesson-start';
+    if (lead && ls.intro) { say(lead); lead = null; }
     persist();
     return step();
   }
 
+  // A stop point: a big picture, the words for grown-ups and screen readers, and big picture buttons.
   function stopScreen(body, o) {
-    body.innerHTML = '<div class="rl-stop" role="region" aria-label="Stop point"><span class="rl-stop-icon" aria-hidden="true">' + (o.icon || '🌟') + '</span>' +
-      '<p class="reading-h reading-h3">' + esc(o.title) + '</p>' + (o.text ? '<p class="rl-stop-text">' + esc(o.text) + '</p>' : '') +
-      '<div class="reading-actions">' + o.buttons.map(function (b, i) {
-        return '<button type="button" class="btn' + (i === 0 ? ' primary' : '') + ' reading-next" data-i="' + i + '">' + (b.icon ? '<span aria-hidden="true">' + b.icon + '</span> ' : '') + esc(b.label) + '</button>';
+    body.innerHTML = '<div class="rl-stop' + (o.party ? ' is-party' : '') + '" role="region" aria-label="Stop point">' +
+      (o.party ? '<div class="rl-confetti" aria-hidden="true">' + new Array(19).join('<i></i>') + '</div>' : '') +
+      '<span class="rl-stop-icon" aria-hidden="true">' + (o.icon || '🌟') + '</span>' +
+      '<p class="reading-sr">' + esc(o.title) + (o.text ? ' ' + esc(o.text) : '') + '</p>' +
+      '<div class="reading-actions rl-stop-acts">' + o.buttons.map(function (b, i) {
+        return '<button type="button" class="rl-bigbtn' + (i === 0 ? ' is-main' : '') + '" data-i="' + i + '" aria-label="' + esc(b.label) + '"><span aria-hidden="true">' + (b.icon || '➜') + '</span></button>';
       }).join('') + '<button type="button" class="btn icon-button rl-replay" aria-label="Hear it again" title="Hear again"><span aria-hidden="true">🔊</span></button></div></div>';
+    if (o.party) app.fx.fanfare();
     app.$$('.rl-stop [data-i]', body).forEach(function (b) { app.on(b, 'click', function () { o.buttons[+b.getAttribute('data-i')].go(); }); });
     app.on(body.querySelector('.rl-stop .rl-replay'), 'click', function () { say(o.prompt); });
     if (o.prompt) say(o.prompt);
@@ -289,13 +293,13 @@
       buttons: [{ label: 'Word Games', icon: '🎲', go: function () { app.go('games'); } }, { label: 'Back', go: function () { app.home(); } }] });
   }
 
+  // The reward: confetti, a fanfare and a new sticker for the path on the hub; then one big button.
   function lessonDoneScreen(body, n) {
-    var c = app.lesson(n), book = bookAfter(n), p = app.progress;
-    var buttons = [{ label: 'Back to Learn to Read', icon: '🏠', go: function () { app.home(); } }];
+    var book = bookAfter(n), sticker = app.rewards.earn(n);
+    var buttons = [];
     if (book && app.plugin('books')) buttons.push({ label: 'Read the book', icon: '📚', go: function () { app.go('books/' + encodeURIComponent(book.id)); } });
-    buttons.push({ label: 'Word Games', icon: '🎲', go: function () { app.go('games'); } });
-    stopScreen(body, { icon: '🏆', title: 'Mission ' + n + ' complete!', text: 'You read, spelled and learned ' + c.title + '. Time for a break.' +
-      (p.current !== n ? '' : ''), prompt: 'lesson-done', buttons: buttons });
+    buttons.push({ label: 'Back to Learn to Read', icon: '🏠', go: function () { app.home(); } });
+    stopScreen(body, { icon: sticker, title: 'Lesson ' + n + ' complete! You earned a sticker.', prompt: book ? 'lesson-done-book' : 'lesson-done', buttons: buttons, party: true });
   }
 
   app.register({
@@ -305,7 +309,7 @@
       var asked = parseInt(param, 10);
       if (asked && asked !== n && (p.completed[(app.lesson(asked) || {}).id] || asked < n)) { n = asked; revisit = true; }
       var c = app.lesson(n);
-      var body = app.frame(c ? 'Mission ' + n + ': ' + c.title : 'Reading Mission');
+      var body = app.frame(c ? 'Lesson ' + n + ': ' + c.title : 'Reading lesson', { quiet: true });
       if (!c || !app.lessonContent(n)) { noContent(body); return; }
       runLesson(body, n, { revisit: revisit }).then(function (r) { if (r === 'complete') lessonDoneScreen(body, n); });
     },
@@ -324,7 +328,7 @@
     render: function (param, app) {
       var parts = String(param || '').split('-'), n = parseInt(parts[0], 10), i = parseInt(parts[1], 10);
       if (n && app.lesson(n) && app.lesson(n).skills[i]) {
-        var body1 = app.frame('Sound: ' + G.gText(app.lesson(n).skills[i].grapheme), { onBack: function () { app.go('sounds'); }, backLabel: 'Back to sounds' });
+        var body1 = app.frame('Sound: ' + G.gText(app.lesson(n).skills[i].grapheme), { onBack: function () { app.go('sounds'); }, backLabel: 'Back to sounds', quiet: true });
         var L = app.lessonContent(n) || {};
         var stage = document.createElement('div'); stage.className = 'reading-stage'; body1.appendChild(stage);
         G.explorer(stage, { skill: app.lesson(n).skills[i], examples: examplesFor(L, app.lesson(n).skills[i], Math.max(n, app.progress.current)), doneLabel: 'Back to sounds' }, makeCtx(n))
@@ -390,7 +394,7 @@
       var done = completedLessons(), top = done.length ? Math.max.apply(null, done) : 0;
       var game = GAMES.filter(function (g) { return g.id === param; })[0];
       if (game && done.length) {
-        var body1 = app.frame(game.label, { onBack: function () { app.go('games'); }, backLabel: 'Back to word games' });
+        var body1 = app.frame(game.label, { onBack: function () { app.go('games'); }, backLabel: 'Back to word games', quiet: true });
         var items = gameItems(game.id, done, E.hash(game.id + Date.now()));
         var stage = document.createElement('div'); stage.className = 'reading-stage'; body1.appendChild(stage);
         var my = ++token, i = 0, ctx = makeCtx(top);
@@ -429,7 +433,8 @@
 
   // ---------- Today's Mission: review, then the next part of the current lesson, then an optional book ----------
   app.register({
-    id: 'daily', label: 'Today’s Mission', icon: '☀️', order: 5, tile: true,
+    // Kept as a route for links, but not a hub tile: the big play button is the one way in.
+    id: 'daily', label: 'Today’s Mission', icon: '☀️', order: 5, tile: false,
     render: function (param, app) {
       var p = app.progress, plan = E.dailyMission(p, cur), n = p.current;
       var body = app.frame('Today’s Mission');

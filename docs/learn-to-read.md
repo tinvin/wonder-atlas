@@ -132,3 +132,31 @@ media only. `node scripts/reading-art.mjs` (Playwright's Chromium) renders each 
 to an 800-pixel WebP beside it; once a WebP is newer than its SVG, `build` ships the
 WebP and the compiled pages name it. The checker warns about art with no current
 WebP.
+
+## Screens for children who cannot read
+
+Every screen works without reading. Headings exist for screen readers only, and
+the section opts out of heading narration (`data-heading-audio="off"`).
+
+- **Hub:** one big play button that starts or continues the current lesson, a
+  path with a sticker for each finished lesson, and picture tiles for Sounds,
+  Word Games and My Books. Today's Mission is still a route but no longer a tile.
+- **Lesson:** a rocket flying to a trophy shows progress. Each activity opens
+  with its picture while its instruction is said, then starts by itself; there
+  is no Start or Skip-activity choice. Each task has a big speaker that repeats
+  the instruction. After the instruction, a glowing pointing hand marks the one
+  thing to tap next, and it comes back with the instruction when the child is
+  idle.
+- **Feedback:** a right answer plays a chime, bursts stars and adds one to the
+  star counter, picks one of 12 cheers (never the same twice running, with
+  special cheers for 3, 5 and 10 in a row), and moves on once the cheer has been
+  said. A miss models the answer, shows the round arrow and plays no buzzer. A
+  finished lesson earns a sticker with confetti and a fanfare. Stars and
+  stickers are kept in `wonder-reading-rewards`, apart from the evidence record.
+- **Voice trouble:** when a clip cannot load (offline, a failed download, no
+  start after 9 seconds), a banner shows 📶🔇 and a retry button. When the
+  browser blocks sound until a tap, it shows a tap-to-hear button instead. Going
+  back online replays the last clip.
+- **Pictures:** `pictures/*.json` keeps only pictures a child would name as the
+  word. Leave a word out when its emoji suggests another word (🪑 for "sat") or
+  when one emoji would stand for two words.
