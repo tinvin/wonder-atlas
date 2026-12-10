@@ -28,7 +28,10 @@ jobs:
         # which was already checked when it was pushed.
         run: |
           base="$ATLAS_CHECK_BASE"
-          if { [ -z "${base//0/}" ] || ! git cat-file -e "$base^{commit}" 2>/dev/null; } &&
+          # A branch whose previous tip is older than the default branch would otherwise be
+          # rechecked against default-branch commits too.
+          if { [ -z "${base//0/}" ] || ! git cat-file -e "$base^{commit}" 2>/dev/null ||
+              git merge-base --is-ancestor "$base" "origin/$ATLAS_DEFAULT_BRANCH"; } &&
             [ "$GITHUB_REF_NAME" != "$ATLAS_DEFAULT_BRANCH" ]; then
             base="$(git merge-base "origin/$ATLAS_DEFAULT_BRANCH" "$ATLAS_CHECK_HEAD" || true)"
           fi
