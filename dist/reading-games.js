@@ -224,16 +224,22 @@
     var kw = skill.keyWord, kt = tokensOf(kw);
     var isKey = function (ti, t) { return skill.keys.indexOf(t.key) >= 0; };
     var examples = (task.examples || []).filter(function (w) { return w !== kw; }).slice(0, 4);
+    // The isolated sound, only when an auditioned recording exists for it (never synthesised).
+    var firstKey = E().parseTokens(skill.keys[0].replace(/:/, '.'))[0];
+    var soundPhones = firstKey && A().audio.hasSound(firstKey.phones) ? firstKey.phones : null;
     s.main.innerHTML = '<div class="rl-explorer">' +
       '<div class="rl-grapheme" aria-label="Letters ' + esc(gText(skill.grapheme)) + '">' + esc(gText(skill.grapheme)) + '</div>' +
       '<div class="rl-keyword"><button type="button" class="reading-card rl-key" aria-label="Key word ' + esc(kw) + ', listen">' +
       (picture(kw) ? '<span class="reading-picture" aria-hidden="true">' + picture(kw) + '</span>' : '') +
       wordHTML(kw, kt, isKey) + ' <span class="rl-spk" aria-hidden="true">🔊</span></button></div>' +
+      (soundPhones ? '<div class="rl-sound-only"><button type="button" class="btn rl-sound-btn" aria-label="Hear the sound ' + esc(gText(skill.grapheme)) + ' makes on its own">' +
+        '<span aria-hidden="true">🔊</span> The sound</button></div>' : '') +
       '<p class="rl-tip"><span aria-hidden="true">👄</span> ' + esc(skill.tip || '') + '</p>' +
       (examples.length ? '<div class="reading-row rl-examples" role="group" aria-label="Example words">' + examples.map(function (w) {
         return '<button type="button" class="reading-card rl-ex" data-w="' + esc(w) + '" aria-label="' + esc(w) + ', listen">' + wordHTML(w, tokensOf(w), isKey) + '</button>';
       }).join('') + '</div>' : '') + '</div>';
     A().on(s.main.querySelector('.rl-key'), 'click', function () { talk([['w', kw]]); });
+    if (soundPhones) A().on(s.main.querySelector('.rl-sound-btn'), 'click', function () { hush(); A().audio.sound(soundPhones); });
     A().$$('.rl-ex', s.main).forEach(function (b) { A().on(b, 'click', function () { b.classList.add('is-heard'); talk([['w', b.getAttribute('data-w')]]); }); });
     s.hideSkip();
     s.next({ correct: true, teach: true }, task.doneLabel || 'Got it');

@@ -41,6 +41,10 @@ export function readReadingData(script) {
   if (Object.values(data.audio).some(file => typeof file !== 'string' || !/^audio\/reading\/[a-z0-9][a-z0-9_.-]{0,160}\.(?:mp3|m4a|ogg)$/.test(file))) {
     throw new Error('Invalid reading audio reference.');
   }
+  // Isolated phonemes and connected blends are published only after a person auditioned and approved them.
+  if (Object.keys(data.audio).some(id => /^(?:ph|b):/.test(id) && !(data.audioReviewed && data.audioReviewed[id]))) {
+    throw new Error('Reading data lists an unauditioned phoneme or blend clip.');
+  }
   return data;
 }
 

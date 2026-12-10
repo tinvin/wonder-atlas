@@ -1,0 +1,7 @@
+{
+  "ph:s": { "status": "approved", "reviewer": "fixture reviewer", "at": "2026-01-01" },
+  "ph:ae": { "status": "pending" },
+  "b:sat": { "status": "approved", "reviewer": "fixture reviewer", "at": "2026-01-01" },
+  "w:sat": { "status": "approved", "reviewer": "fixture reviewer", "at": "2026-01-01" },
+  "w:tap": { "status": "rejected", "reviewer": "fixture reviewer", "at": "2026-01-01", "notes": "added vowel at the end" }
+}

@@ -5,7 +5,8 @@
    Routes: #learn-to-read                hub
            #learn-to-read/<plugin>[/<param>]   a plugin view (back button returns to the hub)
    Audio:  whole-word and sentence clips from dist/audio/reading/ (data.audio), falling back to browser
-           speech for words and sentences only. Isolated phoneme sounds are never synthesised. */
+           speech for words and sentences only. Isolated phoneme sounds are never synthesised: they play only
+           from recordings approved in audition (audio.sound), and are not offered otherwise. */
 (function () {
   'use strict';
   var data = window.ReadingData, E = window.ReadingEngine;
@@ -106,7 +107,18 @@
     prompt: function (id, text) { return play('p:' + id, text); },
     has: function (id) { return !!audioFor(id); },
     textId: textId, stop: stop,
-    reviewed: function (id) { return !!(data.audioReviewed && data.audioReviewed[id]); }
+    reviewed: function (id) { return !!(data.audioReviewed && data.audioReviewed[id]); },
+    // Isolated sounds play only from auditioned recordings ('ph:<phone>'); there is no speech fallback, so a
+    // sound without an approved clip is simply not offered.
+    hasSound: function (phones) {
+      return !!(phones && phones.length) && phones.every(function (ph) { return audioFor('ph:' + ph) && audio.reviewed('ph:' + ph); });
+    },
+    sound: function (phones) {
+      if (!audio.hasSound(phones)) return Promise.resolve(false);
+      return phones.reduce(function (pr, ph) {
+        return pr.then(function (ok) { return ok === false ? false : play('ph:' + ph, '', {}); });
+      }, Promise.resolve(true));
+    }
   };
 
   // ---------- helpers ----------

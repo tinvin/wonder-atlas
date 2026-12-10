@@ -54,6 +54,9 @@ the supplied license and provenance. A stale `expected` fails the job at
 
 ## Publish Learn to Read data and media
 
+The curriculum, lexicon and audio schema and the audition rules are in
+[docs/learn-to-read.md](docs/learn-to-read.md).
+
 The compiled Learn to Read data (`reading-data.js`, built privately by
 `node scripts/reading.mjs build`, one `window.ReadingData={...};` assignment, at most
 384 KiB) reaches the browser release as a `reading` job. The meta file has the same

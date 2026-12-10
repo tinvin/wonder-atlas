@@ -1,0 +1,5 @@
+{
+  "id": "B001", "title": "Tip in a Tin", "afterLesson": 2, "names": ["Tip", "Pat"], "credit": "Original neutral test fixture",
+  "pages": [{ "text": "Pat sat in a tin." }, { "text": "Tip sat in a pit." }, { "text": "Sit, Pat, sit!" }],
+  "questions": [{ "q": "Who sat in a pit?", "options": ["Tip", "Pat"], "answer": "Tip" }]
+}

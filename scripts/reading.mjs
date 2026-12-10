@@ -7,9 +7,12 @@
 //   node scripts/reading.mjs words <n> [--new] [--all]   decodable words at lesson n (--new: using this lesson's new skills)
 //   node scripts/reading.mjs why <word> [n]     explain whether a word is decodable and what blocks it
 //   node scripts/reading.mjs stats              counts of lessons, books, adventures, words, clips
+//   node scripts/reading.mjs sequence           scope-and-sequence mapping table (Markdown) for the private curriculum
+//   node scripts/reading.mjs audio [--json]     pilot audition worklist: phonemes, whole words and blends not yet approved
 //
 // The decodability rules live in dist/reading-engine.js so the browser and this checker agree exactly.
-// --strict also requires every curriculum lesson to have a lesson file (the full-scale target).
+// --strict also requires every curriculum lesson to have a lesson file (the full-scale target), a stage and
+// reference mapping for every lesson, and an approved audition for every pilot clip.
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync, rmSync } from 'node:fs';
 import { join, dirname, basename, resolve } from 'node:path';
@@ -89,6 +92,23 @@ export function validate(src, { strict = false } = {}) {
       if (seenKey.has(k) && seenKey.get(k) !== l.id) warn('curriculum ' + l.id, `key "${k}" already taught in ${seenKey.get(k)}`);
       if (!seenKey.has(k)) seenKey.set(k, l.id);
       if (!s.keyWord || !src.lexicon[s.keyWord]) warn('curriculum ' + l.id, `key word "${s.keyWord}" missing from lexicon`);
+      const phones = k.split(':')[1] ? k.split(':')[1].split('+') : [];
+      const unknown = phones.filter(p => !E.PHONEMES[p]);
+      if (unknown.length) err('curriculum ' + l.id, `key "${k}" uses ${unknown.join(', ')}, not a US English phoneme (see ReadingEngine.PHONEMES)`);
+    }
+    if (l.stage == null) (strict ? err : warn)('curriculum ' + l.id, `no "stage" (one of review, ${E.STAGES.join(', ')})`);
+    else if (l.stage !== 'review' && !E.STAGES.includes(l.stage)) err('curriculum ' + l.id, `unknown stage "${l.stage}"`);
+    if (!l.ref) (strict ? err : warn)('curriculum ' + l.id, 'no "ref" mapping it to the reference scope and sequence');
+  }
+  for (const e of E.stageOrder(src.curriculum.lessons)) {
+    if (!e.lesson.deviation) err('curriculum ' + e.lesson.id, `starts ${e.stage} before ${e.ahead.join(', ')}; add a "deviation" saying why`);
+  }
+  // Lexicon: every phone is in the inventory, and every word with an irregular segment is introduced as tricky
+  // before any text can use it (the decodability check enforces that; this names the heart part).
+  for (const [w, list] of Object.entries(src.lexicon)) {
+    for (const entry of list) {
+      const bad = E.parseTokens(entry).flatMap(t => t.phones).filter(p => !E.PHONEMES[p]);
+      if (bad.length) err('lexicon ' + w, `unknown phone ${[...new Set(bad)].join(', ')} in "${entry}"`);
     }
   }
 
@@ -101,6 +121,8 @@ export function validate(src, { strict = false } = {}) {
       if (/['-]/.test(w)) { bad.push(`"${w}" (contractions and hyphens are not yet in the lexicon)`); continue; }
       const r = cur.decodable(w, n);
       if (!r.known && !allowUnknown) bad.push(`"${w}" is not in the lexicon (python3 scripts/reading-lexicon.py add <file> ${w})`);
+      else if (r.known && !r.ok && r.missing.some(k => k.endsWith('!'))) bad.push(`"${w}" has an irregular part (${r.missing.filter(k => k.endsWith('!')).map(k => k.split(':')[0]).join(', ')}); introduce it as a tricky word first`);
+      else if (r.known && !r.ok && r.tricky) bad.push(`"${w}" is a tricky word, introduced at lesson ${r.lesson}`);
       else if (r.known && !r.ok) bad.push(`"${w}" needs ${r.lesson === Infinity ? 'untaught ' + (r.missing.join(', ') || 'patterns') : 'lesson ' + r.lesson}`);
     }
     if (bad.length) err(where, `not decodable at lesson ${n}: ${bad.join('; ')}`);
@@ -155,6 +177,8 @@ export function validate(src, { strict = false } = {}) {
     for (const t of L.tricky || []) {
       if (!c.tricky.includes(t.word)) err(where, `tricky word "${t.word}" is not introduced by this lesson in curriculum.json`);
       if (t.heart && !t.word.includes(t.heart)) err(where, `heart part "${t.heart}" is not in "${t.word}"`);
+      const marked = (cur.entries(t.word)[0] || []).filter(x => x.irregular).map(x => x.g.replace(/^\+/, ''));
+      if (t.heart && marked.length && !marked.includes(t.heart)) warn(where, `heart part "${t.heart}" differs from the lexicon's irregular part (${marked.join(', ')})`);
     }
     for (const t of c.tricky) if (!(L.tricky || []).some(x => x.word === t)) err(where, `curriculum introduces tricky word "${t}"; add it to "tricky" with its heart part`);
     (L.sentences || []).forEach((s, i) => {
@@ -274,7 +298,89 @@ export function validate(src, { strict = false } = {}) {
     if (!e.cardId || !e.text || !e.level) { err(where, 'needs cardId, level and text'); continue; }
     if (!e.assisted) checkText(where, e.text, e.level, { names: e.names });
   }
-  return { errors, warnings, cur, E };
+  // Early connected text: some sentence or book must come before the last letter of the alphabet is taught.
+  const lettersAt = new Map(), seenLetters = new Set();
+  for (const l of src.curriculum.lessons) {
+    for (const s of l.skills) for (const k of s.keys) for (const c of k.split(':')[0].replace(/[^a-z]/g, '')) seenLetters.add(c);
+    lettersAt.set(l.n, seenLetters.size);
+  }
+  const alphabetAt = [...lettersAt].find(([, size]) => size >= 26)?.[0];
+  if (alphabetAt && (src.lessons.length || src.books.length)) {
+    const nOf = id => src.curriculum.lessons.find(l => l.id === id)?.n ?? Infinity;
+    const firstText = Math.min(...src.lessons.filter(L => (L.sentences || []).length).map(L => nOf(L.id)), ...src.books.map(B => B.afterLesson));
+    if (!(firstText < alphabetAt)) err('curriculum', `connected text first appears at lesson ${firstText === Infinity ? 'none' : firstText}, but the alphabet is complete at lesson ${alphabetAt}; read sentences long before the last letter`);
+  }
+
+  const audio = validateAudio(src, E, cur);
+  errors.push(...audio.errors);
+  if (strict) errors.push(...audio.plan.filter(c => c.status !== 'approved').map(c => `audio ${c.id}: ${c.status} (pilot ${c.kind}, used in ${c.lesson})`));
+  else warnings.push(...audio.plan.filter(c => c.status !== 'approved').map(c => `audio ${c.id}: ${c.status}`));
+  return { errors, warnings, cur, E, audio: audio.plan };
+}
+
+// ---------------------------------------------------------------- audio
+// audio-lock.json: { "<clip id>": { file, kind?, text?, source: "recorded"|"tts", voice?, method?, credit } }
+// audio-review.json: { "<clip id>": { status: "approved"|"rejected"|"pending", reviewer, at, notes? } }
+// Clip ids are 'ph:<phone>', 'b:<word>', 'w:<word>', 's:<hash>' and 'p:<prompt id>' (ReadingEngine.clipKind).
+const REVIEW_STATUS = ['approved', 'rejected', 'pending'];
+export function validateAudio(src, E = loadEngine(), cur = E.Curriculum({ curriculum: src.curriculum, lexicon: src.lexicon })) {
+  const errors = [];
+  for (const [id, entry] of Object.entries(src.audioLock)) {
+    const kind = E.clipKind(id), where = 'audio-lock ' + id;
+    if (!kind) { errors.push(`${where}: id must start with ph:, b:, w:, s: or p:`); continue; }
+    if (!entry || typeof entry.file !== 'string' || !/^audio\/reading\/[a-z0-9][a-z0-9_.-]{0,160}\.(?:mp3|m4a|ogg)$/.test(entry.file)) errors.push(`${where}: "file" must be audio/reading/<name>.mp3|m4a|ogg`);
+    if (kind === 'phoneme' && !E.PHONEMES[id.slice(3)]) errors.push(`${where}: "${id.slice(3)}" is not a US English phoneme`);
+    if ((kind === 'phoneme' || kind === 'blend') && !['recorded', 'tts'].includes(entry && entry.source)) errors.push(`${where}: "source" must be "recorded" or "tts"`);
+    if ((kind === 'phoneme' || kind === 'blend') && !(entry && entry.credit)) errors.push(`${where}: needs "credit" (who recorded or generated it, and the licence)`);
+    if (kind === 'blend' && entry && entry.method === 'concatenated') errors.push(`${where}: blends are one connected recording, never joined sound clips`);
+  }
+  for (const [id, r] of Object.entries(src.audioReview)) {
+    if (!r || !REVIEW_STATUS.includes(r.status)) errors.push(`audio-review ${id}: "status" must be ${REVIEW_STATUS.join(', ')}`);
+    else if (r.status !== 'pending' && !(r.reviewer && r.at)) errors.push(`audio-review ${id}: an audition needs "reviewer" and "at"`);
+  }
+  return { errors, plan: audioPlan(src, E, cur) };
+}
+
+// Clips the playable pilot needs auditioned: every phoneme its lessons teach, every whole word it practises,
+// and a connected blend for each blending word. Status: approved, pending (clip exists, not approved),
+// rejected, or missing.
+export function audioPlan(src, E = loadEngine(), cur = E.Curriculum({ curriculum: src.curriculum, lexicon: src.lexicon })) {
+  const need = new Map();
+  const add = (id, kind, lesson) => { if (!need.has(id)) need.set(id, { id, kind, lesson }); };
+  const byId = new Map(src.curriculum.lessons.map(l => [l.id, l]));
+  for (const L of [...src.lessons].sort((a, b) => (byId.get(a.id)?.n ?? 0) - (byId.get(b.id)?.n ?? 0))) {
+    const c = byId.get(L.id);
+    if (!c) continue;
+    for (const s of c.skills) {
+      for (const k of s.keys) for (const p of (k.split(':')[1] || '').split('+').filter(Boolean)) add('ph:' + p, 'phoneme', L.id);
+      if (s.keyWord) add('w:' + s.keyWord.toLowerCase(), 'word', L.id);
+    }
+    for (const w of [...(L.blend || []), ...(L.spell || []), ...c.tricky]) add('w:' + w.toLowerCase(), 'word', L.id);
+    for (const w of L.blend || []) add('b:' + w.toLowerCase(), 'blend', L.id);
+  }
+  return [...need.values()].map(c => {
+    const entry = src.audioLock[c.id], review = src.audioReview[c.id], status = review && review.status;
+    return { ...c, status: !entry ? 'missing' : status === 'approved' || status === 'rejected' ? status : 'pending',
+      ok: E.clipPolicy(c.id, entry, review).ok };
+  });
+}
+
+// ---------------------------------------------------------------- scope and sequence
+// The mapping document for the private curriculum, generated from it so it cannot drift: per lesson, its stage,
+// each pattern as grapheme -> phoneme (IPA) with the grapheme's letter names, tricky words, the reference
+// mapping ("ref") and any written deviation from the reference order.
+export function sequenceTable(src, E = loadEngine()) {
+  const cell = v => String(v ?? '').replace(/\|/g, '\\|');
+  const rows = src.curriculum.lessons.map(l => {
+    const patterns = l.skills.flatMap(s => s.keys.map(k => {
+      const [g, ph] = k.split(':');
+      const shown = g.replace(/^\+/, '-');
+      return `${shown} → ${E.phonemeIPA(ph ? ph.split('+') : [])} (${E.letterNames(g).join('-')})`;
+    }));
+    return `| ${l.n} | ${cell(l.id)} | ${cell(l.stage || '')} | ${cell(patterns.join('; '))} | ${cell(l.tricky.join(', '))} | ${cell(l.ref || '')} | ${cell(l.deviation || '')} |`;
+  });
+  return ['| n | Lesson | Stage | Patterns: grapheme → phoneme (letter names) | Tricky words | Reference | Deviation |',
+    '|---|---|---|---|---|---|---|', ...rows].join('\n');
 }
 
 // ---------------------------------------------------------------- build
@@ -298,7 +404,7 @@ function usedWords(src, E) {
   return set;
 }
 
-export function compile(src) {
+export function compile(src, { exists = file => existsSync(join(DIST, file)) } = {}) {
   const E = loadEngine();
   const used = usedWords(src, E);
   const lexicon = {};
@@ -309,7 +415,10 @@ export function compile(src) {
   const lessons = Object.fromEntries(src.lessons.map(l => [l.id, strip(l)]));
   const books = src.books.map(strip).sort((a, b) => a.afterLesson - b.afterLesson || a.id.localeCompare(b.id));
   const audio = {};
-  for (const [id, entry] of Object.entries(src.audioLock)) if (entry.file && existsSync(join(DIST, entry.file))) audio[id] = entry.file;
+  // Only clips the audition policy allows ship: never unaudited isolated phonemes or blends, never rejected clips.
+  for (const [id, entry] of Object.entries(src.audioLock)) {
+    if (E.clipPolicy(id, entry, src.audioReview[id]).ok && exists(entry.file)) audio[id] = entry.file;
+  }
   const data = {
     curriculum: src.curriculum, lessons, books, adventures: src.adventures.map(strip), pictures: src.pictures,
     lexicon, rank: Object.fromEntries(Object.keys(lexicon).filter(w => src.rank[w]).map(w => [w, src.rank[w]])),
@@ -407,6 +516,15 @@ function main() {
     console.log(w, '| entries:', (src.lexicon[w] || ['(none)']).join(' || '));
     console.log('first readable at lesson', r.lesson === Infinity ? 'never (missing ' + r.missing.join(', ') + ')' : r.lesson, r.tricky ? '(as a tricky word)' : '');
     if (n) console.log('decodable at lesson', n, '?', r.lesson <= n);
+  } else if (cmd === 'sequence') {
+    console.log(sequenceTable(src, E));
+  } else if (cmd === 'audio') {
+    const plan = audioPlan(src, E, cur);
+    if (args.includes('--json')) { console.log(JSON.stringify(plan, null, 1)); return; }
+    const counts = {};
+    for (const c of plan) counts[c.status] = (counts[c.status] || 0) + 1;
+    for (const c of plan.filter(x => x.status !== 'approved')) console.log(`${c.status.padEnd(8)} ${c.kind.padEnd(7)} ${c.id}  (${c.lesson})`);
+    console.log(`${plan.length} pilot clips: ${Object.entries(counts).map(([k, v]) => v + ' ' + k).join(', ')}.`);
   } else if (cmd === 'stats') {
     const { data } = compile(src);
     console.log(JSON.stringify({ lessons: src.lessons.length, curriculum: src.curriculum.lessons.length, books: src.books.length, adventures: src.adventures.length,

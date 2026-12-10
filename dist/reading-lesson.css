@@ -22,6 +22,7 @@
 .rl-stop-text{margin:0;color:var(--dim);font-size:1.15rem;max-width:34rem}
 .rl-empty{margin:0;font-size:1.2rem;color:var(--paper);text-align:center}
 .rl-tip{margin:0;max-width:34rem;color:var(--dim);font-size:1.05rem}
+#learn-to-read .rl-sound-btn{min-height:60px;min-width:150px;padding:8px 22px;font-size:1.15rem;font-weight:800}
 .rl-meaning{margin:0;max-width:34rem;padding:8px 14px;border-radius:12px;background:#22344b;color:var(--paper);font-size:1.15rem}
 /* Sound Explorer */
 .rl-grapheme{font:800 clamp(5rem,22vw,8.5rem)/1 system-ui,sans-serif;color:#ffe0a6}

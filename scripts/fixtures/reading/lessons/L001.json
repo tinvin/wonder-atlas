@@ -1,0 +1,6 @@
+{
+  "id": "L001", "names": ["Pat"], "blend": ["at", "sat", "pat", "tap"], "spell": ["at", "sat", "tap"],
+  "tricky": [{ "word": "a", "heart": "a" }],
+  "sentences": [{ "text": "Pat sat." }, { "text": "Tap, tap, tap!" }], "transfer": ["past", "spat"],
+  "alien": [{ "word": "tas", "tokens": "t.t a.ae s.s" }], "oral": [{ "type": "count-sounds", "word": "sat", "answer": 3 }]
+}
