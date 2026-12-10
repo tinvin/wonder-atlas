@@ -200,3 +200,11 @@ body:has(#picture-reader[open]) { overflow:hidden; }
 .whats-new-meta a { color:#ffd183; }
 .whats-new a.shelf-card { text-decoration:none; }
 .whats-new .shelf-card svg { display:block; width:100%; height:auto; aspect-ratio:16/10; background:#f3ead8; }
+.change-log { margin-top:14px; font-size:.75rem; line-height:1.45; color:#bdc8d4; }
+.change-log summary { cursor:pointer; width:max-content; }
+.change-log-days { max-height:60vh; overflow:auto; margin-top:8px; padding-right:6px; }
+.change-log h3 { font:700 .75rem system-ui,sans-serif; color:#fff8e9; margin:10px 0 2px; }
+.change-log ul { margin:0; padding-left:16px; }
+.change-log li { margin:2px 0; overflow-wrap:anywhere; }
+.change-log a { color:#ffd183; }
+.change-log-model { opacity:.75; }

@@ -48,3 +48,21 @@ test('labels', () => {
   // Late evening UTC is still the previous day in the atlas's time zone.
   assert.equal(core.dateLabel('2026-03-05T02:00:00Z', now), 'Mar 4');
 });
+
+test('dayKey uses the atlas time zone', () => {
+  assert.equal(core.dayKey('2026-03-05T02:00:00Z'), '2026-03-04');
+  assert.equal(core.dayKey('2026-03-05T15:00:00Z'), '2026-03-05');
+});
+
+test('changeLog lists every dated entry by day, then by action and group', () => {
+  const log = core.changeLog([
+    ...entries.map(e => ({ ...e, action: 'Added' })),
+    { group: 'shelf:ponds', at: '2026-03-05T12:00:00Z', name: 'reed', action: 'Updated' },
+  ]);
+  assert.deepEqual(log.map(d => d.day), ['2026-03-05', '2026-03-04', '2026-03-01']);
+  assert.deepEqual(log[0].groups.map(g => [g.action, g.group, g.entries.map(e => e.name)]),
+    [['Updated', 'shelf:ponds', ['reed']], ['Added', 'shelf:ponds', ['newt']]]);
+  assert.deepEqual(log[1].groups.map(g => [g.group, g.count]), [['shelf:caves', 2]]);
+  const names = log.flatMap(d => d.groups.flatMap(g => g.entries.map(e => e.name)));
+  assert.equal(names.length, 5);
+});

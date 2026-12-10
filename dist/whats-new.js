@@ -7,6 +7,7 @@ const core = window.WhatsNewCore;
 const host = get('whats-new');
 if (!core || !host) return;
 
+const nouns = {picture:['picture','pictures'],story:['story','stories'],cutaway:['cutaway','cutaways']};
 const entries = [];
 for (const location of managedWorlds) {
   const route = shelfRoute(location.id);
@@ -14,20 +15,50 @@ for (const location of managedWorlds) {
     for (const item of cards) entries.push({group:'shelf:'+route,at:item.provenance?.generatedAt,kind:'picture',item,route,title:location.name});
   }
 }
+const stories = (window.WonderStoryData || []).map(story=>({group:'stories',at:story.provenance?.generatedAt,kind:'story',story,route:'stories',title:'Illustrated Stories'}));
+const cutaways = (window.CutawayCore?.pilots || []).map(pilot=>({group:'cutaways',at:pilot.provenance?.createdAt,kind:'cutaway',pilot,route:'cutaways',title:'Cutaways'}));
 // Only the newest few stories: a re-dated batch of older stories would otherwise fill the row.
 const storyLimit = 3;
-const datedStories = (window.WonderStoryData || []).map((story,order)=>({story,order,time:core.addedTime(story.provenance?.generatedAt)}))
+const newestStories = stories.map((entry,order)=>({entry,order,time:core.addedTime(entry.at)}))
   .filter(({time})=>time!==null).sort((a,b)=>b.time-a.time||a.order-b.order).slice(0,storyLimit);
-for (const {story} of datedStories) {
-  entries.push({group:'stories',at:story.provenance.generatedAt,kind:'story',story,route:'stories',title:'Illustrated Stories'});
-}
-for (const pilot of window.CutawayCore?.pilots || []) {
-  entries.push({group:'cutaways',at:pilot.provenance?.createdAt,kind:'cutaway',pilot,route:'cutaways',title:'Cutaways'});
+entries.push(...newestStories.map(({entry})=>entry),...cutaways);
+renderChangeLog([...entries.filter(entry=>entry.kind==='picture'),...stories,...cutaways]);
+
+// Internal change log: every dated addition and update, in fine print at the foot of the page.
+// Built on first open so the home page does not pay for the full list.
+function renderChangeLog(all) {
+  const log = get('change-log');
+  if (!log) return;
+  const name = entry => entry.kind==='picture' ? entry.item.name : entry.kind==='story' ? entry.story.title : entry.pilot.title;
+  const model = entry => (entry.kind==='picture' ? entry.item.provenance?.model : entry.kind==='story' ? entry.story.provenance?.model : entry.pilot.provenance?.author) || '';
+  const logged = [
+    ...all.map(entry=>({...entry,action:'Added'})),
+    ...all.filter(entry=>entry.kind==='picture' && entry.item.updatedAt).map(entry=>({...entry,action:'Updated',at:entry.item.updatedAt}))
+  ];
+  const days = core.changeLog(logged);
+  if (!days.length) return;
+  log.hidden = false;
+  log.querySelector('summary').textContent = 'Change log ('+logged.length+' entries)';
+  log.addEventListener('toggle',()=>{
+    if (!log.open || log.dataset.built) return;
+    log.dataset.built = '1';
+    const list = document.createElement('div');
+    list.className = 'change-log-days';
+    list.innerHTML = days.map(day=>'<section><h3><time datetime="'+day.day+'">'+
+      esc(new Date(day.day+'T12:00:00Z').toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric',year:'numeric',timeZone:'UTC'}))+'</time></h3><ul>'+
+      day.groups.map(group=>{
+        const first = group.entries[0];
+        const models = [...new Set(group.entries.map(model).filter(Boolean))];
+        return '<li><b>'+esc(group.action)+'</b> '+esc(core.countLabel(group.count,...nouns[first.kind]).replace(' new ',' '))+
+          ' in <a href="#'+esc(first.route)+'">'+esc(first.title)+'</a>'+(models.length?' <span class="change-log-model">('+esc(models.join(', '))+')</span>':'')+
+          ': '+group.entries.map(entry=>esc(name(entry))).join(', ')+'</li>';
+      }).join('')+'</ul></section>').join('');
+    log.appendChild(list);
+  });
 }
 
 const batches = core.recentAdditions(entries,{limit:5,perBatch:12});
 const batchPictures = new Map();
-const nouns = {picture:['picture','pictures'],story:['story','stories'],cutaway:['cutaway','cutaways']};
 
 function tile(entry,i) {
   if (entry.kind==='picture') return shelfCard(entry.item,' data-whats-new-batch="'+i+'"');
