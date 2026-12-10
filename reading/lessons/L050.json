@@ -1,0 +1,152 @@
+{
+ "id": "L050",
+ "names": [],
+ "oral": [
+  {
+   "type": "count-sounds",
+   "word": "cage",
+   "answer": 3
+  },
+  {
+   "type": "rhyme",
+   "word": "page",
+   "options": [
+    "cage",
+    "pig",
+    "peg"
+   ],
+   "answer": "cage"
+  },
+  {
+   "type": "first-sound",
+   "word": "gem",
+   "options": [
+    "jam",
+    "gum",
+    "map"
+   ],
+   "answer": "jam"
+  },
+  {
+   "type": "last-sound",
+   "word": "badge",
+   "options": [
+    "cage",
+    "bad",
+    "bag"
+   ],
+   "answer": "cage"
+  }
+ ],
+ "blend": [
+  "page",
+  "cage",
+  "gem",
+  "badge",
+  "bridge",
+  "fudge"
+ ],
+ "wordLab": [
+  [
+   "bad",
+   "badge",
+   "budge",
+   "fudge"
+  ]
+ ],
+ "spell": [
+  "cage",
+  "page",
+  "badge",
+  "bridge"
+ ],
+ "tricky": [
+  {
+   "word": "mother",
+   "heart": "o",
+   "note": "In mother, o says /u/."
+  },
+  {
+   "word": "brother",
+   "heart": "o",
+   "note": "In brother, o says /u/."
+  }
+ ],
+ "sentences": [
+  {
+   "text": "My brother has a big red badge.",
+   "question": {
+    "q": "What does my brother have?",
+    "options": [
+     "a badge",
+     "a cage"
+    ],
+    "answer": "a badge"
+   }
+  },
+  {
+   "text": "Mother made fudge.",
+   "pictures": [
+    "👩🍫",
+    "👩🎂",
+    "👨🍫"
+   ],
+   "answer": "👩🍫"
+  },
+  {
+   "text": "The huge dog sat on the bridge.",
+   "question": {
+    "q": "Where did the dog sit?",
+    "options": [
+     "on the bridge",
+     "in a cage"
+    ],
+    "answer": "on the bridge"
+   }
+  }
+ ],
+ "readAndDo": [
+  {
+   "text": "Tap the gem.",
+   "scene": [
+    {
+     "id": "gem",
+     "emoji": "💎",
+     "label": "gem"
+    },
+    {
+     "id": "bridge",
+     "emoji": "🌉",
+     "label": "bridge"
+    },
+    {
+     "id": "page",
+     "emoji": "📄",
+     "label": "page"
+    }
+   ],
+   "answer": "gem"
+  }
+ ],
+ "transfer": [
+  "hedge",
+  "wedge",
+  "stage"
+ ],
+ "alien": [
+  {
+   "word": "jidge",
+   "tokens": "j.jh i.ih dge.jh"
+  },
+  {
+   "word": "gelp",
+   "tokens": "g.jh e.eh l.l p.p"
+  }
+ ],
+ "vocab": [
+  {
+   "word": "huge",
+   "meaning": "Huge means very, very big."
+  }
+ ]
+}

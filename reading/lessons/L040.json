@@ -1,0 +1,149 @@
+{
+ "id": "L040",
+ "names": [
+  "Ben"
+ ],
+ "oral": [
+  {
+   "type": "count-sounds",
+   "word": "frog",
+   "answer": 4
+  },
+  {
+   "type": "first-sound",
+   "word": "grin",
+   "options": [
+    "gum",
+    "rug",
+    "net"
+   ],
+   "answer": "gum"
+  },
+  {
+   "type": "delete-first",
+   "word": "drip",
+   "options": [
+    "rip",
+    "dip",
+    "trip"
+   ],
+   "answer": "rip"
+  },
+  {
+   "type": "rhyme",
+   "word": "crab",
+   "options": [
+    "cab",
+    "crib",
+    "fish"
+   ],
+   "answer": "cab"
+  }
+ ],
+ "blend": [
+  "grin",
+  "drip",
+  "brick",
+  "grab",
+  "crisp",
+  "trunk"
+ ],
+ "wordLab": [
+  [
+   "rip",
+   "drip",
+   "trip",
+   "trap"
+  ]
+ ],
+ "spell": [
+  "grin",
+  "drip",
+  "brick",
+  "crab"
+ ],
+ "tricky": [
+  {
+   "word": "about",
+   "heart": "ou",
+   "note": "In about, ou says /ow/ and a says /uh/."
+  }
+ ],
+ "sentences": [
+  {
+   "text": "The frog sat on a brick.",
+   "pictures": [
+    "🐸🧱",
+    "🐸🛏️",
+    "🐱🧱"
+   ],
+   "answer": "🐸🧱"
+  },
+  {
+   "text": "The crab hid in a big crack.",
+   "question": {
+    "q": "Where did the crab hide?",
+    "options": [
+     "in a crack",
+     "on a brick"
+    ],
+    "answer": "in a crack"
+   }
+  },
+  {
+   "text": "Ben will tell you about his trip.",
+   "question": {
+    "q": "What will Ben tell you about?",
+    "options": [
+     "his trip",
+     "his drum"
+    ],
+    "answer": "his trip"
+   }
+  }
+ ],
+ "readAndDo": [
+  {
+   "text": "Tap the frog, not the crab.",
+   "scene": [
+    {
+     "id": "frog",
+     "emoji": "🐸",
+     "label": "frog"
+    },
+    {
+     "id": "crab",
+     "emoji": "🦀",
+     "label": "crab"
+    },
+    {
+     "id": "fish",
+     "emoji": "🐟",
+     "label": "fish"
+    }
+   ],
+   "answer": "frog"
+  }
+ ],
+ "transfer": [
+  "drop",
+  "grip",
+  "crust"
+ ],
+ "alien": [
+  {
+   "word": "brup",
+   "tokens": "b.b r.r u.ah p.p"
+  },
+  {
+   "word": "trisk",
+   "tokens": "t.t r.r i.ih s.s k.k"
+  }
+ ],
+ "vocab": [
+  {
+   "word": "crisp",
+   "meaning": "Crisp food is dry and makes a crunch when you bite it."
+  }
+ ]
+}

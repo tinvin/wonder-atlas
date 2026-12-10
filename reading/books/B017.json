@@ -1,0 +1,84 @@
+{
+ "id": "B017",
+ "title": "Some Big, Some Little",
+ "afterLesson": 26,
+ "theme": "dinosaurs",
+ "genre": "information",
+ "names": [],
+ "credit": "Original text and illustrations, Wonder Atlas (Learn to Read).",
+ "readTogether": true,
+ "pages": [
+  {
+   "text": "Long, long ago, millions of years before there were any people, dinosaurs lived all over the Earth. Some were as tall as a house. Others were as small as a chicken.",
+   "narrated": true,
+   "art": "B017-1.svg",
+   "alt": "Long ago: a long-necked dinosaur, a small orange dinosaur and a fluffy purple one roam near a tall mountain."
+  },
+  {
+   "text": "Some were big. Some were little.",
+   "art": "B017-2.svg",
+   "alt": "A huge long-necked dinosaur stands beside a tiny dinosaur."
+  },
+  {
+   "text": "The biggest dinosaurs had very long necks and small heads. They walked slowly on four thick legs and munched leaves from the tops of tall trees.",
+   "narrated": true,
+   "art": "B017-3.svg",
+   "alt": "A long-necked dinosaur stretches its neck up to eat leaves at the top of a very tall tree."
+  },
+  {
+   "text": "Some had big legs and a big neck. It was so big!",
+   "art": "B017-4.svg",
+   "alt": "A long-necked dinosaur with thick, strong legs and a very long neck fills the page."
+  },
+  {
+   "text": "Other dinosaurs were small and quick. Some had fluffy feathers, a bit like the birds we see today. In fact, scientists say birds are a kind of dinosaur!",
+   "narrated": true,
+   "art": "B017-5.svg",
+   "alt": "A small purple dinosaur covered in soft fluffy feathers runs fast."
+  },
+  {
+   "text": "Some were little and fast. Some had fuzz.",
+   "art": "B017-6.svg",
+   "alt": "Two small, quick dinosaurs race across the grass, one with fluffy feathers."
+  },
+  {
+   "text": "Dinosaurs laid eggs, just like birds and crocodiles do. Scientists have found fossil nests full of dinosaur eggs, and even a dinosaur sitting on its nest like a hen.",
+   "narrated": true,
+   "art": "B017-7.svg",
+   "alt": "A nest in the sand holds a cluster of pale speckled eggs."
+  },
+  {
+   "text": "Some had nests. Some sat on the nests. So can a hen!",
+   "art": "B017-8.svg",
+   "alt": "A fluffy dinosaur sits on its nest. Next to it, a hen sits on her nest in the same way."
+  }
+ ],
+ "vocab": [
+  {
+   "word": "fuzz",
+   "meaning": "Fuzz is soft, short, fluffy hair or feathers."
+  },
+  {
+   "word": "fossil",
+   "meaning": "A fossil is what is left of a plant or animal from long ago, turned to stone."
+  }
+ ],
+ "questions": [
+  {
+   "q": "Were they all big?",
+   "options": [
+    "Some were big. Some were little.",
+    "All were big."
+   ],
+   "answer": "Some were big. Some were little."
+  },
+  {
+   "q": "What did some little ones have?",
+   "options": [
+    "fuzz",
+    "fins"
+   ],
+   "answer": "fuzz"
+  }
+ ]
+}

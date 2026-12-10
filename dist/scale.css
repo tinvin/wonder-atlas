@@ -54,3 +54,43 @@
 @media(max-width:540px){.scale-card{flex-direction:column;text-align:center}.scale-controls{grid-template-columns:1fr 1fr}.scale-mark-name{max-width:70px;font-size:.7rem}}
 #scale-explorer{scroll-margin-top:120px}
 @media(max-width:540px){.scale-tick:nth-child(even) b,.scale-tick:nth-child(even) .scale-tick-si{visibility:hidden}.scale-tick b{font-size:.68rem}}
+/* Big round speaker button beside the title: hear how to play again. */
+.scale-hear{min-width:56px;min-height:56px;padding:0 14px;border-radius:28px;font-size:1.5rem;line-height:1}
+.scale-head{display:flex;flex-wrap:wrap;align-items:center;gap:12px}
+.scale-head .scale-lead{flex-basis:100%}
+/* Children's view (scale.js): pictures and big buttons only; numbers live under 'Numbers'. */
+.scale-kid{display:grid;grid-template-columns:minmax(84px,120px) 1fr minmax(84px,120px);align-items:center;gap:clamp(8px,2vw,18px)}
+.scale-stage{position:relative;display:flex;align-items:flex-end;justify-content:center;gap:clamp(10px,3vw,28px);height:clamp(220px,42vw,300px);padding:0 10px 44px;overflow:hidden;border-radius:22px;background:radial-gradient(ellipse at 50% 85%,#2d4260,#0d1929 75%);border:1px solid var(--line)}
+.scale-stage::after{content:"";position:absolute;left:6%;right:6%;bottom:42px;height:3px;border-radius:2px;background:#ffffff30}
+.scale-stage-big{line-height:1;position:relative;z-index:1}
+.scale-stage-small{position:relative;z-index:1;display:grid;place-items:end center;line-height:1;min-width:6px}
+.scale-stage-small b{font-weight:400;display:block;line-height:1}
+.scale-stage-small i{display:block;width:5px;height:5px;border-radius:50%;background:#fff}
+.scale-stage-small.is-speck::before{content:"";position:absolute;left:50%;bottom:-26px;width:64px;height:64px;margin-left:-32px;border:4px dashed var(--gold);border-radius:50%;box-sizing:border-box}
+.scale-stage-small[hidden]{display:none}
+.scale-go{display:grid;justify-items:center;gap:4px;min-height:150px;padding:12px 6px;border-radius:24px;border:3px solid var(--gold);background:#ffd18318;color:var(--paper);cursor:pointer;font:inherit}
+.scale-go:disabled{opacity:.3;border-style:dashed;cursor:default}
+.scale-go:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.scale-go-arrow{font-size:1.6rem;color:var(--gold);line-height:1}
+.scale-go-down .scale-go-pic{font-size:2.2rem;line-height:1}
+.scale-go-up .scale-go-pic{font-size:4rem;line-height:1}
+.scale-kid-name{margin:0;text-align:center;font:700 clamp(1.4rem,4.5vw,2rem)/1.2 Georgia,serif}
+.scale-kid-tools{display:flex;justify-content:center;gap:16px}
+.scale-kid-tools .btn{min-width:84px;min-height:72px;border-radius:36px;font-size:2rem;line-height:1}
+.scale-trail{list-style:none;margin:0;padding:6px 4px 10px;display:flex;gap:8px;overflow-x:auto;-webkit-overflow-scrolling:touch;scroll-behavior:auto}
+.scale-trail li{flex:none}
+.scale-trail-item{position:relative;display:grid;place-items:center;width:68px;height:68px;border-radius:18px;border:2px solid var(--line);background:#ffffff0a;font-size:2.2rem;line-height:1;cursor:pointer;padding:0}
+.scale-trail-item.is-current{border-color:var(--gold);background:#ffd18333;box-shadow:0 0 0 3px #ffd18355}
+.scale-trail-seen{position:absolute;right:-4px;top:-6px;font-size:1rem}
+.scale-grownup{border-top:1px dashed #8a98a8;padding-top:10px;display:grid;gap:14px}
+.scale-grownup>summary{cursor:pointer;min-height:48px;display:flex;align-items:center;gap:8px;color:var(--dim);font-weight:700}
+.scale-grownup[open]{gap:14px}
+@media(max-width:540px){.scale-kid{grid-template-columns:72px 1fr 72px}.scale-go{min-height:120px}.scale-go-up .scale-go-pic{font-size:3rem}.scale-go-down .scale-go-pic{font-size:1.7rem}}
+@media(prefers-reduced-motion:no-preference){
+.scale-stage.is-grow .scale-stage-big{animation:scale-grow .6s cubic-bezier(.2,.8,.3,1) both}
+.scale-stage.is-grow .scale-stage-small{animation:scale-shrink-in .6s ease-out both}
+.scale-stage.is-shrink .scale-stage-big{animation:scale-from-huge .6s cubic-bezier(.2,.8,.3,1) both}
+@keyframes scale-grow{from{opacity:0;transform:scale(.15)}to{opacity:1;transform:none}}
+@keyframes scale-shrink-in{from{opacity:.2;transform:scale(4)}to{opacity:1;transform:none}}
+@keyframes scale-from-huge{from{opacity:0;transform:scale(3)}to{opacity:1;transform:none}}
+}

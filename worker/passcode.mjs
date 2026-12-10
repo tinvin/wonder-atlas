@@ -67,6 +67,7 @@ export async function passcodeAccess(request,env,readBody) {
   if (!env.ATLAS_PASSCODE_SHA256 && !env.ATLAS_PASSCODE_SESSION_KEY) return null;
   if (url.pathname === '/mcp' || url.pathname.startsWith('/api/atlas-content/') ||
       url.pathname.startsWith('/api/atlas-ci/') || url.pathname.startsWith('/api/atlas-actions/')) return null;
+  if (url.pathname==='/api/atlas-flags' && ['GET','DELETE'].includes(request.method)) return null;
   // CI and status scripts read the live release identifier anonymously. It names a commit, not content.
   if (url.pathname === '/api/atlas-release' && (request.method === 'GET' || request.method === 'HEAD')) return null;
   if (!isHex.test(env.ATLAS_PASSCODE_SHA256) || !isHex.test(env.ATLAS_PASSCODE_SESSION_KEY)) {

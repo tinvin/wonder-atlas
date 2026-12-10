@@ -1,0 +1,148 @@
+{
+ "id": "L063",
+ "names": [
+  "Max",
+  "Ben"
+ ],
+ "oral": [
+  {
+   "type": "count-sounds",
+   "word": "light",
+   "answer": 3
+  },
+  {
+   "type": "rhyme",
+   "word": "night",
+   "options": [
+    "light",
+    "net",
+    "nut"
+   ],
+   "answer": "light"
+  },
+  {
+   "type": "first-sound",
+   "word": "high",
+   "options": [
+    "hat",
+    "dog",
+    "pin"
+   ],
+   "answer": "hat"
+  },
+  {
+   "type": "last-sound",
+   "word": "bright",
+   "options": [
+    "cat",
+    "bag",
+    "bun"
+   ],
+   "answer": "cat"
+  }
+ ],
+ "blend": [
+  "light",
+  "night",
+  "high",
+  "right",
+  "bright",
+  "tight"
+ ],
+ "wordLab": [
+  [
+   "sigh",
+   "sight",
+   "light",
+   "flight"
+  ]
+ ],
+ "spell": [
+  "light",
+  "night",
+  "high",
+  "right"
+ ],
+ "tricky": [
+  {
+   "word": "buy",
+   "heart": "uy",
+   "note": "In buy, uy says /ie/."
+  }
+ ],
+ "sentences": [
+  {
+   "text": "It is night, so Max is in bed.",
+   "pictures": [
+    "🌙🛏️🧒",
+    "☀️🏖️🧒",
+    "🌙🛏️🐶"
+   ],
+   "answer": "🌙🛏️🧒"
+  },
+  {
+   "text": "The kite is high in the sky.",
+   "question": {
+    "q": "Where is the kite?",
+    "options": [
+     "high in the sky",
+     "on the bed"
+    ],
+    "answer": "high in the sky"
+   }
+  },
+  {
+   "text": "Ben will buy a pie at the shop.",
+   "pictures": [
+    "🧒🥧",
+    "🧒👟",
+    "🐶🥧"
+   ],
+   "answer": "🧒🥧"
+  }
+ ],
+ "readAndDo": [
+  {
+   "text": "Tap the bright light.",
+   "scene": [
+    {
+     "id": "light",
+     "emoji": "💡",
+     "label": "light"
+    },
+    {
+     "id": "sock",
+     "emoji": "🧦",
+     "label": "sock"
+    },
+    {
+     "id": "cup",
+     "emoji": "☕",
+     "label": "cup"
+    }
+   ],
+   "answer": "light"
+  }
+ ],
+ "transfer": [
+  "tonight",
+  "midnight",
+  "sunlight"
+ ],
+ "alien": [
+  {
+   "word": "vight",
+   "tokens": "v.v igh.ay t.t"
+  },
+  {
+   "word": "smigh",
+   "tokens": "s.s m.m igh.ay"
+  }
+ ],
+ "vocab": [
+  {
+   "word": "bright",
+   "meaning": "Bright means full of light, like the sun."
+  }
+ ]
+}

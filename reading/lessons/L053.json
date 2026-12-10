@@ -1,0 +1,150 @@
+{
+ "id": "L053",
+ "names": [
+  "Kit",
+  "Ben"
+ ],
+ "oral": [
+  {
+   "type": "count-sounds",
+   "word": "candy",
+   "answer": 5
+  },
+  {
+   "type": "rhyme",
+   "word": "windy",
+   "options": [
+    "sandy",
+    "wind",
+    "wet"
+   ],
+   "answer": "sandy"
+  },
+  {
+   "type": "first-sound",
+   "word": "pony",
+   "options": [
+    "pig",
+    "dog",
+    "cat"
+   ],
+   "answer": "pig"
+  },
+  {
+   "type": "last-sound",
+   "word": "tiny",
+   "options": [
+    "tree",
+    "tin",
+    "sun"
+   ],
+   "answer": "tree"
+  }
+ ],
+ "blend": [
+  "candy",
+  "windy",
+  "lucky",
+  "tiny",
+  "pony",
+  "city"
+ ],
+ "wordLab": [
+  [
+   "sand",
+   "sandy",
+   "handy",
+   "candy"
+  ]
+ ],
+ "spell": [
+  "candy",
+  "windy",
+  "lucky",
+  "tiny"
+ ],
+ "tricky": [
+  {
+   "word": "busy",
+   "heart": "u",
+   "note": "In busy, u says /i/ and s says /z/."
+  }
+ ],
+ "sentences": [
+  {
+   "text": "Kit has a tiny pony.",
+   "question": {
+    "q": "What does Kit have?",
+    "options": [
+     "a tiny pony",
+     "a big dog"
+    ],
+    "answer": "a tiny pony"
+   }
+  },
+  {
+   "text": "Ben is very busy with his jobs.",
+   "question": {
+    "q": "What is Ben like?",
+    "options": [
+     "busy",
+     "sad"
+    ],
+    "answer": "busy"
+   }
+  },
+  {
+   "text": "The kids got lots of candy.",
+   "pictures": [
+    "🧒🍬",
+    "🧒🍎",
+    "🐶🍬"
+   ],
+   "answer": "🧒🍬"
+  }
+ ],
+ "readAndDo": [
+  {
+   "text": "Tap the pony.",
+   "scene": [
+    {
+     "id": "pony",
+     "emoji": "🐴",
+     "label": "pony"
+    },
+    {
+     "id": "candy",
+     "emoji": "🍬",
+     "label": "candy"
+    },
+    {
+     "id": "city",
+     "emoji": "🏙️",
+     "label": "city"
+    }
+   ],
+   "answer": "pony"
+  }
+ ],
+ "transfer": [
+  "messy",
+  "jelly",
+  "dusty"
+ ],
+ "alien": [
+  {
+   "word": "bimpy",
+   "tokens": "b.b i.ih m.m p.p y.iy"
+  },
+  {
+   "word": "vindy",
+   "tokens": "v.v i.ih n.n d.d y.iy"
+  }
+ ],
+ "vocab": [
+  {
+   "word": "windy",
+   "meaning": "When it is windy, the air moves fast and pushes things."
+  }
+ ]
+}

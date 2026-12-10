@@ -1,0 +1,64 @@
+{
+ "id": "B009",
+ "title": "Tig and Pog",
+ "afterLesson": 7,
+ "theme": "bugs",
+ "genre": "fiction",
+ "names": [
+  "Tig",
+  "Pog"
+ ],
+ "credit": "Original text and illustrations, Wonder Atlas (Learn to Read).",
+ "readTogether": false,
+ "pages": [
+  {
+   "text": "Tig and Pog sit in the sand.",
+   "art": "B009-1.svg",
+   "alt": "A red ladybug and a yellow beetle with black spots sit on the sand together."
+  },
+  {
+   "text": "Tag! Pog is it.",
+   "art": "B009-2.svg",
+   "alt": "The yellow beetle touches the red ladybug, then the ladybug hurries away."
+  },
+  {
+   "text": "Tig is on top of a pot.",
+   "art": "B009-3.svg",
+   "alt": "The red ladybug sits on the rim of a big flower pot. The yellow beetle looks up from the ground."
+  },
+  {
+   "text": "Pog got to the top. Tag! Tig is it!",
+   "art": "B009-4.svg",
+   "alt": "The yellow beetle reaches the rim of the pot and taps the red ladybug."
+  },
+  {
+   "text": "Tig and Pog sit on top of the pot.",
+   "art": "B009-5.svg",
+   "alt": "The two bugs sit side by side on the rim of the flower pot as the sun sets."
+  }
+ ],
+ "vocab": [
+  {
+   "word": "tag",
+   "meaning": "Tag is a game. The one who is it runs to tap the others."
+  }
+ ],
+ "questions": [
+  {
+   "q": "Who was it first?",
+   "options": [
+    "Pog",
+    "Tig"
+   ],
+   "answer": "Pog"
+  },
+  {
+   "q": "Where did Pog tag Tig?",
+   "options": [
+    "on top of a pot",
+    "in a pit"
+   ],
+   "answer": "on top of a pot"
+  }
+ ]
+}

@@ -8,6 +8,7 @@ import {loadRoadmap} from './roadmap.mjs';
 const usage = 'npm run next -- [story|tranche|feature] [id] [--no-claim]\n' +
   'npm run next -- <renew|release|complete> <kind> <id> <lease-id> [browser-release-id]\n' +
   'npm run next -- put <kind> <id> <task.json>\n' +
+  'npm run next -- notes <series|stories|features> <notes.json>\n' +
   'npm run next -- seed <private-checkout>';
 const kinds = ['story','tranche','feature'];
 const kindOf = task=>task._kind;
@@ -36,7 +37,10 @@ try {
     } else if (command==='put' && kinds.includes(target) && id && lease && args.length===4) {
       result = await post('put',{kind:target,id,item:JSON.parse(await readFile(lease,'utf8'))});
     } else if (['renew','release','complete'].includes(command) && kinds.includes(target) && id && lease) {
-      result = await post(command,{kind:target,id,lease,release});
+      result = await post(command,{kind:target,id,lease,...(command==='release' ? {reason:release} : {release})});
+    } else if (command==='notes' && ['series','stories','features'].includes(target) && id && args.length===3) {
+      const plan = await (await request('roadmap')).json();
+      result = await post('notes',{scope:target,expected:plan.notes?.[target] ?? null,notes:JSON.parse(await readFile(id,'utf8'))});
     } else if (kinds.includes(command) && args.length<=3) {
       const named = args.slice(1).find(arg=>arg!=='--no-claim');
       if (args.includes('--no-claim')) {

@@ -1,0 +1,150 @@
+{
+ "id": "L052",
+ "names": [
+  "Jen",
+  "Tom",
+  "Sam",
+  "Pat"
+ ],
+ "oral": [
+  {
+   "type": "count-sounds",
+   "word": "fly",
+   "answer": 3
+  },
+  {
+   "type": "rhyme",
+   "word": "cry",
+   "options": [
+    "dry",
+    "cat",
+    "cup"
+   ],
+   "answer": "dry"
+  },
+  {
+   "type": "first-sound",
+   "word": "sky",
+   "options": [
+    "sun",
+    "kit",
+    "yak"
+   ],
+   "answer": "sun"
+  },
+  {
+   "type": "delete-first",
+   "word": "fry",
+   "options": [
+    "rye",
+    "fan",
+    "try"
+   ],
+   "answer": "rye"
+  }
+ ],
+ "blend": [
+  "fly",
+  "cry",
+  "dry",
+  "sky",
+  "try",
+  "child"
+ ],
+ "wordLab": [
+  [
+   "cry",
+   "dry",
+   "fry",
+   "fly"
+  ]
+ ],
+ "spell": [
+  "fly",
+  "cry",
+  "dry",
+  "sky"
+ ],
+ "tricky": [
+  {
+   "word": "laugh",
+   "heart": "augh",
+   "note": "In laugh, augh says /af/."
+  }
+ ],
+ "sentences": [
+  {
+   "text": "Jen can fly a kite.",
+   "pictures": [
+    "👧🪁",
+    "👧🚲",
+    "🐶🪁"
+   ],
+   "answer": "👧🪁"
+  },
+  {
+   "text": "Sam and Pat laugh and laugh.",
+   "pictures": [
+    "🧒🧒😂",
+    "🧒🧒😢",
+    "🐶🐶😴"
+   ],
+   "answer": "🧒🧒😂"
+  },
+  {
+   "text": "Tom will try to dry the dog.",
+   "question": {
+    "q": "What will Tom try to do?",
+    "options": [
+     "dry the dog",
+     "fly a kite"
+    ],
+    "answer": "dry the dog"
+   }
+  }
+ ],
+ "readAndDo": [
+  {
+   "text": "Tap the fly.",
+   "scene": [
+    {
+     "id": "fly",
+     "emoji": "🪰",
+     "label": "fly"
+    },
+    {
+     "id": "fish",
+     "emoji": "🐟",
+     "label": "fish"
+    },
+    {
+     "id": "frog",
+     "emoji": "🐸",
+     "label": "frog"
+    }
+   ],
+   "answer": "fly"
+  }
+ ],
+ "transfer": [
+  "spy",
+  "shy",
+  "sly"
+ ],
+ "alien": [
+  {
+   "word": "gly",
+   "tokens": "g.g l.l y.ay"
+  },
+  {
+   "word": "smy",
+   "tokens": "s.s m.m y.ay"
+  }
+ ],
+ "vocab": [
+  {
+   "word": "dry",
+   "meaning": "Dry means not wet."
+  }
+ ]
+}

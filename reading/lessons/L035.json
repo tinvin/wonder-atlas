@@ -1,0 +1,147 @@
+{
+ "id": "L035",
+ "names": [
+  "Max",
+  "Jen"
+ ],
+ "oral": [
+  {
+   "type": "count-sounds",
+   "word": "singing",
+   "answer": 5
+  },
+  {
+   "type": "first-sound",
+   "word": "singing",
+   "options": [
+    "sun",
+    "ring",
+    "cat"
+   ],
+   "answer": "sun"
+  },
+  {
+   "type": "rhyme",
+   "word": "king",
+   "options": [
+    "sing",
+    "kid",
+    "cat"
+   ],
+   "answer": "sing"
+  },
+  {
+   "type": "delete-last",
+   "word": "tent",
+   "options": [
+    "ten",
+    "tip",
+    "pet"
+   ],
+   "answer": "ten"
+  }
+ ],
+ "blend": [
+  "jumping",
+  "fishing",
+  "kicking",
+  "helping",
+  "singing"
+ ],
+ "wordLab": [
+  [
+   "kick",
+   "kicking",
+   "picking",
+   "packing"
+  ]
+ ],
+ "spell": [
+  "jumping",
+  "fishing",
+  "kicking",
+  "helping"
+ ],
+ "tricky": [
+  {
+   "word": "very",
+   "heart": "y",
+   "note": "In very, y says /ee/."
+  }
+ ],
+ "sentences": [
+  {
+   "text": "Max is fishing in the pond.",
+   "pictures": [
+    "🧒🏊",
+    "🐶🎣",
+    "🧒🎣"
+   ],
+   "answer": "🧒🎣"
+  },
+  {
+   "text": "The frogs are jumping on the logs.",
+   "question": {
+    "q": "What are the frogs doing?",
+    "options": [
+     "singing",
+     "jumping"
+    ],
+    "answer": "jumping"
+   }
+  },
+  {
+   "text": "Jen is singing a very long song.",
+   "pictures": [
+    "👧🎣",
+    "👧🎤",
+    "🐶🎤"
+   ],
+   "answer": "👧🎤"
+  }
+ ],
+ "readAndDo": [
+  {
+   "text": "Tap the kid who is fishing.",
+   "scene": [
+    {
+     "id": "running",
+     "emoji": "🏃",
+     "label": "kid running"
+    },
+    {
+     "id": "sleeping",
+     "emoji": "😴",
+     "label": "kid sleeping"
+    },
+    {
+     "id": "fishing",
+     "emoji": "🎣",
+     "label": "kid fishing"
+    }
+   ],
+   "answer": "fishing"
+  }
+ ],
+ "transfer": [
+  "melting",
+  "resting",
+  "dusting"
+ ],
+ "alien": [
+  {
+   "word": "gemping",
+   "tokens": "g.g e.eh m.m p.p +ing.ih+ng"
+  },
+  {
+   "word": "sunding",
+   "tokens": "s.s u.ah n.n d.d +ing.ih+ng"
+  }
+ ],
+ "vocab": [
+  {
+   "word": "packing",
+   "meaning": "Packing is putting things in a bag or box to take with you."
+  }
+ ]
+}

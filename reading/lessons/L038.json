@@ -1,0 +1,150 @@
+{
+ "id": "L038",
+ "names": [
+  "Max",
+  "Jen"
+ ],
+ "oral": [
+  {
+   "type": "first-sound",
+   "word": "spin",
+   "options": [
+    "sun",
+    "pig",
+    "nut"
+   ],
+   "answer": "sun"
+  },
+  {
+   "type": "count-sounds",
+   "word": "stop",
+   "answer": 4
+  },
+  {
+   "type": "delete-first",
+   "word": "spot",
+   "options": [
+    "pot",
+    "top",
+    "spin"
+   ],
+   "answer": "pot"
+  },
+  {
+   "type": "rhyme",
+   "word": "snap",
+   "options": [
+    "map",
+    "snip",
+    "dog"
+   ],
+   "answer": "map"
+  }
+ ],
+ "blend": [
+  "spin",
+  "step",
+  "smell",
+  "spill",
+  "stem",
+  "swam"
+ ],
+ "wordLab": [
+  [
+   "top",
+   "stop",
+   "step",
+   "stem"
+  ]
+ ],
+ "spell": [
+  "spot",
+  "sniff",
+  "smash",
+  "stuck"
+ ],
+ "tricky": [
+  {
+   "word": "because",
+   "heart": "au",
+   "note": "In because, au says /u/ and s says /z/."
+  }
+ ],
+ "sentences": [
+  {
+   "text": "The skunk has a bad smell.",
+   "question": {
+    "q": "What does the skunk have?",
+    "options": [
+     "a bad smell",
+     "a big hat"
+    ],
+    "answer": "a bad smell"
+   }
+  },
+  {
+   "text": "Max swam in the pond because he was hot.",
+   "question": {
+    "q": "Why did Max swim?",
+    "options": [
+     "he was hot",
+     "he was sad"
+    ],
+    "answer": "he was hot"
+   }
+  },
+  {
+   "text": "Jen spilled the milk.",
+   "pictures": [
+    "👧🥛💦",
+    "👧🍎",
+    "🐱🥛💦"
+   ],
+   "answer": "👧🥛💦"
+  }
+ ],
+ "readAndDo": [
+  {
+   "text": "Tap the skunk.",
+   "scene": [
+    {
+     "id": "skunk",
+     "emoji": "🦨",
+     "label": "skunk"
+    },
+    {
+     "id": "cat",
+     "emoji": "🐱",
+     "label": "cat"
+    },
+    {
+     "id": "dog",
+     "emoji": "🐶",
+     "label": "dog"
+    }
+   ],
+   "answer": "skunk"
+  }
+ ],
+ "transfer": [
+  "snug",
+  "stiff",
+  "spun"
+ ],
+ "alien": [
+  {
+   "word": "snep",
+   "tokens": "s.s n.n e.eh p.p"
+  },
+  {
+   "word": "stog",
+   "tokens": "s.s t.t o.aa g.g"
+  }
+ ],
+ "vocab": [
+  {
+   "word": "sniff",
+   "meaning": "To sniff is to smell with quick little breaths, like a dog does."
+  }
+ ]
+}

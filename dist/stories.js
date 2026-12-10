@@ -202,7 +202,6 @@ function open(s,returnTo='#stories'){
   '<a class="story-icon-button story-close" href="'+h(returnTo)+'" aria-label="'+backLabel+'" title="'+backLabel+'">'+icons.back+'</a>'+
   '<div class="story-heading-block"><h2 class="story-title" id="story-player-title" tabindex="-1">'+h(s.title)+'</h2>'+
    '<p class="story-scene-line"><span class="story-dots" id="story-dots">1 / '+s.scenes.length+'</span><span class="story-scene-heading" id="story-scene-title"></span></p></div>'+
-  '<button type="button" class="story-icon-button feedback-flag" id="story-flag-photo" aria-label="Flag photo" title="Flag photo">⚑</button>'+
   '</div>'+
  '<div class="story-center story-chrome">'+
   '<button type="button" class="story-icon-button story-step" id="story-prev" aria-label="Previous scene" title="Previous scene">'+icons.previous+'</button>'+
@@ -217,7 +216,6 @@ function open(s,returnTo='#stories'){
     '<button type="button" class="story-icon-button" id="story-captions" aria-pressed="'+captionsOn()+'" aria-label="Captions" title="Captions">'+icons.captions+'</button>'+
     '<p class="item-provenance story-provenance" title="'+h(s.provenance&&s.provenance.generatedAt?'Written by '+s.provenance.model+' at '+s.provenance.generatedAt:'Authoring model not recorded')+'">'+h(itemProvenanceLabel(s))+'</p>'+
     '<div class="story-tools-end">'+
-     '<button type="button" class="story-icon-button feedback-flag" id="story-flag-narration" aria-label="Flag narration" title="Flag narration">⚑</button>'+
      '<button type="button" class="story-icon-button" id="story-zoom-out" aria-label="Zoom out" title="Zoom out" hidden>'+icons.zoomOut+'</button>'+
      '<button type="button" class="story-icon-button" id="story-zoom-in" aria-label="Zoom in" title="Zoom in">'+icons.zoomIn+'</button>'+
      (fullscreenAvailable()?'<button type="button" class="story-icon-button" id="story-fullscreen" aria-label="Full screen" title="Full screen">'+icons.fullscreen+'</button>':'')+
@@ -240,19 +238,15 @@ function open(s,returnTo='#stories'){
  };
  el('story-zoom-in').onclick=()=>zoom.zoomIn();
  el('story-zoom-out').onclick=()=>zoom.zoomOut();
- for(const kind of ['photo','narration']){
-  el('story-flag-'+kind).onclick=event=>{
-   const position=pendingTime??seekTarget??audio.currentTime;
-   const visible=view.querySelector('.story-stage img.visible');
-   const shown=visible&&el('story-image-error').hidden?Number(visible.dataset.scene):scene;
-   const index=kind==='photo'?shown:window.WonderStoryTimeline.sceneAt(s.scenes,position);
-   const cue=s.scenes[index];
-   if(!cue)return;
-   window.AtlasFeedback.open(kind,{type:'story',item:s.id,title:s.title,scene:index+1,
-    asset:kind==='photo'?cue.image.file:s.audio,line:kind==='narration'?cue.text.slice(0,1200):undefined,
-    seconds:kind==='narration'?Math.round(position*10)/10:undefined},event.currentTarget);
-  };
- }
+ // A quiet report control for the scene on screen (see feedback.js).
+ el('story-zoom-in').parentElement.prepend(window.AtlasReport.button(()=>{
+  const visible=view.querySelector('.story-stage img.visible');
+  const index=visible&&el('story-image-error').hidden?Number(visible.dataset.scene):scene;
+  const cue=s.scenes[index];
+  if(!cue)return null;
+  return {kind:'story',id:s.id,position:'Scene '+(index+1),title:s.title+(cue.title?' \u2014 '+cue.title:''),
+   text:cue.text,image:cue.image.file,alt:cue.image.alt,audio:s.audio};
+ },{noun:'scene',className:'story-report'}));
  const full=el('story-fullscreen');
  if(full)full.onclick=()=>fullscreenElement()?leaveFullscreen():enterFullscreen();
  const p=player();
@@ -327,6 +321,19 @@ audio.addEventListener('loadedmetadata',()=>{
 audio.addEventListener('play',()=>{updatePlayButton();status('');});
 audio.addEventListener('pause',()=>{updatePlayButton();save();});
 audio.addEventListener('ended',()=>{updatePlayButton();status('The end.');save();});
+// Wonder Passport: a story is finished on 'ended' after really playing up to it, never by jumping
+// to the end. Saved on the device only; resume positions are untouched.
+const passport=window.WonderPassport,ending=passport&&passport.createEndingGuard?passport.createEndingGuard():null;
+if(ending){
+ audio.addEventListener('timeupdate',()=>ending.update(audio.currentTime,!audio.paused));
+ audio.addEventListener('seeking',()=>ending.skip());
+ audio.addEventListener('emptied',()=>ending.skip());
+ audio.addEventListener('ended',()=>{
+  const duration=Number.isFinite(audio.duration)?audio.duration:story&&story.duration;
+  if(!story||!ending.ended(duration)||!passport.store.markStoryDone(story.id))return;
+  window.dispatchEvent(new CustomEvent('wonder-passport:story',{detail:{storyId:story.id}}));
+ });
+}
 audio.addEventListener('waiting',()=>status('Loading narration…'));
 audio.addEventListener('playing',()=>status(''));
 audio.addEventListener('error',()=>{if(story)status('Narration could not load. Check your connection and tap Play to retry.');});
@@ -334,7 +341,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden){wasPlaying
 window.addEventListener('pagehide',pause);
 document.getElementById('narrator').addEventListener('play',()=>{if(!audio.paused)pause();});
 document.addEventListener('keydown',e=>{
- if(root.hidden||!story||window.AtlasFeedback.isOpen())return;
+ if(root.hidden||!story||window.AtlasReport.isOpen())return;
  if(e.key==='Escape'&&zoom&&zoom.zoomed){zoom.reset(true);return;}
  if(e.key==='Escape'&&root.classList.contains('story-cinema'))location.hash=view.querySelector('.story-close').hash;
  showChrome();

@@ -1,5 +1,6 @@
 import {readFileSync} from 'node:fs';
-import {join} from 'node:path';
+import {createRequire} from 'node:module';
+import {join,resolve} from 'node:path';
 import {runInNewContext} from 'node:vm';
 import {headingSpeech} from './narration-text.mjs';
 
@@ -43,4 +44,26 @@ export function legacyNarration(dist) {
 export function supplementalNarration(dist) {
   const quiz = quizNarration(dist);
   return {...quiz, clips:{...quiz.clips, ...legacyNarration(dist)}};
+}
+
+// Wonder Passport stamp lines (dist/passport-store.js): one per stamp kind, per kind and hub, and one
+// for several stamps at once. taxonomy is the compiled taxonomy the browser gets as atlasTaxonomy, so
+// the hub names spoken here match the text the stamp moment shows.
+export function passportNarration(dist, taxonomy) {
+  // resolve(): the restore script passes the relative 'dist', which require() would read as a package name.
+  return createRequire(import.meta.url)(resolve(dist, 'passport-store.js')).stampNarration(taxonomy);
+}
+
+// Interactive cutaway and how-it-works lines (dist/cutaway-core.js with the private data in
+// dist/cutaway-data.js and dist/how-it-works-data.js): each
+// pilot's title and intro ('cutaway-<pilot>'), each part's label and detail ('cutaway-<pilot>-<part>')
+// and each numbered step ('cutaway-<pilot>-step-<step>'), the same words the viewer shows.
+export function cutawayNarration(dist) {
+  const sandbox = {};
+  sandbox.globalThis = sandbox;
+  // The code comes from this checkout; the data from dist (a hydrated private checkout).
+  runInNewContext(readFileSync(new URL('../dist/cutaway-core.js', import.meta.url), 'utf8'), sandbox);
+  runInNewContext(read(dist, 'cutaway-data.js'), sandbox);
+  runInNewContext(read(dist, 'how-it-works-data.js'), sandbox);
+  return {...sandbox.CutawayCore.narration()};
 }

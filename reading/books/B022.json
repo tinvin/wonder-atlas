@@ -1,0 +1,70 @@
+{
+ "id": "B022",
+ "title": "Ants",
+ "afterLesson": 34,
+ "theme": "bugs",
+ "genre": "information",
+ "names": [],
+ "credit": "Original text and illustrations, Wonder Atlas (Learn to Read).",
+ "readTogether": false,
+ "pages": [
+  {
+   "text": "Ants live in big nests.",
+   "art": "B022-1.svg",
+   "alt": "A big mound of soil with a hole at the top is an ant nest. Little red ants walk around it."
+  },
+  {
+   "text": "An ant has six legs.",
+   "art": "B022-2.svg",
+   "alt": "A close-up of one red ant with its six legs, two feelers and three body parts."
+  },
+  {
+   "text": "An ant can lift a lot. It can lift ten ants!",
+   "art": "B022-3.svg",
+   "alt": "A red ant holds a green leaf much bigger than itself high above its head."
+  },
+  {
+   "text": "Ants dig lots of long paths in the sand and mud.",
+   "art": "B022-4.svg",
+   "alt": "A cutaway of the ground shows long tunnels dug by ants, with ants walking along them."
+  },
+  {
+   "text": "One big ant is the mom of all the ants in the nest.",
+   "art": "B022-5.svg",
+   "alt": "Deep in the nest, one big ant rests in a room with small white eggs, and two smaller ants take care of them."
+  },
+  {
+   "text": "If an ant spots a snack, it tells the rest of the ants. Then the ants rush to get it.",
+   "art": "B022-6.svg",
+   "alt": "A line of ants marches toward a red berry they found on the grass."
+  }
+ ],
+ "vocab": [
+  {
+   "word": "path",
+   "meaning": "A path is a way to go from one place to another."
+  },
+  {
+   "word": "nest",
+   "meaning": "An ant nest is the home where lots of ants live together."
+  }
+ ],
+ "questions": [
+  {
+   "q": "How many legs does an ant have?",
+   "options": [
+    "six",
+    "ten"
+   ],
+   "answer": "six"
+  },
+  {
+   "q": "Who is the mom of all the ants?",
+   "options": [
+    "one big ant",
+    "a little bug"
+   ],
+   "answer": "one big ant"
+  }
+ ]
+}

@@ -1,0 +1,156 @@
+{
+ "id": "L029",
+ "names": [
+  "Max",
+  "Jen"
+ ],
+ "oral": [
+  {
+   "type": "first-sound",
+   "word": "chin",
+   "options": [
+    "chair",
+    "shoe",
+    "sock"
+   ],
+   "answer": "chair"
+  },
+  {
+   "type": "count-sounds",
+   "word": "chop",
+   "answer": 3
+  },
+  {
+   "type": "rhyme",
+   "word": "chip",
+   "options": [
+    "ship",
+    "chop",
+    "chin"
+   ],
+   "answer": "ship"
+  },
+  {
+   "type": "last-sound",
+   "word": "bench",
+   "options": [
+    "lunch",
+    "bed",
+    "bell"
+   ],
+   "answer": "lunch"
+  }
+ ],
+ "blend": [
+  "chip",
+  "chin",
+  "chop",
+  "chick",
+  "lunch",
+  "bench"
+ ],
+ "wordLab": [
+  [
+   "chip",
+   "ship",
+   "shop",
+   "chop"
+  ],
+  [
+   "chin",
+   "chip",
+   "chick",
+   "check"
+  ]
+ ],
+ "spell": [
+  "chip",
+  "chin",
+  "chop",
+  "much"
+ ],
+ "tricky": [
+  {
+   "word": "from",
+   "heart": "o",
+   "note": "In from, o says /u/."
+  }
+ ],
+ "sentences": [
+  {
+   "text": "Max got a chick from Jen.",
+   "question": {
+    "q": "What did Max get from Jen?",
+    "options": [
+     "a chick",
+     "a chip"
+    ],
+    "answer": "a chick"
+   }
+  },
+  {
+   "text": "We have lunch on the bench.",
+   "question": {
+    "q": "Where do we have lunch?",
+    "options": [
+     "on the bus",
+     "on the bench"
+    ],
+    "answer": "on the bench"
+   }
+  },
+  {
+   "text": "Max has ten chips.",
+   "pictures": [
+    "🐥",
+    "🍟",
+    "🧀"
+   ],
+   "answer": "🍟"
+  }
+ ],
+ "readAndDo": [
+  {
+   "text": "Tap the chick.",
+   "scene": [
+    {
+     "id": "chips",
+     "emoji": "🍟",
+     "label": "chips"
+    },
+    {
+     "id": "cheese",
+     "emoji": "🧀",
+     "label": "cheese"
+    },
+    {
+     "id": "chick",
+     "emoji": "🐥",
+     "label": "chick"
+    }
+   ],
+   "answer": "chick"
+  }
+ ],
+ "transfer": [
+  "chest",
+  "inch",
+  "rich"
+ ],
+ "alien": [
+  {
+   "word": "chob",
+   "tokens": "ch.ch o.aa b.b"
+  },
+  {
+   "word": "nach",
+   "tokens": "n.n a.ae ch.ch"
+  }
+ ],
+ "vocab": [
+  {
+   "word": "bench",
+   "meaning": "A bench is a long seat for two or more people."
+  }
+ ]
+}

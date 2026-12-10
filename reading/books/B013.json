@@ -1,0 +1,65 @@
+{
+ "id": "B013",
+ "title": "The Red Truck",
+ "afterLesson": 14,
+ "theme": "trucks",
+ "genre": "fiction",
+ "names": [],
+ "credit": "Original text and illustrations, Wonder Atlas (Learn to Read).",
+ "readTogether": false,
+ "pages": [
+  {
+   "text": "The red truck can run and run.",
+   "art": "B013-1.svg",
+   "alt": "A smiling red pickup truck drives fast along a dirt road."
+  },
+  {
+   "text": "Stop! The red truck is stuck in the mud. It can not run.",
+   "art": "B013-2.svg",
+   "alt": "The red truck is stuck in deep brown mud, and its wheels sink in. It looks worried."
+  },
+  {
+   "text": "A tan truck is at the rut. It can tug. Tug, tug, tug!",
+   "art": "B013-3.svg",
+   "alt": "A tan tow truck pulls the red truck out of the mud with a rope."
+  },
+  {
+   "text": "The red truck is not stuck. It can run!",
+   "art": "B013-4.svg",
+   "alt": "The red truck is free and zooms along the road, smiling."
+  },
+  {
+   "text": "The red truck and the tan truck sit in the sun.",
+   "art": "B013-5.svg",
+   "alt": "The red truck and the tan tow truck rest side by side in the sunshine."
+  }
+ ],
+ "vocab": [
+  {
+   "word": "stuck",
+   "meaning": "Stuck means you can not move."
+  },
+  {
+   "word": "tug",
+   "meaning": "To tug is to pull hard."
+  }
+ ],
+ "questions": [
+  {
+   "q": "Why can the red truck not run?",
+   "options": [
+    "It is stuck.",
+    "It is damp."
+   ],
+   "answer": "It is stuck."
+  },
+  {
+   "q": "What did the tan truck do?",
+   "options": [
+    "tug",
+    "dig"
+   ],
+   "answer": "tug"
+  }
+ ]
+}

@@ -1,0 +1,54 @@
+# Neutral test fixture: word<TAB>grapheme.phone tokens<TAB>rank. '!' marks an irregular (heart) part.
+a	a.ax!	1
+the	th.dh e.ax!	2
+said	s.s ai.eh! d.d	3
+at	a.ae t.t	4
+sat	s.s a.ae t.t	5
+pat	p.p a.ae t.t	6
+tap	t.t a.ae p.p	7
+sap	s.s a.ae p.p	8
+past	p.p a.ae s.s t.t	9
+spat	s.s p.p a.ae t.t	10
+pats	p.p a.ae t.t +s.s	11
+taps	t.t a.ae p.p +s.s	12
+sit	s.s i.ih t.t	13
+in	i.ih n.n	14
+tin	t.t i.ih n.n	15
+pin	p.p i.ih n.n	16
+pins	p.p i.ih n.n +s.z	17
+nap	n.n a.ae p.p	18
+sip	s.s i.ih p.p	19
+pit	p.p i.ih t.t	20
+tip	t.t i.ih p.p	21
+nip	n.n i.ih p.p	22
+tan	t.t a.ae n.n	23
+pan	p.p a.ae n.n	24
+ship	sh.sh i.ih p.p	25
+ant	a.ae n.n t.t	26
+sun	s.s u.ah n.n	27
+cat	c.k a.ae t.t	28
+cats	c.k a.ae t.t +s.s	29
+dog	d.d o.aa g.g	30
+dogs	d.d o.aa g.g +s.z	31
+big	b.b i.ih g.g	32
+red	r.r e.eh d.d	33
+fan	f.f a.ae n.n	34
+hat	h.hh a.ae t.t	35
+jam	j.jh a.ae m.m	36
+kit	k.k i.ih t.t	37
+leg	l.l e.eh g.g	38
+mud	m.m u.ah d.d	39
+quit	qu.k+w i.ih t.t	40
+van	v.v a.ae n.n	41
+wet	w.w e.eh t.t	42
+box	b.b o.aa x.k+s	43
+yes	y.y e.eh s.s	44
+zip	z.z i.ih p.p	45
+cake	c.k a_e.ey k.k e.	46
+see	s.s ee.iy	47
+seat	s.s ea.iy t.t	48
+read	r.r ea.iy d.d	49
+read	r.r ea.eh d.d	49
+bread	b.b r.r ea.eh d.d	50
+jumped	j.jh u.ah m.m p.p +ed.t	51
+landed	l.l a.ae n.n d.d +ed.ih+d	52

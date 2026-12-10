@@ -75,6 +75,10 @@ for(const story of loadStories('content/stories',{drafts})){
    try{execFileSync('ffmpeg',['-v','error','-y','-i',local||temp,'-map','0:v:0','-vf',"scale=w='min(1280,iw)':h='min(1280,ih)':force_original_aspect_ratio=decrease",'-frames:v','1','-c:v','libwebp','-quality','85',target+'.tmp.webp'],{stdio:['ignore','ignore','pipe']});}
    catch(e){throw Error(story.id+': could not read the picture at '+(local||image.url)+' ('+String(e.stderr||e.message).trim().split('\n')[0]+'). Use a direct .jpg/.png/.webp link.');}
    renameSync(target+'.tmp.webp',target);made[file]=key;
+  }catch(e){
+   // The publisher logs the scene number (not the address) when a picture fails.
+   if(e instanceof Error&&!/^scene \d/.test(e.message))e.message='scene '+file.replace(/\.webp$/,'').split('-').pop()+': '+e.message;
+   throw e;
   }finally{rmSync(temp,{force:true});rmSync(target+'.tmp.webp',{force:true});}
  }
 }

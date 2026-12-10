@@ -34,3 +34,8 @@ pronunciation.json
 pronunciation-overrides.json
 # Reader flag reviews quote free-text notes, so they stay on the reviewer's machine.
 flag-reviews/
+
+# Private visual-explorer data (hydrate from R2 for authoring and content QA).
+dist/*-data.js
+.atlas-usage/
+reading/books/art/*.webp

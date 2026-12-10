@@ -1,0 +1,154 @@
+{
+ "id": "L015",
+ "names": [
+  "Kit",
+  "Meg"
+ ],
+ "oral": [
+  {
+   "type": "first-sound",
+   "word": "hat",
+   "options": [
+    "horse",
+    "cat",
+    "sun"
+   ],
+   "answer": "horse"
+  },
+  {
+   "type": "count-sounds",
+   "word": "hand",
+   "answer": 4
+  },
+  {
+   "type": "rhyme",
+   "word": "hop",
+   "options": [
+    "top",
+    "hat",
+    "hip"
+   ],
+   "answer": "top"
+  },
+  {
+   "type": "delete-first",
+   "word": "hand",
+   "options": [
+    "and",
+    "hen",
+    "an"
+   ],
+   "answer": "and"
+  }
+ ],
+ "blend": [
+  "hat",
+  "hot",
+  "hen",
+  "hug",
+  "hop",
+  "hand"
+ ],
+ "wordLab": [
+  [
+   "hat",
+   "hot",
+   "hop",
+   "hip"
+  ],
+  [
+   "hug",
+   "hum",
+   "him",
+   "hit"
+  ]
+ ],
+ "spell": [
+  "hat",
+  "hen",
+  "hug",
+  "hot"
+ ],
+ "tricky": [
+  {
+   "word": "are",
+   "heart": "are",
+   "note": "In are, ar says /ar/ and the e is quiet."
+  }
+ ],
+ "sentences": [
+  {
+   "text": "The hen sat on a hat.",
+   "pictures": [
+    "🐔🎩",
+    "🐔🪨",
+    "🐶🎩"
+   ],
+   "answer": "🐔🎩"
+  },
+  {
+   "text": "We are hot in the sun.",
+   "pictures": [
+    "🥶❄️",
+    "🥵☀️",
+    "😴🛏️"
+   ],
+   "answer": "🥵☀️"
+  },
+  {
+   "text": "Kit hid in the hut.",
+   "question": {
+    "q": "Who hid in the hut?",
+    "options": [
+     "Kit",
+     "Meg"
+    ],
+    "answer": "Kit"
+   }
+  }
+ ],
+ "readAndDo": [
+  {
+   "text": "Tap the hat.",
+   "scene": [
+    {
+     "id": "hat",
+     "emoji": "🎩",
+     "label": "hat"
+    },
+    {
+     "id": "hen",
+     "emoji": "🐔",
+     "label": "hen"
+    },
+    {
+     "id": "hut",
+     "emoji": "🛖",
+     "label": "hut"
+    }
+   ],
+   "answer": "hat"
+  }
+ ],
+ "transfer": [
+  "hunt",
+  "hint",
+  "ham"
+ ],
+ "alien": [
+  {
+   "word": "hep",
+   "tokens": "h.hh e.eh p.p"
+  },
+  {
+   "word": "hosk",
+   "tokens": "h.hh o.aa s.s k.k"
+  }
+ ],
+ "vocab": [
+  {
+   "word": "hut",
+   "meaning": "A hut is a small, simple house."
+  }
+ ]
+}

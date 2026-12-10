@@ -1,0 +1,70 @@
+{
+ "id": "B019",
+ "title": "The Sun",
+ "afterLesson": 30,
+ "theme": "space",
+ "genre": "information",
+ "names": [],
+ "credit": "Original text and illustrations, Wonder Atlas (Learn to Read).",
+ "readTogether": false,
+ "pages": [
+  {
+   "text": "The sun is a big mass of hot gas.",
+   "art": "B019-1.svg",
+   "alt": "The glowing orange-yellow sun shines in dark space."
+  },
+  {
+   "text": "It is so hot that you can not visit it.",
+   "art": "B019-2.svg",
+   "alt": "A huge, blazing sun fills one side of the picture. A tiny spaceship stays far away from it."
+  },
+  {
+   "text": "Plants must have the sun. It helps them to get big.",
+   "art": "B019-3.svg",
+   "alt": "A row of green plants grows tall under the bright sun."
+  },
+  {
+   "text": "The sun can get us hot. Put on a hat if it is hot.",
+   "art": "B019-4.svg",
+   "alt": "A child in a big yellow sun hat stands outside on a sunny day."
+  },
+  {
+   "text": "At dusk, the sun sets. Then it gets dim.",
+   "art": "B019-5.svg",
+   "alt": "The orange sun sinks behind dark hills at dusk."
+  },
+  {
+   "text": "Then the sun is back up. Get up, get up!",
+   "art": "B019-6.svg",
+   "alt": "The sun peeks up through a window in the morning. A child stands on the bed and stretches."
+  }
+ ],
+ "vocab": [
+  {
+   "word": "gas",
+   "meaning": "A gas is stuff like air. It has no shape and can spread out."
+  },
+  {
+   "word": "dusk",
+   "meaning": "Dusk is the time when the sun sets and the sky gets dark."
+  }
+ ],
+ "questions": [
+  {
+   "q": "What is the sun?",
+   "options": [
+    "a big mass of hot gas",
+    "a big hot rock"
+   ],
+   "answer": "a big mass of hot gas"
+  },
+  {
+   "q": "What must plants have?",
+   "options": [
+    "the sun",
+    "a hat"
+   ],
+   "answer": "the sun"
+  }
+ ]
+}

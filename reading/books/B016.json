@@ -1,0 +1,68 @@
+{
+ "id": "B016",
+ "title": "Jax and Jet Six",
+ "afterLesson": 24,
+ "theme": "jets",
+ "genre": "adventure",
+ "names": [
+  "Jax"
+ ],
+ "credit": "Original text and illustrations, Wonder Atlas (Learn to Read).",
+ "readTogether": false,
+ "pages": [
+  {
+   "text": "Jax has a jet. It is Jet Six.",
+   "art": "B016-1.svg",
+   "alt": "A pilot in a leather cap and goggles stands next to a small red jet on an airfield."
+  },
+  {
+   "text": "Jax has a big red box. The box must get to a kid on Fox Hill.",
+   "art": "B016-2.svg",
+   "alt": "The pilot holds up a big red box tied with a yellow ribbon."
+  },
+  {
+   "text": "Jax and Jet Six lift off. Jet Six is fast!",
+   "art": "B016-3.svg",
+   "alt": "The small red jet with the pilot inside zooms up into the sky."
+  },
+  {
+   "text": "Mist! Jax can not spot the hill in the mist.",
+   "art": "B016-4.svg",
+   "alt": "The red jet flies through thick white mist, and the ground below is hard to see."
+  },
+  {
+   "text": "The mist lifts. Jax spots Fox Hill!",
+   "art": "B016-5.svg",
+   "alt": "The mist clears. Below the jet is a green hill with a little house on top."
+  },
+  {
+   "text": "Jet Six lands. The kid gets the box. It is a gift! The kid is glad.",
+   "art": "B016-6.svg",
+   "alt": "On the green hill a happy child holds up the red box while the pilot smiles."
+  }
+ ],
+ "vocab": [
+  {
+   "word": "mist",
+   "meaning": "Mist is a thin cloud of tiny drops of water near the ground."
+  }
+ ],
+ "questions": [
+  {
+   "q": "What did Jax have to get to Fox Hill?",
+   "options": [
+    "a box",
+    "a fox"
+   ],
+   "answer": "a box"
+  },
+  {
+   "q": "Why could Jax not spot the hill?",
+   "options": [
+    "the mist",
+    "the sun"
+   ],
+   "answer": "the mist"
+  }
+ ]
+}

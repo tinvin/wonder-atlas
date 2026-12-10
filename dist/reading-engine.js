@@ -15,9 +15,13 @@
     return String(str).trim().split(/\s+/).filter(Boolean).map(function (t) {
       var dot = t.lastIndexOf('.');
       var g = t.slice(0, dot), ph = t.slice(dot + 1);
+      // A trailing '!' marks an irregular segment (the "heart" part of a tricky word, e.g. 's.s ai.eh! d.d').
+      // Its key ends in '!', which no lesson teaches, so the word is readable only once introduced as tricky.
+      var irregular = ph.charAt(ph.length - 1) === '!';
+      if (irregular) ph = ph.slice(0, -1);
       var phones = ph ? ph.split('+') : [];
-      return { g: g, phones: phones, key: g + ':' + phones.join('+'), suffix: g.charAt(0) === '+', silent: !phones.length,
-        split: /^[aeiou]_e$/.test(g) };
+      return { g: g, phones: phones, key: g + ':' + phones.join('+') + (irregular ? '!' : ''), suffix: g.charAt(0) === '+',
+        silent: !phones.length, split: /^[aeiou]_e$/.test(g), irregular: irregular };
     });
   }
   // Letter index ranges for each token, so the UI can highlight graphemes (split digraphs get two ranges).
@@ -326,12 +330,77 @@
     return { unassistedCorrect: unassisted, assisted: assisted, recognition: recog, sessions: p.sessions.length };
   }
 
+  // ---------- phonemes, graphemes and letter names ----------
+  // A phoneme is a sound (lower-case ARPAbet without stress; 'ax' is the unstressed schwa). A grapheme is the
+  // letter or letters that spell it ('sh', 'a_e', '+ed'). A letter name ("ess") is what the alphabet song says;
+  // it is taught as a name, never played as a sound. Stops and affricates are clipped short when recorded alone,
+  // with no added "uh" (no schwa); continuous sounds can be held, which is why early lessons favour them.
+  var PHONEMES = {
+    p: { ipa: 'p', type: 'stop' }, b: { ipa: 'b', type: 'stop' }, t: { ipa: 't', type: 'stop' }, d: { ipa: 'd', type: 'stop' },
+    k: { ipa: 'k', type: 'stop' }, g: { ipa: 'ɡ', type: 'stop' }, ch: { ipa: 'tʃ', type: 'affricate' }, jh: { ipa: 'dʒ', type: 'affricate' },
+    f: { ipa: 'f', type: 'fricative' }, v: { ipa: 'v', type: 'fricative' }, th: { ipa: 'θ', type: 'fricative' }, dh: { ipa: 'ð', type: 'fricative' },
+    s: { ipa: 's', type: 'fricative' }, z: { ipa: 'z', type: 'fricative' }, sh: { ipa: 'ʃ', type: 'fricative' }, zh: { ipa: 'ʒ', type: 'fricative' },
+    hh: { ipa: 'h', type: 'fricative' }, m: { ipa: 'm', type: 'nasal' }, n: { ipa: 'n', type: 'nasal' }, ng: { ipa: 'ŋ', type: 'nasal' },
+    l: { ipa: 'l', type: 'liquid' }, r: { ipa: 'ɹ', type: 'liquid' }, w: { ipa: 'w', type: 'glide' }, y: { ipa: 'j', type: 'glide' },
+    ae: { ipa: 'æ', type: 'short vowel' }, eh: { ipa: 'ɛ', type: 'short vowel' }, ih: { ipa: 'ɪ', type: 'short vowel' },
+    aa: { ipa: 'ɑ', type: 'short vowel' }, ah: { ipa: 'ʌ', type: 'short vowel' }, uh: { ipa: 'ʊ', type: 'short vowel' },
+    ax: { ipa: 'ə', type: 'schwa' }, iy: { ipa: 'i', type: 'long vowel' }, ey: { ipa: 'eɪ', type: 'long vowel' },
+    ay: { ipa: 'aɪ', type: 'long vowel' }, ow: { ipa: 'oʊ', type: 'long vowel' }, uw: { ipa: 'u', type: 'long vowel' },
+    oy: { ipa: 'ɔɪ', type: 'diphthong' }, aw: { ipa: 'aʊ', type: 'diphthong' }, ao: { ipa: 'ɔ', type: 'other vowel' },
+    er: { ipa: 'ɝ', type: 'r-controlled vowel' }
+  };
+  var LETTER_NAMES = { a: 'ay', b: 'bee', c: 'cee', d: 'dee', e: 'ee', f: 'ef', g: 'jee', h: 'aitch', i: 'eye', j: 'jay', k: 'kay',
+    l: 'el', m: 'em', n: 'en', o: 'oh', p: 'pee', q: 'cue', r: 'ar', s: 'ess', t: 'tee', u: 'you', v: 'vee', w: 'double-you',
+    x: 'ex', y: 'why', z: 'zee' };
+  function phonemeIPA(phones) { return '/' + phones.map(function (p) { return PHONEMES[p] ? PHONEMES[p].ipa : '?' + p; }).join('') + '/'; }
+  // Letters of a grapheme, by name: 'sh' -> ['ess', 'aitch']; '+ed' -> ['ee', 'dee']; 'a_e' -> ['ay', 'ee'].
+  function letterNames(grapheme) {
+    return String(grapheme).replace(/[^a-z]/g, '').split('').map(function (c) { return LETTER_NAMES[c]; });
+  }
+
+  // Reference scope and sequence stages, in teaching order (see docs/learn-to-read.md). 'review' lessons
+  // consolidate earlier patterns and may appear anywhere.
+  var STAGES = ['first-sounds', 'short-vowels', 'digraphs', 'clusters', 'silent-e', 'vowel-teams', 'r-controlled',
+    'complex-vowels', 'morphology', 'multisyllabic'];
+  // Lessons that start a stage ahead of the reference order (some earlier stage the curriculum uses has not
+  // started yet). Each must carry a written "deviation"; the checker reports the ones that do not.
+  function stageOrder(lessons) {
+    var used = {}, started = {}, early = [];
+    lessons.forEach(function (l) { if (l.stage && l.stage !== 'review') used[l.stage] = true; });
+    lessons.forEach(function (l) {
+      var at = STAGES.indexOf(l.stage);
+      if (at < 0 || started[l.stage]) return;
+      started[l.stage] = l.n;
+      var skipped = STAGES.slice(0, at).filter(function (s) { return used[s] && !started[s]; });
+      if (skipped.length) early.push({ lesson: l, stage: l.stage, ahead: skipped });
+    });
+    return early;
+  }
+
+  // ---------- audio policy ----------
+  // Clip ids: 'ph:<phone>' isolated phoneme, 'b:<word>' connected (stretched) blend, 'w:<word>' whole word,
+  // 's:<hash>' sentence, 'p:<id>' prompt. Isolated phonemes and blends ship only after a person has auditioned
+  // them and approved; a rejected clip never ships; a blend built by joining separate sound clips never ships.
+  var CLIP_KINDS = { ph: 'phoneme', b: 'blend', w: 'word', s: 'sentence', p: 'prompt' };
+  function clipKind(id) { var m = /^([a-z]+):./.exec(String(id)); return m && CLIP_KINDS[m[1]] || null; }
+  function clipPolicy(id, entry, review) {
+    var kind = clipKind(id), status = review && review.status;
+    if (!kind) return { ok: false, kind: null, reason: 'unknown clip id' };
+    if (!entry || !entry.file) return { ok: false, kind: kind, reason: 'no file' };
+    if (status === 'rejected') return { ok: false, kind: kind, reason: 'rejected in audition' };
+    if ((kind === 'blend' || kind === 'word') && entry.method === 'concatenated') return { ok: false, kind: kind, reason: 'joined from separate sound clips' };
+    if ((kind === 'phoneme' || kind === 'blend') && status !== 'approved') return { ok: false, kind: kind, reason: 'not auditioned' };
+    return { ok: true, kind: kind, reason: status === 'approved' ? 'approved' : 'unreviewed ' + kind };
+  }
+
   root.ReadingEngine = {
     VERSION: VERSION, parseTokens: parseTokens, letterSpans: letterSpans, soundBoxes: soundBoxes, textWords: textWords,
     Curriculum: Curriculum, skillId: skillId, wordSkills: wordSkills, freshProgress: freshProgress, migrate: migrate,
     record: record, skillState: skillState, dueSkills: dueSkills, classifyMiss: classifyMiss, noteMiss: noteMiss,
     hypotheses: hypotheses, HYPOTHESES: HYPOTHESES, shuffle: shuffle, hash: hash, distractors: distractors, poolFor: poolFor,
     placementPlan: placementPlan, placementResult: placementResult, dailyMission: dailyMission, summary: summary,
-    dayOf: dayOf, touchSession: touchSession
+    dayOf: dayOf, touchSession: touchSession,
+    PHONEMES: PHONEMES, LETTER_NAMES: LETTER_NAMES, phonemeIPA: phonemeIPA, letterNames: letterNames,
+    STAGES: STAGES, stageOrder: stageOrder, clipKind: clipKind, clipPolicy: clipPolicy
   };
 })(typeof window !== 'undefined' ? window : globalThis);

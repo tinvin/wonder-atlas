@@ -1,0 +1,7 @@
+{
+  "ph:s": { "file": "audio/reading/ph-s.mp3", "source": "recorded", "credit": "Fixture recording, CC0" },
+  "ph:ae": { "file": "audio/reading/ph-ae.mp3", "source": "tts", "credit": "Fixture voice, CC0" },
+  "b:sat": { "file": "audio/reading/b-sat.mp3", "source": "recorded", "credit": "Fixture recording, CC0" },
+  "w:sat": { "file": "audio/reading/w-sat.mp3", "source": "tts" },
+  "w:tap": { "file": "audio/reading/w-tap.mp3", "source": "tts" }
+}

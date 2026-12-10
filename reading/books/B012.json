@@ -1,0 +1,68 @@
+{
+ "id": "B012",
+ "title": "Sun and Mud",
+ "afterLesson": 13,
+ "theme": "weather",
+ "genre": "fiction",
+ "names": [
+  "Kit",
+  "Nem"
+ ],
+ "credit": "Original text and illustrations, Wonder Atlas (Learn to Read).",
+ "readTogether": false,
+ "pages": [
+  {
+   "text": "The sun is up. Kit and Nem sit in the sun.",
+   "art": "B012-1.svg",
+   "alt": "Two children sit on the green grass under a bright smiling sun."
+  },
+  {
+   "text": "Kit and Nem can not spot the sun.",
+   "art": "B012-2.svg",
+   "alt": "Gray clouds cover the sun. The children look up at the sky."
+  },
+  {
+   "text": "Pit, pat, pit, pat! It is damp. Kit and Nem get damp.",
+   "art": "B012-3.svg",
+   "alt": "Rain pours down and the two children hold up their arms and get wet."
+  },
+  {
+   "text": "Damp sand is mud. Kit and Nem stomp in the mud.",
+   "art": "B012-4.svg",
+   "alt": "The children stomp in a big brown mud puddle and mud splashes up."
+  },
+  {
+   "text": "The sun is up. Kit and Nem sit in the sun. The mud is not damp.",
+   "art": "B012-5.svg",
+   "alt": "The sun is back. The children sit on the grass beside a patch of dry, cracked mud."
+  }
+ ],
+ "vocab": [
+  {
+   "word": "damp",
+   "meaning": "Damp means a little bit wet."
+  },
+  {
+   "word": "stomp",
+   "meaning": "To stomp is to step down hard with your feet."
+  }
+ ],
+ "questions": [
+  {
+   "q": "What did Kit and Nem do in the mud?",
+   "options": [
+    "stomp",
+    "nap"
+   ],
+   "answer": "stomp"
+  },
+  {
+   "q": "Is the mud wet at the end?",
+   "options": [
+    "not damp",
+    "damp"
+   ],
+   "answer": "not damp"
+  }
+ ]
+}

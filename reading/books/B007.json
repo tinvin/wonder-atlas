@@ -1,0 +1,58 @@
+{
+ "id": "B007",
+ "title": "I Am Tam",
+ "afterLesson": 4,
+ "theme": "robots",
+ "genre": "fiction",
+ "names": [
+  "Tam"
+ ],
+ "credit": "Original text and illustrations, Wonder Atlas (Learn to Read).",
+ "readTogether": false,
+ "pages": [
+  {
+   "text": "I am Tam. I am a tin man.",
+   "art": "B007-1.svg",
+   "alt": "A shiny gray tin robot waves both arms in a cozy workshop."
+  },
+  {
+   "text": "I tap a pan. Tap, tap, tap!",
+   "art": "B007-2.svg",
+   "alt": "The tin robot taps a frying pan on a table, and it rings."
+  },
+  {
+   "text": "I spin, spin, spin!",
+   "art": "B007-3.svg",
+   "alt": "The tin robot spins around and around with its arms out."
+  },
+  {
+   "text": "I sit. I nap.",
+   "art": "B007-4.svg",
+   "alt": "At night the tin robot sits still with its eyes closed, fast asleep."
+  }
+ ],
+ "vocab": [
+  {
+   "word": "tin",
+   "meaning": "Tin is a shiny gray metal."
+  }
+ ],
+ "questions": [
+  {
+   "q": "What did Tam tap?",
+   "options": [
+    "a pan",
+    "a pin"
+   ],
+   "answer": "a pan"
+  },
+  {
+   "q": "What is Tam?",
+   "options": [
+    "a tin man",
+    "a tan mat"
+   ],
+   "answer": "a tin man"
+  }
+ ]
+}

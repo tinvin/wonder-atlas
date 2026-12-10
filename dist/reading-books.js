@@ -9,25 +9,8 @@
   if (!app) return;
   var E = app.engine, esc = app.esc;
 
-  // Same text as reading/prompts/books.json (recorded clips are looked up by id).
-  var P = {
-    'books-shelf': 'Here are your books. Tap a book to read it. Books with a lock open after more reading missions.',
-    'books-modes': "How do you want to read? Listen to Me: I read the book to you. Read With Me: you read, and you can tap a word to hear it. I'll Read It: you read it all by yourself. Read Together: we take turns.",
-    'books-locked': 'This book is coming soon. Keep going with your reading missions to open it.',
-    'books-with-me': 'You read. Tap a word if you need help. Hold a word, or use Sound it out, to see its sounds.',
-    'books-solo': 'You read it all by yourself. If you get stuck, tap Help.',
-    'books-together': "Let's take turns. I read the story pages, and you read your pages.",
-    'books-your-turn': 'Your turn to read.',
-    'books-help-on': 'Tap a word to hear it.',
-    'books-sound-out': 'Tap a word to see its sounds.',
-    'books-words': 'Some words from the book.',
-    'books-questions': "Let's think about the book.",
-    'books-try-again': 'Good try. Read the question again and have another go.',
-    'books-answer-was': 'Good try. Here is the answer.',
-    'books-right': "Yes, that's right!",
-    'books-done': 'You finished the book. Great reading!'
-  };
-  function say(id) { return app.audio.prompt(id, P[id]); }
+  // Spoken instructions: feature clips 'reading-books-…' (dist/feature-voice.js), recorded by the publisher.
+  function say(id) { return app.audio.prompt(id); }
 
   var MODES = {
     listen: { label: 'Listen to Me', icon: '🎧', desc: 'I read the book to you.' },
@@ -173,6 +156,16 @@
       '<span class="rb-count" aria-hidden="true"></span>' +
       '<button type="button" class="btn primary rb-next" aria-label="Next page"><span aria-hidden="true">▶</span></button></nav></div>';
     app.on(body.querySelector('.rb-change'), 'click', function () { hush(); app.setActive(false); renderStart(body, b); });
+    // A quiet report control for the page or question on screen (see feedback.js).
+    if (window.AtlasReport) body.querySelector('.rb-bar').appendChild(window.AtlasReport.button(function () {
+      if (!S || S.b !== b) return null;
+      if (S.phase === 'pages') {
+        var pg = b.pages[S.page];
+        return { kind: 'book', id: b.id, position: 'Page ' + (S.page + 1), title: b.title, text: pg.text, image: art(pg.art), alt: pg.alt };
+      }
+      var Q = S.phase === 'questions' && b.questions && b.questions[S.q];
+      return { kind: 'book', id: b.id, position: Q ? 'Question ' + (S.q + 1) : 'After reading', title: b.title, text: Q ? Q.q : '' };
+    }, { noun: 'page', className: 'rb-report' }));
     app.on(body.querySelector('.rb-prev'), 'click', function () { turn(-1); });
     app.on(body.querySelector('.rb-next'), 'click', function () { turn(1); });
     swipe(body.querySelector('.rb-stage'));

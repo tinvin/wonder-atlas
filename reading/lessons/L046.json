@@ -1,0 +1,150 @@
+{
+ "id": "L046",
+ "names": [
+  "Jen",
+  "Ben"
+ ],
+ "oral": [
+  {
+   "type": "count-sounds",
+   "word": "bone",
+   "answer": 3
+  },
+  {
+   "type": "rhyme",
+   "word": "nose",
+   "options": [
+    "rose",
+    "nut",
+    "net"
+   ],
+   "answer": "rose"
+  },
+  {
+   "type": "first-sound",
+   "word": "rope",
+   "options": [
+    "rug",
+    "pot",
+    "sun"
+   ],
+   "answer": "rug"
+  },
+  {
+   "type": "last-sound",
+   "word": "stone",
+   "options": [
+    "pen",
+    "sock",
+    "cup"
+   ],
+   "answer": "pen"
+  }
+ ],
+ "blend": [
+  "bone",
+  "home",
+  "rope",
+  "nose",
+  "stone",
+  "hole"
+ ],
+ "wordLab": [
+  [
+   "hop",
+   "hope",
+   "rope",
+   "robe"
+  ]
+ ],
+ "spell": [
+  "bone",
+  "rope",
+  "nose",
+  "stone"
+ ],
+ "tricky": [
+  {
+   "word": "done",
+   "heart": "o",
+   "note": "In done, o says /u/."
+  }
+ ],
+ "sentences": [
+  {
+   "text": "The dog hid a bone in a hole.",
+   "question": {
+    "q": "Where did the dog hide the bone?",
+    "options": [
+     "in a hole",
+     "on a stone"
+    ],
+    "answer": "in a hole"
+   }
+  },
+  {
+   "text": "Jen ate a cone at home.",
+   "pictures": [
+    "👧🍦",
+    "👧🍕",
+    "🐶🍦"
+   ],
+   "answer": "👧🍦"
+  },
+  {
+   "text": "Ben is done with the game, so he went home.",
+   "question": {
+    "q": "Where did Ben go?",
+    "options": [
+     "home",
+     "to the lake"
+    ],
+    "answer": "home"
+   }
+  }
+ ],
+ "readAndDo": [
+  {
+   "text": "Tap the rope.",
+   "scene": [
+    {
+     "id": "rope",
+     "emoji": "🪢",
+     "label": "rope"
+    },
+    {
+     "id": "bone",
+     "emoji": "🦴",
+     "label": "bone"
+    },
+    {
+     "id": "nose",
+     "emoji": "👃",
+     "label": "nose"
+    }
+   ],
+   "answer": "rope"
+  }
+ ],
+ "transfer": [
+  "joke",
+  "drove",
+  "globe"
+ ],
+ "alien": [
+  {
+   "word": "vope",
+   "tokens": "v.v o_e.ow p.p"
+  },
+  {
+   "word": "flome",
+   "tokens": "f.f l.l o_e.ow m.m"
+  }
+ ],
+ "vocab": [
+  {
+   "word": "stone",
+   "meaning": "A stone is a small rock."
+  }
+ ]
+}

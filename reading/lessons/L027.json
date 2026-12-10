@@ -1,0 +1,154 @@
+{
+ "id": "L027",
+ "names": [
+  "Jen"
+ ],
+ "oral": [
+  {
+   "type": "first-sound",
+   "word": "queen",
+   "options": [
+    "quiet",
+    "cat",
+    "ten"
+   ],
+   "answer": "quiet"
+  },
+  {
+   "type": "count-sounds",
+   "word": "quiz",
+   "answer": 4
+  },
+  {
+   "type": "rhyme",
+   "word": "quick",
+   "options": [
+    "stick",
+    "quit",
+    "cat"
+   ],
+   "answer": "stick"
+  },
+  {
+   "type": "rhyme",
+   "word": "quack",
+   "options": [
+    "back",
+    "quick",
+    "duck"
+   ],
+   "answer": "back"
+  }
+ ],
+ "blend": [
+  "quiz",
+  "quick",
+  "quit",
+  "quack",
+  "quilt",
+  "quill"
+ ],
+ "wordLab": [
+  [
+   "quit",
+   "quick",
+   "quack",
+   "quacks"
+  ]
+ ],
+ "spell": [
+  "quiz",
+  "quit",
+  "quack",
+  "quick"
+ ],
+ "tricky": [
+  {
+   "word": "one",
+   "heart": "one",
+   "note": "One says /wun/. Its letters do not follow our rules."
+  },
+  {
+   "word": "two",
+   "heart": "wo",
+   "note": "In two, w is quiet and o says /oo/."
+  }
+ ],
+ "sentences": [
+  {
+   "text": "One duck said quack.",
+   "question": {
+    "q": "What did the duck say?",
+    "options": [
+     "quack",
+     "buzz"
+    ],
+    "answer": "quack"
+   }
+  },
+  {
+   "text": "Two cats sit on a quilt.",
+   "question": {
+    "q": "How many cats sit on the quilt?",
+    "options": [
+     "one",
+     "two"
+    ],
+    "answer": "two"
+   }
+  },
+  {
+   "text": "Quick, Jen! Get on the bus!",
+   "pictures": [
+    "🧒😴🛏️",
+    "🐶🚌",
+    "🧒🏃🚌"
+   ],
+   "answer": "🧒🏃🚌"
+  }
+ ],
+ "readAndDo": [
+  {
+   "text": "Tap the two ducks.",
+   "scene": [
+    {
+     "id": "two",
+     "emoji": "🦆🦆",
+     "label": "two ducks"
+    },
+    {
+     "id": "one",
+     "emoji": "🦆",
+     "label": "one duck"
+    },
+    {
+     "id": "three",
+     "emoji": "🦆🦆🦆",
+     "label": "three ducks"
+    }
+   ],
+   "answer": "two"
+  }
+ ],
+ "transfer": [
+  "quest",
+  "squid",
+  "quits"
+ ],
+ "alien": [
+  {
+   "word": "quob",
+   "tokens": "qu.k+w o.aa b.b"
+  },
+  {
+   "word": "quem",
+   "tokens": "qu.k+w e.eh m.m"
+  }
+ ],
+ "vocab": [
+  {
+   "word": "quilt",
+   "meaning": "A quilt is a soft, warm bed cover made of many bits of cloth."
+  }
+ ]
+}

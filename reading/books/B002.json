@@ -1,0 +1,80 @@
+{
+ "id": "B002",
+ "title": "It Is So Fast!",
+ "afterLesson": 20,
+ "theme": "jets",
+ "genre": "information",
+ "names": [],
+ "credit": "Original text and illustrations, Wonder Atlas (Learn to Read).",
+ "readTogether": true,
+ "pages": [
+  {
+   "text": "A jet is a plane with big, powerful engines. The engines suck in air, squeeze it, and blast it out of the back. Whoosh! That push sends the jet zooming forward.",
+   "narrated": true,
+   "art": "B002-1.svg",
+   "alt": "A big white jet with blue wings flies through a blue sky."
+  },
+  {
+   "text": "It is big. It is so fast! It can go up, up, up!",
+   "art": "B002-2.svg",
+   "alt": "The jet points its nose up and climbs high into the sky."
+  },
+  {
+   "text": "Before take-off, the jet rolls along a long, flat strip called a runway. It goes faster and faster until the air rushing over its wings lifts it into the sky.",
+   "narrated": true,
+   "art": "B002-3.svg",
+   "alt": "A jet races along a gray runway next to green grass and a control tower."
+  },
+  {
+   "text": "It runs on a flat strip. It lifts up. It is off!",
+   "art": "B002-4.svg",
+   "alt": "The jet lifts off the end of the runway, its wheels just leaving the ground."
+  },
+  {
+   "text": "High up, a jet can fly above the clouds. Big passenger jets can carry hundreds of people across a whole ocean in just a few hours.",
+   "narrated": true,
+   "art": "B002-5.svg",
+   "alt": "The jet flies high above a fluffy white sea of clouds."
+  },
+  {
+   "text": "It is up past the mist. Lots of kids and dads can sit in it.",
+   "art": "B002-6.svg",
+   "alt": "Inside the jet, two children and their dad sit in blue seats next to round windows."
+  },
+  {
+   "text": "At the end of the trip, the jet comes down and lands on another runway. The pilot slows it down, and everyone gets ready to step off.",
+   "narrated": true,
+   "art": "B002-7.svg",
+   "alt": "At sunset the jet rolls along the runway after landing."
+  },
+  {
+   "text": "It lands on a strip. It stops. Lots of us get off.",
+   "art": "B002-8.svg",
+   "alt": "Three children who got off the jet stand on the grass beside it and smile."
+  }
+ ],
+ "vocab": [
+  {
+   "word": "strip",
+   "meaning": "A strip is a long, flat piece. A runway is a long strip where jets take off and land."
+  }
+ ],
+ "questions": [
+  {
+   "q": "Where does it run fast before it lifts up?",
+   "options": [
+    "on a flat strip",
+    "in a big pond"
+   ],
+   "answer": "on a flat strip"
+  },
+  {
+   "q": "Who can sit in it?",
+   "options": [
+    "lots of kids and dads",
+    "a big cat"
+   ],
+   "answer": "lots of kids and dads"
+  }
+ ]
+}

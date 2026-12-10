@@ -22,6 +22,7 @@
 .rl-stop-text{margin:0;color:var(--dim);font-size:1.15rem;max-width:34rem}
 .rl-empty{margin:0;font-size:1.2rem;color:var(--paper);text-align:center}
 .rl-tip{margin:0;max-width:34rem;color:var(--dim);font-size:1.05rem}
+#learn-to-read .rl-sound-btn{min-height:60px;min-width:150px;padding:8px 22px;font-size:1.15rem;font-weight:800}
 .rl-meaning{margin:0;max-width:34rem;padding:8px 14px;border-radius:12px;background:#22344b;color:var(--paper);font-size:1.15rem}
 /* Sound Explorer */
 .rl-grapheme{font:800 clamp(5rem,22vw,8.5rem)/1 system-ui,sans-serif;color:#ffe0a6}
@@ -122,3 +123,54 @@
 }
 @keyframes rl-nudge{50%{transform:translateY(-6px)}}
 @keyframes rl-pop{50%{transform:scale(1.06)}}
+/* Guided lesson for non-readers: rocket progress, the big speaker, round arrow and tick, the pointing hand. */
+.rl-trip{position:relative;height:18px;margin:14px 34px 10px 18px;border-radius:9px;background:#0d1725;border:2px solid #405269}
+.rl-trip-fill{position:absolute;left:0;top:0;bottom:0;width:0;border-radius:9px;background:linear-gradient(90deg,#f8d399,#ffb85c);transition:width .5s ease}
+.rl-rocket{position:absolute;top:50%;left:0;transform:translate(-50%,-55%) rotate(45deg);font-size:2.1rem;line-height:1;transition:left .5s ease}
+.rl-goal{position:absolute;right:-30px;top:50%;transform:translateY(-50%);font-size:1.9rem;line-height:1}
+.rl-listen{display:grid;place-items:center;width:78px;height:78px;border-radius:50%;border:3px solid #a7c7ff;background:#22344b;color:#fff;font-size:2.3rem;cursor:pointer}
+.reading-talking .rl-listen{border-color:#ffd183;box-shadow:0 0 0 8px rgba(255,209,131,.18)}
+.rl-go{display:grid;place-items:center;width:92px;height:92px;padding:0;border-radius:50%;border:0;background:radial-gradient(circle at 35% 30%,#6fe3a0,#23a25a);color:#fff;font:800 2.8rem/1 system-ui,sans-serif;box-shadow:0 7px 0 #17713f;cursor:pointer}
+.rl-go:disabled{filter:grayscale(1);opacity:.35;box-shadow:none;cursor:default}
+.rl-go:active{transform:translateY(5px);box-shadow:0 2px 0 #17713f}
+.rl-acts .btn span[aria-hidden]{font-size:1.5em;vertical-align:-.15em}
+.rl-skip{min-width:48px;opacity:.55}
+.rl-point{position:relative;z-index:2;box-shadow:0 0 0 5px #ffd183,0 0 26px 6px rgba(255,209,131,.55) !important}
+.rl-point::after{content:"👆";position:absolute;left:50%;top:calc(100% + 4px);transform:translateX(-50%);font-size:2.8rem;line-height:1;pointer-events:none;filter:drop-shadow(0 3px 4px rgba(0,0,0,.5))}
+.rl-track.rl-point::after{left:8%}
+.rl-task.is-won .rl-main{animation:none}
+.reading-card,.reading-tile{position:relative}
+.rl-badge{position:absolute;right:6px;top:4px;font-size:1.1rem;line-height:1;opacity:.85}
+.rl-target{min-width:170px;min-height:150px}
+.rl-target .reading-picture{font-size:clamp(4rem,14vw,6rem)}
+.rl-sound{min-width:130px;min-height:120px;justify-content:center}
+.rl-sound .reading-picture{font-size:clamp(3rem,11vw,4.2rem)}
+.rl-sound[aria-pressed=true]{outline:5px solid #ffd183;outline-offset:3px;background:#22344b}
+.rl-intro{display:grid;place-items:center;gap:10px;width:100%;min-height:min(50vh,420px);border:0;background:none;color:var(--paper);cursor:pointer}
+.rl-intro .rl-intro-icon{font-size:clamp(6rem,24vw,10rem)}
+.rl-stop{position:relative;overflow:hidden}
+.rl-stop .rl-stop-icon{font-size:clamp(6rem,26vw,11rem)}
+.rl-stop-acts{gap:18px;align-items:center}
+.rl-bigbtn{display:grid;place-items:center;width:110px;height:110px;border-radius:50%;border:3px solid #405269;background:#0d1725;font-size:3.2rem;line-height:1;cursor:pointer}
+.rl-bigbtn.is-main{width:136px;height:136px;border:0;background:radial-gradient(circle at 35% 30%,#6fe3a0,#23a25a);box-shadow:0 8px 0 #17713f;font-size:4rem}
+.rl-confetti{position:absolute;inset:0;pointer-events:none}
+.rl-confetti i{position:absolute;top:-20px;width:12px;height:18px;border-radius:3px;background:#ffd183}
+.rl-confetti i:nth-child(3n){background:#6fe3a0}.rl-confetti i:nth-child(3n+1){background:#ff8fa3}.rl-confetti i:nth-child(4n){background:#a7c7ff}
+.rl-confetti i:nth-child(1){left:4%}.rl-confetti i:nth-child(2){left:10%}.rl-confetti i:nth-child(3){left:16%}.rl-confetti i:nth-child(4){left:22%}.rl-confetti i:nth-child(5){left:28%}.rl-confetti i:nth-child(6){left:34%}.rl-confetti i:nth-child(7){left:40%}.rl-confetti i:nth-child(8){left:46%}.rl-confetti i:nth-child(9){left:52%}.rl-confetti i:nth-child(10){left:58%}.rl-confetti i:nth-child(11){left:64%}.rl-confetti i:nth-child(12){left:70%}.rl-confetti i:nth-child(13){left:76%}.rl-confetti i:nth-child(14){left:82%}.rl-confetti i:nth-child(15){left:88%}.rl-confetti i:nth-child(16){left:94%}.rl-confetti i:nth-child(17){left:7%}.rl-confetti i:nth-child(18){left:61%}
+@media(prefers-reduced-motion:no-preference){
+ .rl-point{animation:rl-glow 1.1s ease-in-out infinite}
+ .rl-point::after{animation:rl-tap .9s ease-in-out infinite}
+ .rl-intro .rl-intro-icon{animation:rl-bounce-in .7s cubic-bezier(.3,1.6,.5,1) both}
+ .rl-stop .rl-stop-icon{animation:rl-bounce-in .9s cubic-bezier(.3,1.6,.5,1) both}
+ .rl-bigbtn.is-main,.rl-acts .rl-next{animation:reading-breathe 1.4s ease-in-out infinite}
+ .reading-talking .rl-listen{animation:reading-breathe .9s ease-in-out infinite}
+ .rl-task.is-won .reading-right{animation:rl-jump .6s ease}
+ .rl-confetti i{animation:rl-fall 2.6s linear infinite}
+ .rl-confetti i:nth-child(2n){animation-duration:3.2s;animation-delay:.4s}.rl-confetti i:nth-child(3n){animation-duration:2.2s;animation-delay:.9s}.rl-confetti i:nth-child(5n){animation-delay:1.3s}
+}
+@keyframes rl-glow{50%{box-shadow:0 0 0 8px #ffd183,0 0 34px 10px rgba(255,209,131,.7)}}
+@keyframes rl-tap{50%{transform:translate(-50%,-10px)}}
+@keyframes rl-bounce-in{0%{transform:scale(.2);opacity:0}100%{transform:scale(1);opacity:1}}
+@keyframes rl-jump{30%{transform:translateY(-14px) scale(1.08)}60%{transform:translateY(0) scale(.97)}}
+@keyframes rl-fall{0%{transform:translateY(0) rotate(0)}100%{transform:translateY(110vh) rotate(540deg)}}
+@media(max-width:550px){.rl-go{width:78px;height:78px;font-size:2.4rem}.rl-listen{width:66px;height:66px;font-size:2rem}.rh-tile{width:96px;min-height:96px}.rl-opts{gap:8px}.rl-sound{min-width:0;width:calc((100vw - 120px) / 3);max-width:110px;min-height:96px;padding:6px}.rl-sound .reading-picture{font-size:2.6rem}.rl-target{min-width:140px;min-height:120px}}

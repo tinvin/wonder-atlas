@@ -1,0 +1,161 @@
+{
+ "id": "L023",
+ "names": [
+  "Ben",
+  "Jen"
+ ],
+ "oral": [
+  {
+   "type": "first-sound",
+   "word": "web",
+   "options": [
+    "worm",
+    "bed",
+    "sun"
+   ],
+   "answer": "worm"
+  },
+  {
+   "type": "count-sounds",
+   "word": "swim",
+   "answer": 4
+  },
+  {
+   "type": "rhyme",
+   "word": "wet",
+   "options": [
+    "net",
+    "web",
+    "wig"
+   ],
+   "answer": "net"
+  },
+  {
+   "type": "delete-first",
+   "word": "twin",
+   "options": [
+    "win",
+    "tin",
+    "twig"
+   ],
+   "answer": "win"
+  }
+ ],
+ "blend": [
+  "wet",
+  "web",
+  "wig",
+  "win",
+  "swim",
+  "twin"
+ ],
+ "wordLab": [
+  [
+   "wig",
+   "win",
+   "wit",
+   "wet"
+  ],
+  [
+   "well",
+   "bell",
+   "bill",
+   "will"
+  ]
+ ],
+ "spell": [
+  "wet",
+  "web",
+  "wig",
+  "swim"
+ ],
+ "tricky": [
+  {
+   "word": "were",
+   "heart": "ere",
+   "note": "In were, ere says /er/."
+  },
+  {
+   "word": "what",
+   "heart": "a",
+   "note": "In what, wh says /w/ and a says /u/."
+  }
+ ],
+ "sentences": [
+  {
+   "text": "The web is wet.",
+   "pictures": [
+    "🕸️☀️",
+    "🐸💧",
+    "🕸️💧"
+   ],
+   "answer": "🕸️💧"
+  },
+  {
+   "text": "Ben and Jen were at the pond.",
+   "question": {
+    "q": "Where were Ben and Jen?",
+    "options": [
+     "at the hill",
+     "at the pond"
+    ],
+    "answer": "at the pond"
+   }
+  },
+  {
+   "text": "What is in the web? A bug!",
+   "question": {
+    "q": "What is in the web?",
+    "options": [
+     "a bug",
+     "a pig"
+    ],
+    "answer": "a bug"
+   }
+  }
+ ],
+ "readAndDo": [
+  {
+   "text": "Tap the web.",
+   "scene": [
+    {
+     "id": "bed",
+     "emoji": "🛏️",
+     "label": "bed"
+    },
+    {
+     "id": "wind",
+     "emoji": "🌬️",
+     "label": "wind"
+    },
+    {
+     "id": "web",
+     "emoji": "🕸️",
+     "label": "web"
+    }
+   ],
+   "answer": "web"
+  }
+ ],
+ "transfer": [
+  "went",
+  "twist",
+  "west"
+ ],
+ "alien": [
+  {
+   "word": "wib",
+   "tokens": "w.w i.ih b.b"
+  },
+  {
+   "word": "swog",
+   "tokens": "s.s w.w o.aa g.g"
+  }
+ ],
+ "vocab": [
+  {
+   "word": "web",
+   "meaning": "A web is a net a spider makes to catch bugs."
+  }
+ ]
+}

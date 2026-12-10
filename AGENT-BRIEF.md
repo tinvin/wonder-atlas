@@ -1,11 +1,12 @@
 # Wonder Atlas agent guide
 
-Start from the current code-only `main`. Use Node 22+ and Python 3. Keep source
-documents, reviews, media, roadmap exports, configuration and credentials in a
-private working directory. Run the commands below from the code checkout. Add
-content through R2 and use Git for application changes. Apply the
-[public-content checks](AGENTS.md#keep-public-git-code-only) before sending
-commits to GitHub.
+Start from the current `main`. Use Node 22+ and Python 3. Keep franchise or
+copyrighted source documents, reviews, media, roadmap exports, configuration and
+credentials in a private working directory. Run the commands below from the code
+checkout. Publish content through R2 and use Git for application changes and
+original text sources R2 does not hold. Apply the
+[public-content checks](AGENTS.md#keep-franchise-and-r2-material-out-of-public-git)
+before sending commits to GitHub.
 
 ## Connect
 
@@ -32,12 +33,16 @@ GitHub OIDC automatically.
 
 ```sh
 npm run next -- renew story STORY_ID LEASE_ID
-npm run next -- release story STORY_ID LEASE_ID
+npm run next -- release story STORY_ID LEASE_ID "Blocked: reason"
+npm run next -- notes series /private/series-notes.json
 npm run next -- complete story STORY_ID LEASE_ID RELEASE_HASH
 npm run next -- put story STORY_ID /private/task.json
 ```
 
 The task JSON needs a title and can include the brief and other planning fields.
+Notes replace only the selected scope (series, stories or features), with a
+concurrency check; retrieve the current notes before editing. Release a blocked
+claim promptly with a short reason; the task becomes available again.
 
 ## Prepare a card pack
 
@@ -107,16 +112,57 @@ npm run ship -- /private/structure.json --r2 --now
 npm run ship -- /private/quiz-bank.js --meta /private/quiz-meta.json --r2
 ```
 
-A direct publish returns a release hash. A queued publish returns a job hash.
-The [publisher workflow](https://github.com/tinvin/wonder-atlas/actions/workflows/atlas-content.yml)
-runs on its schedule. If you have GitHub Actions write access, dispatch it with
-that job hash for an immediate run. A successful run logs the job and release
-hashes. A failed run logs `<job> failed at <stage>: <reason>` (stages: read-job,
-read-release, images, narration-cache, narration, publish, complete-job). The job stays
-queued, so fix the cause and redispatch the same job hash, or resubmit a corrected pack.
-Check the live collection or the authenticated browser preview before
-completing the roadmap claim. If a release changes while you prepare a direct
-delta, read the current release and recheck the delta before retrying.
+A direct publish returns a release hash. A queued publish returns a job hash,
+which is also the receipt ID in ChatGPT's `content_pack_status` tool.
+
+```sh
+npm run queue -- list pending
+npm run queue -- list finished
+npm run queue -- status JOB_HASH
+npm run queue -- watch JOB_HASH
+npm run queue -- source JOB_HASH /private/job.json
+npm run queue -- source JOB_HASH /private/recovered.md --raw
+npm run queue -- retry JOB_HASH
+npm run queue -- cancel JOB_HASH "Superseded or blocked: reason"
+```
+
+Source retrieval requires a read credential; the JSON envelope includes the
+original kind, filename, source and (for stories) review. Use `--raw` only for
+the original source text; it does not include the review. The CLI refuses to
+overwrite an existing output file. Keep all retrieved files private. Status
+and list never contain source text. Lists accept a cursor as the third argument.
+The status includes the current stage, run URL, attempt, timestamps, sanitized
+failure reason and release hash when published. A failed job remains queued for
+retry; an interrupted run is detected from GitHub when available.
+
+Retry requires write and review scopes and requests the production
+[publisher workflow](https://github.com/tinvin/wonder-atlas/actions/workflows/atlas-content.yml)
+with the same hash. The named job runs first, then the rest of the queue. If dispatch is unavailable, use GitHub's Run workflow with
+the job hash or wait for the scheduled publisher. A corrected source produces
+a new job hash; do not retry the obsolete job. A maintainer can cancel it with
+a reason. Cancellation preserves source and a terminal receipt; it cannot undo
+a published release. Public logs emit only job hashes,
+stage names and fixed error codes. Live progress is best-effort and does not
+block publication if recording fails. A completed receipt takes precedence over
+progress. Historical receipts may lack timestamps and run details.
+
+For direct publishing, the reviewed delta must contain `kind`, `expected`
+(the current release hash), `source`, `provenance` (including a nonempty
+`source`, authoring model and UTC timestamp), `changes` and `assets` (relative
+paths and SHA-256 hashes). See the storage runbook for the full format.
+Check the live collection or authenticated browser preview before completing the
+roadmap claim. If the release changes while preparing a delta, read the current
+release and recheck the delta before retrying.
+
+For normal Worker changes, submit a GitHub PR, wait for the Worker classifier
+to apply `worker-deploy`, and merge after CI passes. This wakes production
+delivery; direct pushes are picked up by the four-hour fallback. No manual
+deployment is normally needed. See the
+[Worker delivery procedure](docs/atlas-storage.md#worker-delivery-procedure).
+If a task is blocked on an action that needs Sites or GitHub credentials (a
+failed Worker deploy, a Sites secret or variable, an Actions setting or a missing
+scope), add a request to
+[OWNER-INBOX.md](OWNER-INBOX.md) and mention it when you report back.
 
 See [CONTENT.md](CONTENT.md) for the structure format and the
 [storage runbook](docs/atlas-storage.md) for payloads and recovery.

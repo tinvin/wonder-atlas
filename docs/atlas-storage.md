@@ -106,7 +106,7 @@ npm run ship -- <pack-or-story> --r2 <reviewed-delta.json> --assets <prepared-as
 
 Set `ATLAS_SITE_ORIGIN` and inject `ATLAS_CONTENT_TOKEN` through the agent's secret configuration. The publishing credential needs `read`, `upload`, `write`, `review` and `preview`. Owners may issue a short-lived publisher by setting the Sites secret `ATLAS_CONTENT_PUBLISHER` to JSON containing `hash` (the SHA-256 of the 32-byte base64url token) and `expires` (the UTC Unix time in milliseconds).
 
-The reviewed delta contains `kind` (`card` or `story`), `source`, `expected` (the active browser release ID), optional `bundleLicense`, `changes` (stable IDs and full browser-ready items), and `assets` (new or changed files with relative paths, full SHA-256 hashes and optional licensing metadata). Cards require `section` and `shelf` on each change. Existing media can be reused by path. A current Worker publishes the data bundle and up to 95 referenced media files with one release pointer update. Older Workers advertise no limit and the client keeps their 23-file media limit. To add a shelf in an existing section, set `createShelf: true` on its first card change. To add a section, declare it once in `sections` with `id`, `title`, and optional `parent`, `intro`, and `order`, then include its cards in `changes`. The publisher adds the section to the browser taxonomy.
+The reviewed delta contains `kind` (`card` or `story`), `source`, `expected` (the active browser release ID), optional `bundleLicense`, `changes` (stable IDs and full browser-ready items), and `assets` (new or changed files with relative paths, full SHA-256 hashes and optional licensing metadata). Cards require `section` and `shelf` on each change. Existing media can be reused by path. A current Worker publishes the data bundle and up to 95 referenced media files with one release pointer update. The publisher uploads the media first, then merges the delta into the bundle of the release that is live at that moment and publishes both; if another publication wins the release pointer in between, it merges again onto that release (up to five tries), so concurrent publishers never overwrite each other and a long upload does not fail because another release went live meanwhile. The `expected` check applies when the publish starts. Older Workers advertise no limit and the client keeps their 23-file media limit. To add a shelf in an existing section, set `createShelf: true` on its first card change. To add a section, declare it once in `sections` with `id`, `title`, and optional `parent`, `intro`, and `order`, then include its cards in `changes`. The publisher adds the section to the browser taxonomy.
 
 With a local compiler output, set `fromBuild: true` in the reviewed delta and list the stable IDs in `changes`. Point `--assets` at the prepared build folder containing `atlas-content.js` or `stories-data.js` and its media. The publisher reads the selected items from that bundle, checks any supplied shelf and section against the build, and merges only those items into the active release. Keep the expected release and asset checksums in the delta.
 
@@ -116,13 +116,15 @@ Card deltas also carry the short spoken labels in `narration`: `headings` maps a
 
 The command verifies referenced media, archives the validated authoring source in restricted storage, and reports the new release ID after reading the updated bundle back. The lower-level `npm run publish:content -- <origin> <reviewed-delta.json> <prepared-assets-directory>` publishes an already validated delta. Use the output release ID to confirm publication before moving the roadmap entry.
 
-## Reader picture flags
+## Reader reports (flags)
 
-The picture reader lets anyone hold a button for one second, choose a reason and send a report. `POST /api/atlas-flags` accepts it from the site's own origin only, as JSON up to 4 KiB, and stores one object per browser, card and day under `flags/<day>/` in the same bucket (create-only, through the storage adapter). It keeps the stable card ID, a random per-browser ID, the reason, the picture path, the card text and an optional note of 300 characters. It does not keep an IP address, user agent or account. Each browser is limited to 10 flags a day and the site to 250, after which the endpoint returns 429. Flags are separate from catalog records, so snapshots and collection ignore them.
+Every content screen has a small, faint ⚑ control: picture cards (exhibits and the picture reader), story scenes, quiz questions, reading lessons and books, the Scale Explorer and the cutaway drawings. It lives in `dist/feedback.js` and `dist/feedback.css`, and each screen mounts it with `AtlasReport.button(target)`. A quick tap only shows a "Hold to report" hint; a one-second press and hold (or keyboard activation) opens a dialog with a reason and an optional note, and nothing is sent until the reader presses Send.
 
-`GET /api/atlas-flags?cursor=...` pages through flags and `DELETE /api/atlas-flags?key=...` clears one. Both use the content API's agent credentials and need the `review` scope. The existing editor flags in the picture reader (`/api/atlas-feedback`) are unchanged.
+`POST /api/atlas-flags` accepts the report from the site's own origin only, as JSON up to 6 KiB, and stores one object per browser, item and day under `flags/<day>/` in the same private R2 bucket (create-only, through the storage adapter). The record holds the content kind (`card`, `story`, `quiz`, `lesson`, `book`, `scale` or `cutaway`), its stable ID, a position such as a scene or page, the reason (`wrong-picture`, `low-quality`, `wrong-fact`, `sounds-wrong`, `not-relevant`, `not-for-kids` or `other`), the picture and narration paths, the item's text, a random per-browser ID and an optional note of 300 characters. It does not keep an IP address, user agent or account. Each browser is limited to 20 reports a day and the site to 250, after which the endpoint returns 429. Older pages that send only picture-card fields (`cardId`, `description`) are still accepted. Flags are separate from catalog records, so snapshots and collection ignore them. Reports never go to GitHub.
 
-`npm run flags:review` is a maintainer tool that shows each flagged picture and its card text to a Claude model and writes a verdict (`ok`, `replace`, `remove` or `human`) to the gitignored `flag-reviews/` directory. It never edits content. Supply `ATLAS_SITE_ORIGIN` and `ATLAS_CONTENT_TOKEN` to read flags, `ANTHROPIC_API_KEY` to call the model, and `--media <directory>` (or `ATLAS_MEDIA_DIR`) for a private directory that holds the pictures, such as an exported tree. `--dry-run` lists work without calling anything, and `--ack` deletes a flag from the site after it has a verdict. These values belong in the session's secret store, not in the repository. A Worker deployment is needed before the endpoint is live.
+`GET /api/atlas-flags?cursor=...` pages through flags and `DELETE /api/atlas-flags?key=...` clears one. Both use the content API's agent credentials and need the `review` scope. The former editor feedback route, `POST /api/atlas-feedback`, now writes into the same `flags/` queue (marked `editor: true`, under an all-zero browser ID) for pages cached before this change; it no longer starts a workflow or opens GitHub issues.
+
+`npm run flags:review` is a maintainer tool that shows each flagged item's text, and its picture when it has one, to a Claude model and writes a verdict (`ok`, `replace`, `remove` or `human`; reports about how narration sounds go to `human`) to the gitignored `flag-reviews/` directory. It never edits content. Supply `ATLAS_SITE_ORIGIN` and `ATLAS_CONTENT_TOKEN` to read flags, `ANTHROPIC_API_KEY` to call the model, and `--media <directory>` (or `ATLAS_MEDIA_DIR`) for a private directory that holds the pictures, such as an exported tree. `--dry-run` lists work without calling anything, and `--ack` deletes a flag from the site after it has a verdict. These values belong in the session's secret store, not in the repository. A Worker deployment is needed before the endpoint is live.
 
 ## Production cutover
 
@@ -132,7 +134,7 @@ The picture reader lets anyone hold a button for one second, choose a reason and
 4. Compare the old and new route, data and media inventories. Test stories, photos, quizzes, reading, feedback, reloading and offline play in Safari and the standalone PWA on the iPad. Test anonymous requests for historical and restricted URLs.
 5. Switch the existing URL after parity, then retire content build dispatch and remove the migrated payloads from the current Git tree. Keep the old release and Git history for rollback. Take a separate approval before any Git history rewrite.
 
-Set the GitHub repository variable `ATLAS_STORAGE_CUTOVER` to `r2` after the completed cutover. The legacy workflow gates every job on this variable. Keep it unset while validating.
+The current publisher checks the active R2 browser release at runtime; its GitHub schedule does not depend on a repository variable. Leave legacy cutover variables unchanged until verification is complete.
 
 ## Code-only repository cutover
 
@@ -151,8 +153,7 @@ The Worker verifies GitHub's signed OpenID Connect claims for that ID,
 `.github/workflows/atlas-content.yml` on `main`, the
 `wonder-atlas-production` environment, and a GitHub-hosted runner. Create that
 environment in the new repo. Once a live smoke test passes, set
-`ATLAS_STORAGE_CUTOVER=r2` on Sites and as a GitHub repository variable to
-disable the legacy release path and enable the queue publisher. Source and
+`ATLAS_STORAGE_CUTOVER=r2` on Sites and to disable the legacy release path. The scheduled queue publisher independently checks the active release. Source and
 narration revisions remain in R2. Public workflow output identifies jobs and
 releases by hash.
 
@@ -166,3 +167,108 @@ for the commands that agents use after initialization.
 ## Local authoring tree
 
 A local compile (`content.mjs`, narration) needs the browser data files, `core-data.js`, a taxonomy that lists the live legacy routes, and the pronunciation overrides. Export them from the active release instead of using an old checkout: `ATLAS_CONTENT_TOKEN=... node scripts/export-authoring-tree.mjs <directory>`. It writes `dist/*.js`, `content/taxonomy.json` (with a `legacy` list that `content.mjs` adds to the built-in routes) and `pronunciation.json` (set it as `ATLAS_PRONUNCIATION_FILE`). Copy the split `dist/index.html` from the code checkout next to them; `legacyNarration` reads the card catalog from it and from `core-data.js`.
+
+
+## Separate deployment lanes
+
+- Frontend: [atlas-frontend.yml](../.github/workflows/atlas-frontend.yml) builds the code-only shell on main pushes that touch frontend inputs, then publishes the checked shell to R2 through the dedicated production OIDC route. The content pointer is unchanged. Set Sites variable `ATLAS_FRONTEND_CD=1` after deploying and verifying the Worker; disabling it restores the bundled shell. The live release endpoint includes the frontend revision independently of content.
+- Content: [atlas-content.yml](../.github/workflows/atlas-content.yml) runs hourly at minute 2 (GitHub schedules are best effort) or on dispatch and updates the reviewed browser release only.
+- Worker: contributor changes go through GitHub code CI, then the owner-authorized Sites reconciler publishes the tested main revision with its existing binding and secrets. Never deploy a Worker through the frontend route. Keep the previous version for rollback. See the Worker delivery procedure below.
+- Queue: `npm run queue -- cancel JOB_HASH "reason"` requires maintenance scope; the source remains private and the receipt is terminal. If a job is finalizing, wait and inspect status before retrying cancellation.
+
+## Visual explorer data
+All top-level `*-data.js` scripts, including the three visual explorer bundles, are R2 browser assets, not frontend code.
+The explorers' code is frontend code in Git: `scale-core.js` defines `ScaleCore` and
+`cutaway-core.js` defines `CutawayCore`, and the page loads each before its data. The
+data files only call into them (`ScaleCore.use(checkpoints)`, `CutawayCore.add(pilots)`,
+drawing with `CutawayCore.draw`), and `scripts/explorer-core.test.mjs` tests the code
+with invented fixtures in CI. An older combined data file that defines the whole object
+itself still works, because it replaces the core when it loads.
+They retain their original browser URLs; the shell and offline cache receive
+content-versioned URLs from the active release. The features are additive so
+a missing dataset during a rollback does not break the rest of the shell.
+Code-only CI validates the wiring and denylist; private content tests run
+when the scripts are hydrated into the ignored `dist/` paths. Run
+`node --test scripts/cutaways.test.mjs scripts/scale.test.mjs` in that
+hydrated checkout before publishing any data edit. Use the storage stage
+command with a manifest of changed files and hashes to publish them, and
+verify both assets through authenticated browser preview. Do not commit
+the manifest, actual data, artwork or narration to public Git.
+
+### Worker delivery procedure
+
+1. Change Worker source or its runtime packaging inputs in GitHub. Anyone can
+   submit a pull request; only trusted maintainers may merge or push main.
+   No contributor needs production credentials.
+2. `Test Atlas code` runs on PRs and main pushes. It checks the public code,
+   runs tests, builds the shell, and records the tested Worker fingerprint.
+3. The Sites deployment controller requires a successful **push** CI run for
+   the exact current main SHA; PR CI alone is not sufficient. Compare the
+   Worker fingerprint of that commit with the latest successfully deployed
+   Sites source, using `node scripts/worker-revision.mjs <checkout> <sha>`.
+   The fingerprint includes the Worker tree, hosting and build inputs, and
+   relevant package configuration/lockfiles, not routine frontend or content.
+4. If different, check for unexplained Sites-only changes, package the pinned
+   commit with `npm run build:shell`, and use the supported Sites deployment
+   flow. Verify the live release and unchanged frontend and content pointers.
+   Skip if already deployed or if another deploy is underway. Never deploy
+   an untested revision, downgrade, force-push, or disclose runtime secrets.
+
+The [Worker classifier](../.github/workflows/atlas-worker-label.yml) compares
+the PR's runtime fingerprint with its merge base and applies the
+`worker-deploy` label only when it changes. It runs trusted base code and
+reads PR Git objects as data, without executing them. Wait for the classifier
+before merging a Worker PR. Only merges with this label wake the Sites
+controller. Routine frontend, content, and documentation PRs do not wake it.
+The four-hour Sites reconciliation is a low-frequency fallback for direct pushes,
+delayed CI, or missed events; use a labeled PR for prompt deployment.
+GitHub Actions does not hold Sites credentials and does not upload executable
+Worker code through an application endpoint. Content releases remain independent.
+
+## Feature narration
+
+The audience cannot read yet, so every line a child needs in the features
+(Wonder Passport, Quiz, Cutaways and How it works, Scale Explorer, Learn to Read
+instructions) is spoken, and only with recorded clips. Features never fall back
+to the device voice or to text only, so every line needs a clip in the live
+release. The browser plays a line by its track id through `dist/feature-voice.js`
+(or `playTrack`), looked up in `atlas-content.js`:
+
+| Track id | Map | New recordings | Lines |
+| --- | --- | --- | --- |
+| `<clip id>` (`passport-`, `cutaway-`, `scale-`, `qz-`, `reading-`) | `atlasSupplementalNarration` | `<clip id>-<script hash>.mp3` | screens' own lines (`FeatureVoice.LINES`), stamp moments, cutaway parts, steps and layers, scale checkpoints |
+| `heading:<label>` | `atlasHeadingNarration` | `heading-<script hash>.mp3` | card, shelf and story titles; quiz bank questions, hints, answers' reasons, basket names, mascot and versus lines |
+| `section:<route>` | `atlasSectionNarration` | `section-<script hash>.mp3` | hub and section titles (passport pages, quiz starts) |
+
+- **Lines.** `scripts/feature-narration.mjs` reads them from the same code and
+  data the browser runs: `FeatureVoice.LINES` in `dist/feature-voice.js`,
+  `stampNarration` in `dist/passport-store.js` with the release's
+  `atlasTaxonomy`, the titles in `atlasContentSections` and `stories-data.js`,
+  every spoken line of `quiz-bank.js`, `CutawayCore.narration()` plus layer
+  labels from `cutaway-data.js` and `how-it-works-data.js`, and each Scale
+  Explorer checkpoint's name and words from `scale-data.js`. A supplemental clip
+  is current when its file name carries the line's script hash; a heading or
+  section clip counts when the label has one (the card pipeline records titles
+  too). Learn to Read's isolated sounds, words and sentences are reading data with
+  their own audition gate (docs/learn-to-read.md), not feature lines.
+- **Recording.** Every run of the publisher workflow starts with *Record feature
+  narration* (`node scripts/atlas-actions-publish.mjs --narration`). It asks the
+  Worker to queue a `narration` job for the active release and the workflow's
+  revision (`POST /api/atlas-actions/queue` with `{"kind":"narration"}`; a
+  finished job for the same pair is not queued again), then records each
+  missing or changed line with the Kokoro voice, `narration-voice.json` and
+  the private pronunciation dictionary. A clip whose script hash matches the
+  published index, or the R2 narration cache, is reused. The job publishes the
+  audio and the updated narration maps as one release (up to 95 clips) and
+  queues a follow-up job for the next release while clips remain. The step
+  keeps going for up to 20 minutes (`ATLAS_NARRATION_MINUTES`); a larger backlog,
+  such as a new quiz bank, fails the step and the next scheduled run continues
+  it, so the frontend deploy gate waits until every line has a clip whose audio
+  is in the release.
+- **Triggers.** Frontend pushes: the frontend deploy requests a publisher run
+  and waits for its narration step before the new shell goes live
+  (`scripts/await-feature-narration.mjs`). Data changes: publishing an explorer
+  dataset creates a release, which the next publisher run (scheduled, or any
+  dispatch) narrates. On demand: `gh workflow run atlas-content.yml`.
+- **Check.** `npm run narration:check` (with `ATLAS_CONTENT_TOKEN`) lists every
+  feature line without a recorded clip in the live release and exits non-zero.

@@ -1,0 +1,68 @@
+{
+ "id": "B005",
+ "title": "Tip and Mim",
+ "afterLesson": 5,
+ "theme": "animals",
+ "genre": "fiction",
+ "names": [
+  "Tip",
+  "Mim"
+ ],
+ "credit": "Original text and illustrations, Wonder Atlas (Learn to Read).",
+ "readTogether": false,
+ "pages": [
+  {
+   "text": "Tip is an ant. Mim is an ant.",
+   "art": "B005-1.svg",
+   "alt": "Two little ants, one red and one orange, smile at each other on the sand."
+  },
+  {
+   "text": "Tip and Mim sit in the damp sand.",
+   "art": "B005-2.svg",
+   "alt": "The two ants sit side by side on dark, damp sand."
+  },
+  {
+   "text": "Is it a pit? Is it a pan? It is a mint!",
+   "art": "B005-3.svg",
+   "alt": "A red ant looks at a big round red-and-white candy sitting on the sand."
+  },
+  {
+   "text": "Tip and Mim tap the mint. It is in the pit!",
+   "art": "B005-4.svg",
+   "alt": "The two ants push the candy, and it rolls into their pit."
+  },
+  {
+   "text": "Tip and Mim sit in the pit. Tip and Mim nap.",
+   "art": "B005-5.svg",
+   "alt": "The ants sleep in their pit next to the candy as the sun goes down."
+  }
+ ],
+ "vocab": [
+  {
+   "word": "ant",
+   "meaning": "An ant is a tiny bug that lives with lots of other ants."
+  },
+  {
+   "word": "damp",
+   "meaning": "Damp means a little bit wet."
+  }
+ ],
+ "questions": [
+  {
+   "q": "What did Tip and Mim find?",
+   "options": [
+    "a mint",
+    "a map"
+   ],
+   "answer": "a mint"
+  },
+  {
+   "q": "Where is the mint at the end?",
+   "options": [
+    "in the pit",
+    "in a pan"
+   ],
+   "answer": "in the pit"
+  }
+ ]
+}

@@ -1,0 +1,153 @@
+{
+ "id": "L028",
+ "names": [
+  "Ben"
+ ],
+ "oral": [
+  {
+   "type": "first-sound",
+   "word": "ship",
+   "options": [
+    "shoe",
+    "sock",
+    "chin"
+   ],
+   "answer": "shoe"
+  },
+  {
+   "type": "count-sounds",
+   "word": "fish",
+   "answer": 3
+  },
+  {
+   "type": "rhyme",
+   "word": "dish",
+   "options": [
+    "fish",
+    "dash",
+    "ship"
+   ],
+   "answer": "fish"
+  },
+  {
+   "type": "last-sound",
+   "word": "dish",
+   "options": [
+    "wish",
+    "dig",
+    "dot"
+   ],
+   "answer": "wish"
+  }
+ ],
+ "blend": [
+  "ship",
+  "shop",
+  "fish",
+  "dish",
+  "shell",
+  "brush"
+ ],
+ "wordLab": [
+  [
+   "ship",
+   "shop",
+   "shot",
+   "shut"
+  ],
+  [
+   "fish",
+   "dish",
+   "dash",
+   "cash"
+  ]
+ ],
+ "spell": [
+  "ship",
+  "fish",
+  "shop",
+  "shell"
+ ],
+ "tricky": [
+  {
+   "word": "want",
+   "heart": "a",
+   "note": "In want, a says /o/, like in on."
+  }
+ ],
+ "sentences": [
+  {
+   "text": "The fish is in a dish.",
+   "pictures": [
+    "🐟🌊",
+    "🐟🍽️",
+    "🐱🍽️"
+   ],
+   "answer": "🐟🍽️"
+  },
+  {
+   "text": "I want to go to the shop.",
+   "pictures": [
+    "🛏️",
+    "🏖️",
+    "🏪"
+   ],
+   "answer": "🏪"
+  },
+  {
+   "text": "Hush! Ben is in bed.",
+   "question": {
+    "q": "Where is Ben?",
+    "options": [
+     "in the tub",
+     "in bed"
+    ],
+    "answer": "in bed"
+   }
+  }
+ ],
+ "readAndDo": [
+  {
+   "text": "Tap the shell.",
+   "scene": [
+    {
+     "id": "ship",
+     "emoji": "🚢",
+     "label": "ship"
+    },
+    {
+     "id": "shell",
+     "emoji": "🐚",
+     "label": "shell"
+    },
+    {
+     "id": "fish",
+     "emoji": "🐟",
+     "label": "fish"
+    }
+   ],
+   "answer": "shell"
+  }
+ ],
+ "transfer": [
+  "shed",
+  "flash",
+  "crush"
+ ],
+ "alien": [
+  {
+   "word": "shom",
+   "tokens": "sh.sh o.aa m.m"
+  },
+  {
+   "word": "fesh",
+   "tokens": "f.f e.eh sh.sh"
+  }
+ ],
+ "vocab": [
+  {
+   "word": "shell",
+   "meaning": "A shell is the hard outside of a snail or a sea animal."
+  }
+ ]
+}

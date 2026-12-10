@@ -1,0 +1,160 @@
+{
+ "id": "L020",
+ "names": [
+  "Sam"
+ ],
+ "oral": [
+  {
+   "type": "count-sounds",
+   "word": "cats",
+   "answer": 4
+  },
+  {
+   "type": "rhyme",
+   "word": "go",
+   "options": [
+    "toe",
+    "got",
+    "gum"
+   ],
+   "answer": "toe"
+  },
+  {
+   "type": "last-sound",
+   "word": "dogs",
+   "options": [
+    "buzz",
+    "dot",
+    "sock"
+   ],
+   "answer": "buzz"
+  },
+  {
+   "type": "delete-last",
+   "word": "cats",
+   "options": [
+    "cat",
+    "cap",
+    "at"
+   ],
+   "answer": "cat"
+  }
+ ],
+ "blend": [
+  "cats",
+  "dogs",
+  "hats",
+  "legs",
+  "has",
+  "his"
+ ],
+ "wordLab": [
+  [
+   "cat",
+   "cats",
+   "caps",
+   "cups"
+  ],
+  [
+   "hen",
+   "hens",
+   "pens",
+   "pegs"
+  ]
+ ],
+ "spell": [
+  "cats",
+  "dogs",
+  "has",
+  "cups"
+ ],
+ "tricky": [
+  {
+   "word": "go",
+   "heart": "o",
+   "note": "In go, o says its name, /oh/."
+  },
+  {
+   "word": "so",
+   "heart": "o",
+   "note": "In so, o says its name, /oh/."
+  }
+ ],
+ "sentences": [
+  {
+   "text": "The dogs go up the hill.",
+   "pictures": [
+    "🐶⛰️",
+    "🐱🐱⛰️",
+    "🐶🐶⛰️"
+   ],
+   "answer": "🐶🐶⛰️"
+  },
+  {
+   "text": "Sam has ten red hats.",
+   "question": {
+    "q": "What does Sam have?",
+    "options": [
+     "ten red hats",
+     "ten red caps"
+    ],
+    "answer": "ten red hats"
+   }
+  },
+  {
+   "text": "The bugs are on his legs!",
+   "question": {
+    "q": "Where are the bugs?",
+    "options": [
+     "in his bed",
+     "on his legs"
+    ],
+    "answer": "on his legs"
+   }
+  }
+ ],
+ "readAndDo": [
+  {
+   "text": "Tap the cups.",
+   "scene": [
+    {
+     "id": "cup",
+     "emoji": "☕",
+     "label": "one cup"
+    },
+    {
+     "id": "caps",
+     "emoji": "🧢🧢",
+     "label": "two caps"
+    },
+    {
+     "id": "cups",
+     "emoji": "☕☕",
+     "label": "two cups"
+    }
+   ],
+   "answer": "cups"
+  }
+ ],
+ "transfer": [
+  "pans",
+  "hugs",
+  "digs"
+ ],
+ "alien": [
+  {
+   "word": "fids",
+   "tokens": "f.f i.ih d.d +s.z"
+  },
+  {
+   "word": "bems",
+   "tokens": "b.b e.eh m.m +s.z"
+  }
+ ],
+ "vocab": [
+  {
+   "word": "hens",
+   "meaning": "Hens are mother chickens. They lay eggs."
+  }
+ ]
+}

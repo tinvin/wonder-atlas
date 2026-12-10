@@ -60,7 +60,7 @@ test('pictureFile stays inside the media directory', () => {
 });
 
 test('selectFlags skips flags already reviewed and honours the limit', () => {
-  const flags = ['a', 'b', 'c'].map(letter => ({...valid, clientId: letter.repeat(32)}));
+  const flags = ['a', 'b', 'c'].map(letter => ({...valid, clientId: letter.repeat(32), key: valid.key.replace(device, letter.repeat(32))}));
   const done = [reviewFileName(flags[0])];
   assert.equal(selectFlags(flags, done).length, 2);
   assert.equal(selectFlags(flags, done, {limit: 1}).length, 1);
@@ -133,4 +133,20 @@ test('main reviews fetched flags, writes the review, clears only reviewed flags 
   } finally {
     console.log = log;
   }
+});
+
+test('a report on an item without a picture is reviewed from its text alone', async () => {
+  const story = {kind: 'story', target: 'sample-story', position: 'Scene 2', clientId: device, reason: 'wrong-fact',
+    title: 'Sample Story', text: 'Invented words.', key: 'flags/2026-01-02/' + device + '--story-0123456789abcdef.json'};
+  const [message] = buildMessages(story, null);
+  assert.equal(message.content.length, 1);
+  assert.match(message.content[0].text, /No picture is attached/);
+  assert.match(message.content[0].text, /Kind: "story" at "Scene 2"/);
+  assert.match(message.content[0].text, /Card text: "Invented words\."/);
+  assert.equal(reviewFileName(story), '2026-01-02--' + device + '--story-0123456789abcdef.json');
+  const fetchImpl = async () => new Response(JSON.stringify({content: [{type: 'text', text: answer.replace('"wrong-picture"', '"wrong-fact"')}]}), {status: 200});
+  const [result] = await reviewFlags([story], {apiKey: 'k', model: 'm', fetchImpl, mediaDir: null});
+  assert.equal(result.review.status, 'reviewed');
+  assert.equal(result.review.kind, 'story');
+  assert.equal(result.review.item, 'sample-story');
 });

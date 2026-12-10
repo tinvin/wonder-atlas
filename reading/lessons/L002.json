@@ -1,0 +1,142 @@
+{
+ "id": "L002",
+ "names": [
+  "Pat",
+  "Tip"
+ ],
+ "oral": [
+  {
+   "type": "first-sound",
+   "word": "itch",
+   "options": [
+    "igloo",
+    "apple",
+    "sun"
+   ],
+   "answer": "igloo"
+  },
+  {
+   "type": "count-sounds",
+   "word": "sip",
+   "answer": 3
+  },
+  {
+   "type": "delete-first",
+   "word": "sit",
+   "options": [
+    "it",
+    "sat",
+    "tip"
+   ],
+   "answer": "it"
+  },
+  {
+   "type": "rhyme",
+   "word": "pit",
+   "options": [
+    "sit",
+    "pat",
+    "pot"
+   ],
+   "answer": "sit"
+  }
+ ],
+ "blend": [
+  "it",
+  "sit",
+  "pit",
+  "tip",
+  "sip"
+ ],
+ "wordLab": [
+  [
+   "sat",
+   "sit",
+   "pit",
+   "pat"
+  ],
+  [
+   "tap",
+   "tip",
+   "sip"
+  ]
+ ],
+ "spell": [
+  "it",
+  "sit",
+  "tip",
+  "pit"
+ ],
+ "tricky": [
+  {
+   "word": "a",
+   "heart": "a",
+   "note": "On its own, a usually says /uh/."
+  }
+ ],
+ "sentences": [
+  {
+   "text": "Tip sat at a pit.",
+   "question": {
+    "q": "Where did Tip sit?",
+    "options": [
+     "a pit",
+     "a tap"
+    ],
+    "answer": "a pit"
+   }
+  },
+  {
+   "text": "Pat sat at a tap.",
+   "pictures": [
+    "🧒🚰",
+    "🧒🛏️",
+    "🐱🌳"
+   ],
+   "answer": "🧒🚰"
+  }
+ ],
+ "readAndDo": [
+  {
+   "text": "Tap a tip.",
+   "scene": [
+    {
+     "id": "tip",
+     "emoji": "✏️",
+     "label": "pencil tip"
+    },
+    {
+     "id": "cup",
+     "emoji": "🥤",
+     "label": "cup"
+    },
+    {
+     "id": "ball",
+     "emoji": "⚽",
+     "label": "ball"
+    }
+   ],
+   "answer": "tip"
+  }
+ ],
+ "transfer": [
+  "spit",
+  "its"
+ ],
+ "alien": [
+  {
+   "word": "aps",
+   "tokens": "a.ae p.p s.s"
+  },
+  {
+   "word": "tisp",
+   "tokens": "t.t i.ih s.s p.p"
+  }
+ ],
+ "vocab": [
+  {
+   "word": "pit",
+   "meaning": "A pit is a hole dug in the ground."
+  }
+ ]
+}

@@ -1,8 +1,9 @@
 # Wonder Atlas content
 
 Follow the [agent guide](AGENT-BRIEF.md) to authenticate, claim, publish, and
-verify work. Keep authoring files and generated media in a private working
-directory. The [storage runbook](docs/atlas-storage.md) describes the prepared
+verify work. Keep franchise or copyrighted authoring files and generated media
+in a private working directory; original text sources R2 does not hold, such as
+`reading/`, are versioned in Git. The [storage runbook](docs/atlas-storage.md) describes the prepared
 media delta.
 
 ## Change the structure
@@ -54,7 +55,10 @@ the supplied license and provenance. A stale `expected` fails the job at
 
 ## Publish Learn to Read data and media
 
-The compiled Learn to Read data (`reading-data.js`, built privately by
+The curriculum, lexicon and audio schema and the audition rules are in
+[docs/learn-to-read.md](docs/learn-to-read.md).
+
+The compiled Learn to Read data (`reading-data.js`, built from `reading/` by
 `node scripts/reading.mjs build`, one `window.ReadingData={...};` assignment, at most
 384 KiB) reaches the browser release as a `reading` job. The meta file has the same
 fields as the question bank (required `provenance`, optional `license`, optional

@@ -1,0 +1,154 @@
+{
+ "id": "L013",
+ "names": [
+  "Meg",
+  "Tom"
+ ],
+ "oral": [
+  {
+   "type": "count-sounds",
+   "word": "pet",
+   "answer": 3
+  },
+  {
+   "type": "rhyme",
+   "word": "pot",
+   "options": [
+    "hot",
+    "pit",
+    "pat"
+   ],
+   "answer": "hot"
+  },
+  {
+   "type": "first-sound",
+   "word": "egg",
+   "options": [
+    "end",
+    "up",
+    "on"
+   ],
+   "answer": "end"
+  },
+  {
+   "type": "delete-first",
+   "word": "spun",
+   "options": [
+    "pun",
+    "spin",
+    "sun"
+   ],
+   "answer": "pun"
+  }
+ ],
+ "blend": [
+  "pat",
+  "pet",
+  "pit",
+  "pot",
+  "sock",
+  "duck"
+ ],
+ "wordLab": [
+  [
+   "pat",
+   "pet",
+   "pit",
+   "pot"
+  ],
+  [
+   "cat",
+   "cot",
+   "cut",
+   "cup"
+  ]
+ ],
+ "spell": [
+  "pen",
+  "pot",
+  "nut",
+  "kid"
+ ],
+ "tricky": [
+  {
+   "word": "little",
+   "heart": "le",
+   "note": "In little, the two t letters say one /t/, and le says /ul/."
+  }
+ ],
+ "sentences": [
+  {
+   "text": "The little pup is in a cup.",
+   "pictures": [
+    "🐶🛏️",
+    "🐶☕",
+    "🐱☕"
+   ],
+   "answer": "🐶☕"
+  },
+  {
+   "text": "Pat can pet a pig.",
+   "pictures": [
+    "🧒🐶",
+    "🐷😴",
+    "🧒🐷"
+   ],
+   "answer": "🧒🐷"
+  },
+  {
+   "text": "Meg got a pen, not a pin.",
+   "question": {
+    "q": "What did Meg get?",
+    "options": [
+     "a pen",
+     "a pin"
+    ],
+    "answer": "a pen"
+   }
+  }
+ ],
+ "readAndDo": [
+  {
+   "text": "Tap the pot, not the pan.",
+   "scene": [
+    {
+     "id": "pan",
+     "emoji": "🍳",
+     "label": "pan"
+    },
+    {
+     "id": "pot",
+     "emoji": "🍲",
+     "label": "pot"
+    },
+    {
+     "id": "pen",
+     "emoji": "🖊️",
+     "label": "pen"
+    }
+   ],
+   "answer": "pot"
+  }
+ ],
+ "transfer": [
+  "spun",
+  "snug",
+  "dusk"
+ ],
+ "alien": [
+  {
+   "word": "pemp",
+   "tokens": "p.p e.eh m.m p.p"
+  },
+  {
+   "word": "tud",
+   "tokens": "t.t u.ah d.d"
+  }
+ ],
+ "vocab": [
+  {
+   "word": "cot",
+   "meaning": "A cot is a small bed that folds up."
+  }
+ ]
+}

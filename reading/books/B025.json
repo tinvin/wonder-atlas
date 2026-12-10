@@ -1,0 +1,87 @@
+{
+ "id": "B025",
+ "title": "Brin Gets a Friend",
+ "afterLesson": 40,
+ "theme": "knights",
+ "genre": "adventure",
+ "names": [
+  "Brin",
+  "Bud"
+ ],
+ "credit": "Original text and illustrations, Wonder Atlas (Learn to Read).",
+ "readTogether": true,
+ "pages": [
+  {
+   "text": "Brin the knight rode her pony, Bud, through the misty forest. Brin was brave and kind, but she wished she had a friend to share her adventures with.",
+   "narrated": true,
+   "art": "B025-1.svg",
+   "alt": "A young knight in a silver helmet rides a tan pony through a misty green forest."
+  },
+  {
+   "text": "Brin and Bud trot on the path in the damp fog.",
+   "art": "B025-2.svg",
+   "alt": "The knight and the pony trot along a dirt path in the thick, damp fog."
+  },
+  {
+   "text": "Suddenly they heard a small, sad sound by the river: sniff, sniff. On a flat rock sat a tiny green dragon with a bent wing.",
+   "narrated": true,
+   "art": "B025-3.svg",
+   "alt": "By the river, a tiny green dragon with a bent wing sits sadly on a flat rock. The knight sees it."
+  },
+  {
+   "text": "It is little. It is sad because it has a bent wing.",
+   "art": "B025-4.svg",
+   "alt": "A close-up of the little green dragon. One wing is bent and it looks sad, with a tear on its cheek."
+  },
+  {
+   "text": "Brin knelt down. Very gently, she wrapped the hurt wing with a soft strip of cloth from her cloak. \"Rest it for a while,\" she said, \"and it will mend.\"",
+   "narrated": true,
+   "art": "B025-5.svg",
+   "alt": "The knight stands by the rock and gently wraps a soft white strip of cloth around the dragon's wing."
+  },
+  {
+   "text": "Brin can help. Brin sets a soft strip of cloth on the wing.",
+   "art": "B025-6.svg",
+   "alt": "A close-up of the little dragon with a white strip of cloth tied neatly on its wing. It smiles."
+  },
+  {
+   "text": "Some days later, the wing was strong again. The little dragon flew three happy loops around Brin and Bud, then landed right on Bud's back.",
+   "narrated": true,
+   "art": "B025-7.svg",
+   "alt": "The little dragon flies happy loops in the air above the knight and the pony."
+  },
+  {
+   "text": "It can flap and flit and spin again! Brin has a friend.",
+   "art": "B025-8.svg",
+   "alt": "At sunset the little dragon flaps its wings and flies beside the smiling knight on her pony. They are friends now."
+  }
+ ],
+ "vocab": [
+  {
+   "word": "cloth",
+   "meaning": "Cloth is soft material used to make clothes and blankets."
+  },
+  {
+   "word": "mend",
+   "meaning": "To mend is to fix or heal something."
+  }
+ ],
+ "questions": [
+  {
+   "q": "Why is it sad?",
+   "options": [
+    "It has a bent wing.",
+    "It has a big hat."
+   ],
+   "answer": "It has a bent wing."
+  },
+  {
+   "q": "What did Brin set on the wing?",
+   "options": [
+    "a strip of cloth",
+    "a pot of jam"
+   ],
+   "answer": "a strip of cloth"
+  }
+ ]
+}

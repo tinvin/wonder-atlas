@@ -1,0 +1,154 @@
+{
+ "id": "L007",
+ "names": [
+  "Tom",
+  "Sam"
+ ],
+ "oral": [
+  {
+   "type": "first-sound",
+   "word": "goat",
+   "options": [
+    "gift",
+    "map",
+    "sock"
+   ],
+   "answer": "gift"
+  },
+  {
+   "type": "last-sound",
+   "word": "dog",
+   "options": [
+    "bag",
+    "dot",
+    "sit"
+   ],
+   "answer": "bag"
+  },
+  {
+   "type": "count-sounds",
+   "word": "dig",
+   "answer": 3
+  },
+  {
+   "type": "rhyme",
+   "word": "pig",
+   "options": [
+    "wig",
+    "pin",
+    "dog"
+   ],
+   "answer": "wig"
+  }
+ ],
+ "blend": [
+  "dog",
+  "pig",
+  "dig",
+  "got",
+  "tag",
+  "gap"
+ ],
+ "wordLab": [
+  [
+   "dig",
+   "dog",
+   "dot",
+   "got"
+  ],
+  [
+   "tag",
+   "tap",
+   "tip",
+   "dip"
+  ]
+ ],
+ "spell": [
+  "dog",
+  "pig",
+  "dig",
+  "got"
+ ],
+ "tricky": [
+  {
+   "word": "of",
+   "heart": "of",
+   "note": "In of, o says /uh/ and f says /v/."
+  }
+ ],
+ "sentences": [
+  {
+   "text": "Tom got a dog.",
+   "pictures": [
+    "🧒🐷",
+    "🧒🐶",
+    "🧒🗺️"
+   ],
+   "answer": "🧒🐶"
+  },
+  {
+   "text": "The pig is not sad.",
+   "pictures": [
+    "🐷😢",
+    "🐶😢",
+    "🐷😄"
+   ],
+   "answer": "🐷😄"
+  },
+  {
+   "text": "I got a pot of sand.",
+   "question": {
+    "q": "What is in the pot?",
+    "options": [
+     "sand",
+     "a mop"
+    ],
+    "answer": "sand"
+   }
+  }
+ ],
+ "readAndDo": [
+  {
+   "text": "Tap the pig.",
+   "scene": [
+    {
+     "id": "dog",
+     "emoji": "🐶",
+     "label": "dog"
+    },
+    {
+     "id": "pig",
+     "emoji": "🐷",
+     "label": "pig"
+    },
+    {
+     "id": "pot",
+     "emoji": "🍲",
+     "label": "pot"
+    }
+   ],
+   "answer": "pig"
+  }
+ ],
+ "transfer": [
+  "gasp",
+  "snag",
+  "sag"
+ ],
+ "alien": [
+  {
+   "word": "gim",
+   "tokens": "g.g i.ih m.m"
+  },
+  {
+   "word": "sog",
+   "tokens": "s.s o.aa g.g"
+  }
+ ],
+ "vocab": [
+  {
+   "word": "gap",
+   "meaning": "A gap is an open space between two things."
+  }
+ ]
+}

@@ -1,0 +1,4 @@
+{
+  "id": "L002", "names": ["Pat", "Tip"], "blend": ["in", "sit", "tin", "pin"], "spell": ["nap", "sip", "pit"], "tricky": [],
+  "sentences": [{ "text": "Tip sat in a tin." }, { "text": "Sit, Pat, sit!" }], "transfer": ["nip", "tan"]
+}

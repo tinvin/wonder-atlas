@@ -1,0 +1,148 @@
+{
+ "id": "L039",
+ "names": [
+  "Kit",
+  "Meg"
+ ],
+ "oral": [
+  {
+   "type": "rhyme",
+   "word": "clap",
+   "options": [
+    "map",
+    "clip",
+    "sun"
+   ],
+   "answer": "map"
+  },
+  {
+   "type": "count-sounds",
+   "word": "flag",
+   "answer": 4
+  },
+  {
+   "type": "delete-first",
+   "word": "slip",
+   "options": [
+    "lip",
+    "sip",
+    "slap"
+   ],
+   "answer": "lip"
+  },
+  {
+   "type": "first-sound",
+   "word": "glad",
+   "options": [
+    "goat",
+    "lamp",
+    "dog"
+   ],
+   "answer": "goat"
+  }
+ ],
+ "blend": [
+  "plan",
+  "slip",
+  "glad",
+  "flat",
+  "clip",
+  "plum"
+ ],
+ "wordLab": [
+  [
+   "lip",
+   "slip",
+   "slap",
+   "flap"
+  ]
+ ],
+ "spell": [
+  "plan",
+  "glad",
+  "clip",
+  "sled"
+ ],
+ "tricky": [
+  {
+   "word": "friend",
+   "heart": "ie",
+   "note": "In friend, ie says /e/."
+  }
+ ],
+ "sentences": [
+  {
+   "text": "Kit and his friend clap and sing.",
+   "question": {
+    "q": "What do Kit and his friend do?",
+    "options": [
+     "clap and sing",
+     "sit and nap"
+    ],
+    "answer": "clap and sing"
+   }
+  },
+  {
+   "text": "The flag is on top of the hill.",
+   "pictures": [
+    "🚩⛰️",
+    "🚩🛶",
+    "🐶⛰️"
+   ],
+   "answer": "🚩⛰️"
+  },
+  {
+   "text": "Meg is glad to get a gift from a friend.",
+   "pictures": [
+    "👧😀🎁",
+    "👧😢🎁",
+    "👧😀🐶"
+   ],
+   "answer": "👧😀🎁"
+  }
+ ],
+ "readAndDo": [
+  {
+   "text": "Tap the clock.",
+   "scene": [
+    {
+     "id": "clock",
+     "emoji": "🕐",
+     "label": "clock"
+    },
+    {
+     "id": "flag",
+     "emoji": "🚩",
+     "label": "flag"
+    },
+    {
+     "id": "sled",
+     "emoji": "🛷",
+     "label": "sled"
+    }
+   ],
+   "answer": "clock"
+  }
+ ],
+ "transfer": [
+  "slid",
+  "clam",
+  "blot"
+ ],
+ "alien": [
+  {
+   "word": "plib",
+   "tokens": "p.p l.l i.ih b.b"
+  },
+  {
+   "word": "glom",
+   "tokens": "g.g l.l o.aa m.m"
+  }
+ ],
+ "vocab": [
+  {
+   "word": "sled",
+   "meaning": "A sled is a ride that slides down a hill on snow."
+  }
+ ]
+}

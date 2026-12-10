@@ -1,0 +1,155 @@
+{
+ "id": "L021",
+ "names": [
+  "Jen"
+ ],
+ "oral": [
+  {
+   "type": "first-sound",
+   "word": "jam",
+   "options": [
+    "jelly",
+    "yes",
+    "gum"
+   ],
+   "answer": "jelly"
+  },
+  {
+   "type": "count-sounds",
+   "word": "jump",
+   "answer": 4
+  },
+  {
+   "type": "rhyme",
+   "word": "jet",
+   "options": [
+    "net",
+    "jam",
+    "jog"
+   ],
+   "answer": "net"
+  },
+  {
+   "type": "last-sound",
+   "word": "jug",
+   "options": [
+    "bag",
+    "jam",
+    "sun"
+   ],
+   "answer": "bag"
+  }
+ ],
+ "blend": [
+  "jam",
+  "jet",
+  "jug",
+  "jog",
+  "jump",
+  "just"
+ ],
+ "wordLab": [
+  [
+   "jog",
+   "jug",
+   "hug",
+   "hut"
+  ],
+  [
+   "jet",
+   "net",
+   "nest",
+   "best"
+  ]
+ ],
+ "spell": [
+  "jam",
+  "jet",
+  "jug",
+  "jump"
+ ],
+ "tricky": [
+  {
+   "word": "put",
+   "heart": "u",
+   "note": "In put, u says /oo/, like in book."
+  }
+ ],
+ "sentences": [
+  {
+   "text": "Jen can jump on the bed.",
+   "question": {
+    "q": "Where can Jen jump?",
+    "options": [
+     "on the bed",
+     "in the mud"
+    ],
+    "answer": "on the bed"
+   }
+  },
+  {
+   "text": "Dad put jam on his bun.",
+   "question": {
+    "q": "What did Dad put on his bun?",
+    "options": [
+     "ham",
+     "jam"
+    ],
+    "answer": "jam"
+   }
+  },
+  {
+   "text": "The jet is up, up, up!",
+   "pictures": [
+    "🚌",
+    "🚲",
+    "✈️"
+   ],
+   "answer": "✈️"
+  }
+ ],
+ "readAndDo": [
+  {
+   "text": "Tap the jet.",
+   "scene": [
+    {
+     "id": "jet",
+     "emoji": "✈️",
+     "label": "jet"
+    },
+    {
+     "id": "bus",
+     "emoji": "🚌",
+     "label": "bus"
+    },
+    {
+     "id": "bed",
+     "emoji": "🛏️",
+     "label": "bed"
+    }
+   ],
+   "answer": "jet"
+  }
+ ],
+ "transfer": [
+  "jig",
+  "jot",
+  "sniff"
+ ],
+ "alien": [
+  {
+   "word": "jom",
+   "tokens": "j.jh o.aa m.m"
+  },
+  {
+   "word": "jud",
+   "tokens": "j.jh u.ah d.d"
+  }
+ ],
+ "vocab": [
+  {
+   "word": "jug",
+   "meaning": "A jug is a big jar with a handle for pouring milk or water."
+  }
+ ]
+}

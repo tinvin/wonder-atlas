@@ -1,0 +1,154 @@
+{
+ "id": "L003",
+ "names": [
+  "Pat",
+  "Tip"
+ ],
+ "oral": [
+  {
+   "type": "first-sound",
+   "word": "nest",
+   "options": [
+    "nut",
+    "sun",
+    "pig"
+   ],
+   "answer": "nut"
+  },
+  {
+   "type": "count-sounds",
+   "word": "snap",
+   "answer": 4
+  },
+  {
+   "type": "last-sound",
+   "word": "pin",
+   "options": [
+    "ten",
+    "sip",
+    "cap"
+   ],
+   "answer": "ten"
+  },
+  {
+   "type": "rhyme",
+   "word": "pan",
+   "options": [
+    "fan",
+    "pin",
+    "dog"
+   ],
+   "answer": "fan"
+  }
+ ],
+ "blend": [
+  "in",
+  "pin",
+  "tin",
+  "nap",
+  "pan",
+  "snap"
+ ],
+ "wordLab": [
+  [
+   "pin",
+   "pan",
+   "pat",
+   "pit"
+  ],
+  [
+   "in",
+   "tin",
+   "tan",
+   "an"
+  ]
+ ],
+ "spell": [
+  "in",
+  "nap",
+  "pin",
+  "tan"
+ ],
+ "tricky": [
+  {
+   "word": "I",
+   "heart": "I",
+   "note": "I is a word on its own. It says its name, /eye/."
+  }
+ ],
+ "sentences": [
+  {
+   "text": "I nap.",
+   "pictures": [
+    "🧒😴",
+    "🧒🏃",
+    "🐱🍽️"
+   ],
+   "answer": "🧒😴"
+  },
+  {
+   "text": "Pat sat in a pit.",
+   "question": {
+    "q": "Where did Pat sit?",
+    "options": [
+     "in a pan",
+     "in a pit"
+    ],
+    "answer": "in a pit"
+   }
+  },
+  {
+   "text": "I tap a tin.",
+   "pictures": [
+    "👆🍳",
+    "😴🥫",
+    "👆🥫"
+   ],
+   "answer": "👆🥫"
+  }
+ ],
+ "readAndDo": [
+  {
+   "text": "Tap a pin.",
+   "scene": [
+    {
+     "id": "pin",
+     "emoji": "📌",
+     "label": "pin"
+    },
+    {
+     "id": "pan",
+     "emoji": "🍳",
+     "label": "pan"
+    },
+    {
+     "id": "tin",
+     "emoji": "🥫",
+     "label": "tin can"
+    }
+   ],
+   "answer": "pin"
+  }
+ ],
+ "transfer": [
+  "snip",
+  "tint",
+  "span"
+ ],
+ "alien": [
+  {
+   "word": "nisp",
+   "tokens": "n.n i.ih s.s p.p"
+  },
+  {
+   "word": "stin",
+   "tokens": "s.s t.t i.ih n.n"
+  }
+ ],
+ "vocab": [
+  {
+   "word": "nap",
+   "meaning": "A nap is a short sleep in the day."
+  }
+ ]
+}

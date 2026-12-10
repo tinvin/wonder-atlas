@@ -1,0 +1,154 @@
+{
+ "id": "L005",
+ "names": [
+  "Dan",
+  "Tip"
+ ],
+ "oral": [
+  {
+   "type": "first-sound",
+   "word": "dog",
+   "options": [
+    "duck",
+    "cat",
+    "sun"
+   ],
+   "answer": "duck"
+  },
+  {
+   "type": "last-sound",
+   "word": "bed",
+   "options": [
+    "sad",
+    "sit",
+    "map"
+   ],
+   "answer": "sad"
+  },
+  {
+   "type": "count-sounds",
+   "word": "sand",
+   "answer": 4
+  },
+  {
+   "type": "delete-last",
+   "word": "and",
+   "options": [
+    "an",
+    "at",
+    "in"
+   ],
+   "answer": "an"
+  }
+ ],
+ "blend": [
+  "dad",
+  "sad",
+  "did",
+  "dip",
+  "and",
+  "sand"
+ ],
+ "wordLab": [
+  [
+   "sad",
+   "mad",
+   "pad",
+   "pat"
+  ],
+  [
+   "dip",
+   "did",
+   "dad",
+   "sad"
+  ]
+ ],
+ "spell": [
+  "dad",
+  "sad",
+  "dip",
+  "and"
+ ],
+ "tricky": [
+  {
+   "word": "is",
+   "heart": "s",
+   "note": "In is, s says /z/."
+  }
+ ],
+ "sentences": [
+  {
+   "text": "Dad is sad.",
+   "pictures": [
+    "👨😄",
+    "🐶😢",
+    "👨😢"
+   ],
+   "answer": "👨😢"
+  },
+  {
+   "text": "Dan sat in the sand.",
+   "question": {
+    "q": "Where did Dan sit?",
+    "options": [
+     "in the pit",
+     "in the sand"
+    ],
+    "answer": "in the sand"
+   }
+  },
+  {
+   "text": "Tip and Dad sit.",
+   "pictures": [
+    "🧒👨🏃",
+    "🧒👨🪑",
+    "🐱🪑"
+   ],
+   "answer": "🧒👨🪑"
+  }
+ ],
+ "readAndDo": [
+  {
+   "text": "Tap the sand.",
+   "scene": [
+    {
+     "id": "map",
+     "emoji": "🗺️",
+     "label": "map"
+    },
+    {
+     "id": "pan",
+     "emoji": "🍳",
+     "label": "pan"
+    },
+    {
+     "id": "sand",
+     "emoji": "🏖️",
+     "label": "sand"
+    }
+   ],
+   "answer": "sand"
+  }
+ ],
+ "transfer": [
+  "damp",
+  "mid",
+  "stand"
+ ],
+ "alien": [
+  {
+   "word": "tand",
+   "tokens": "t.t a.ae n.n d.d"
+  },
+  {
+   "word": "smid",
+   "tokens": "s.s m.m i.ih d.d"
+  }
+ ],
+ "vocab": [
+  {
+   "word": "pad",
+   "meaning": "A pad is a soft, thick part, like the pad on a cat paw."
+  }
+ ]
+}

@@ -1,0 +1,153 @@
+{
+ "id": "L016",
+ "names": [
+  "Ben"
+ ],
+ "oral": [
+  {
+   "type": "first-sound",
+   "word": "bat",
+   "options": [
+    "ball",
+    "cat",
+    "dog"
+   ],
+   "answer": "ball"
+  },
+  {
+   "type": "count-sounds",
+   "word": "crab",
+   "answer": 4
+  },
+  {
+   "type": "rhyme",
+   "word": "bug",
+   "options": [
+    "rug",
+    "bag",
+    "big"
+   ],
+   "answer": "rug"
+  },
+  {
+   "type": "last-sound",
+   "word": "web",
+   "options": [
+    "tub",
+    "bus",
+    "map"
+   ],
+   "answer": "tub"
+  }
+ ],
+ "blend": [
+  "bat",
+  "bed",
+  "big",
+  "bus",
+  "bug",
+  "crab"
+ ],
+ "wordLab": [
+  [
+   "bat",
+   "bag",
+   "big",
+   "bug"
+  ],
+  [
+   "tub",
+   "rub",
+   "rug",
+   "bug"
+  ]
+ ],
+ "spell": [
+  "bed",
+  "bus",
+  "bag",
+  "crab"
+ ],
+ "tricky": [
+  {
+   "word": "do",
+   "heart": "o",
+   "note": "In do, o says /oo/."
+  }
+ ],
+ "sentences": [
+  {
+   "text": "Ben is on the big bus.",
+   "pictures": [
+    "🧒🚲",
+    "🧒🚌",
+    "🐶🚌"
+   ],
+   "answer": "🧒🚌"
+  },
+  {
+   "text": "A bug is in the bed!",
+   "pictures": [
+    "🐛🍎",
+    "🐶🛏️",
+    "🐛🛏️"
+   ],
+   "answer": "🐛🛏️"
+  },
+  {
+   "text": "Ben can do a big hop.",
+   "question": {
+    "q": "What can Ben do?",
+    "options": [
+     "a big nap",
+     "a big hop"
+    ],
+    "answer": "a big hop"
+   }
+  }
+ ],
+ "readAndDo": [
+  {
+   "text": "Tap the bag.",
+   "scene": [
+    {
+     "id": "bug",
+     "emoji": "🐛",
+     "label": "bug"
+    },
+    {
+     "id": "bag",
+     "emoji": "🎒",
+     "label": "bag"
+    },
+    {
+     "id": "bed",
+     "emoji": "🛏️",
+     "label": "bed"
+    }
+   ],
+   "answer": "bag"
+  }
+ ],
+ "transfer": [
+  "bend",
+  "scrub",
+  "brim"
+ ],
+ "alien": [
+  {
+   "word": "bim",
+   "tokens": "b.b i.ih m.m"
+  },
+  {
+   "word": "stob",
+   "tokens": "s.s t.t o.aa b.b"
+  }
+ ],
+ "vocab": [
+  {
+   "word": "crab",
+   "meaning": "A crab is a sea animal with a hard shell and two big claws."
+  }
+ ]
+}

@@ -1,0 +1,64 @@
+{
+ "id": "B011",
+ "title": "Dek and Mom",
+ "afterLesson": 11,
+ "theme": "dinosaurs",
+ "genre": "fiction",
+ "names": [
+  "Dek",
+  "Mom"
+ ],
+ "credit": "Original text and illustrations, Wonder Atlas (Learn to Read).",
+ "readTogether": false,
+ "pages": [
+  {
+   "text": "Dek is in the nest. Mom is in the nest.",
+   "art": "B011-1.svg",
+   "alt": "A little green dinosaur and its big blue-green mother sit together in a large nest of sticks."
+  },
+  {
+   "text": "Dek can not get a snack at the top.",
+   "art": "B011-2.svg",
+   "alt": "The little dinosaur stretches its neck to look up at leaves on top of a tall tree it cannot reach."
+  },
+  {
+   "text": "Mom can get the snack. Mom can get ten!",
+   "art": "B011-3.svg",
+   "alt": "The big mother dinosaur reaches up to the leaves at the top of the tree while the little one watches."
+  },
+  {
+   "text": "Dek and Mom sit in the pond. Dek can kick!",
+   "art": "B011-4.svg",
+   "alt": "The two dinosaurs sit in a pond. The little one kicks and splashes water."
+  },
+  {
+   "text": "Dek and Mom nap in the nest. Dek is on Mom.",
+   "art": "B011-5.svg",
+   "alt": "At sunset the little dinosaur sleeps curled on top of its mother in the nest."
+  }
+ ],
+ "vocab": [
+  {
+   "word": "nest",
+   "meaning": "A nest is a home some animals make for their eggs and babies."
+  }
+ ],
+ "questions": [
+  {
+   "q": "Who can get the snack at the top?",
+   "options": [
+    "Mom",
+    "Dek"
+   ],
+   "answer": "Mom"
+  },
+  {
+   "q": "Where did Dek and Mom nap?",
+   "options": [
+    "in the nest",
+    "in the pond"
+   ],
+   "answer": "in the nest"
+  }
+ ]
+}

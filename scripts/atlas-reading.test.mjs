@@ -44,6 +44,11 @@ test('reading data needs its shape, unique IDs, media paths under audio/reading,
     bad({audio: {a: file}}, /audio reference/);
   }
   bad({pictures: {note: 'Bearer ' + 'a'.repeat(30)}}, /credentials/);
+  // Isolated phonemes and blends need an approved audition; whole words do not.
+  bad({audio: {'ph:s': 'audio/reading/ph-s.mp3'}}, /unauditioned/);
+  bad({audio: {'b:sat': 'audio/reading/b-sat.mp3'}, audioReviewed: {'w:sat': 1}}, /unauditioned/);
+  assert.doesNotThrow(() => readReadingData(script(data({audio: {'ph:s': 'audio/reading/ph-s.mp3', 'w:sat': 'audio/reading/w-sat.mp3'},
+    audioReviewed: {'ph:s': 1}}))));
   assert.throws(() => readReadingData(script(data({pictures: {pad: 'x'.repeat(maxReadingBytes)}}))), /too large/);
 });
 

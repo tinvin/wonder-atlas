@@ -214,7 +214,9 @@ async function restoreExport(source, directory) {
   return {files,directory};
 }
 
-export async function importFiles(request, manifest, directory, browser = false) {
+// Uploads and verifies the files as catalog records. For a browser release (browser true) it then publishes
+// them in one release update, unless post is false: the caller gets the staged changes to publish itself.
+export async function importFiles(request, manifest, directory, browser = false, {post = true} = {}) {
   if (!Array.isArray(manifest.files) || !manifest.files.length ||
       typeof manifest.source !== 'string' || !manifest.source) throw new Error('Invalid migration manifest.');
   let publication = browser ? await (await request('browser-release')).json() : null;
@@ -285,6 +287,7 @@ export async function importFiles(request, manifest, directory, browser = false)
     if (browser) changes.push({path: document.data.path, record: id, revision});
   }
   if (!browser) return {verified: verified.length};
+  if (!post) return {verified: verified.length, changes, publication};
   for (let offset = 0; offset < changes.length; offset += batchSize) {
     const response = await request('browser-release', {
       method: 'POST', body: JSON.stringify({expected: publication?.id ?? null,

@@ -1,0 +1,153 @@
+{
+ "id": "L033",
+ "names": [],
+ "oral": [
+  {
+   "type": "first-sound",
+   "word": "whale",
+   "options": [
+    "web",
+    "fan",
+    "sun"
+   ],
+   "answer": "web"
+  },
+  {
+   "type": "count-sounds",
+   "word": "whip",
+   "answer": 3
+  },
+  {
+   "type": "rhyme",
+   "word": "when",
+   "options": [
+    "hen",
+    "wet",
+    "win"
+   ],
+   "answer": "hen"
+  },
+  {
+   "type": "last-sound",
+   "word": "whale",
+   "options": [
+    "bell",
+    "whip",
+    "web"
+   ],
+   "answer": "bell"
+  }
+ ],
+ "blend": [
+  "when",
+  "which",
+  "whip",
+  "whisk",
+  "whiz"
+ ],
+ "wordLab": [
+  [
+   "whip",
+   "ship",
+   "chip",
+   "chop"
+  ]
+ ],
+ "spell": [
+  "when",
+  "whip",
+  "which",
+  "shop"
+ ],
+ "tricky": [
+  {
+   "word": "who",
+   "heart": "who",
+   "note": "In who, wh says /h/ and o says /oo/."
+  },
+  {
+   "word": "why",
+   "heart": "y",
+   "note": "In why, y says /eye/, like in my."
+  }
+ ],
+ "sentences": [
+  {
+   "text": "Who is in the box? A pup!",
+   "question": {
+    "q": "What is in the box?",
+    "options": [
+     "a pup",
+     "a fox"
+    ],
+    "answer": "a pup"
+   }
+  },
+  {
+   "text": "When can we go? We can go at six.",
+   "question": {
+    "q": "When can we go?",
+    "options": [
+     "at ten",
+     "at six"
+    ],
+    "answer": "at six"
+   }
+  },
+  {
+   "text": "Which hat is his? The red one.",
+   "question": {
+    "q": "Which hat is his?",
+    "options": [
+     "the red one",
+     "the black one"
+    ],
+    "answer": "the red one"
+   }
+  }
+ ],
+ "readAndDo": [
+  {
+   "text": "Who can quack? Tap it.",
+   "scene": [
+    {
+     "id": "duck",
+     "emoji": "🦆",
+     "label": "duck"
+    },
+    {
+     "id": "dog",
+     "emoji": "🐶",
+     "label": "dog"
+    },
+    {
+     "id": "cat",
+     "emoji": "🐱",
+     "label": "cat"
+    }
+   ],
+   "answer": "duck"
+  }
+ ],
+ "transfer": [
+  "blush",
+  "chomp",
+  "swish"
+ ],
+ "alien": [
+  {
+   "word": "whob",
+   "tokens": "wh.w o.aa b.b"
+  },
+  {
+   "word": "whesk",
+   "tokens": "wh.w e.eh s.s k.k"
+  }
+ ],
+ "vocab": [
+  {
+   "word": "whisk",
+   "meaning": "A whisk is a tool you use to mix eggs fast."
+  }
+ ]
+}

@@ -1,0 +1,148 @@
+{
+ "id": "L060",
+ "names": [
+  "Jen",
+  "Max"
+ ],
+ "oral": [
+  {
+   "type": "count-sounds",
+   "word": "boat",
+   "answer": 3
+  },
+  {
+   "type": "rhyme",
+   "word": "coat",
+   "options": [
+    "goat",
+    "cat",
+    "cut"
+   ],
+   "answer": "goat"
+  },
+  {
+   "type": "first-sound",
+   "word": "road",
+   "options": [
+    "rug",
+    "dog",
+    "pig"
+   ],
+   "answer": "rug"
+  },
+  {
+   "type": "last-sound",
+   "word": "soap",
+   "options": [
+    "cup",
+    "sun",
+    "sock"
+   ],
+   "answer": "cup"
+  }
+ ],
+ "blend": [
+  "boat",
+  "coat",
+  "goat",
+  "road",
+  "soap",
+  "toast"
+ ],
+ "wordLab": [
+  [
+   "coat",
+   "goat",
+   "goal",
+   "coal"
+  ]
+ ],
+ "spell": [
+  "boat",
+  "coat",
+  "goat",
+  "road"
+ ],
+ "tricky": [
+  {
+   "word": "toward",
+   "heart": "ow",
+   "note": "In toward, ow says /or/."
+  }
+ ],
+ "sentences": [
+  {
+   "text": "The goat ran toward the boat.",
+   "question": {
+    "q": "Where did the goat run?",
+    "options": [
+     "toward the boat",
+     "toward the road"
+    ],
+    "answer": "toward the boat"
+   }
+  },
+  {
+   "text": "Jen has a red coat.",
+   "pictures": [
+    "👧🧥",
+    "👧🎩",
+    "👦🧥"
+   ],
+   "answer": "👧🧥"
+  },
+  {
+   "text": "Max ate toast with jam.",
+   "pictures": [
+    "🧒🍞",
+    "🧒🍦",
+    "🐶🍞"
+   ],
+   "answer": "🧒🍞"
+  }
+ ],
+ "readAndDo": [
+  {
+   "text": "Tap the goat.",
+   "scene": [
+    {
+     "id": "goat",
+     "emoji": "🐐",
+     "label": "goat"
+    },
+    {
+     "id": "boat",
+     "emoji": "⛵",
+     "label": "boat"
+    },
+    {
+     "id": "coat",
+     "emoji": "🧥",
+     "label": "coat"
+    }
+   ],
+   "answer": "goat"
+  }
+ ],
+ "transfer": [
+  "loaf",
+  "foam",
+  "roast"
+ ],
+ "alien": [
+  {
+   "word": "zoat",
+   "tokens": "z.z oa.ow t.t"
+  },
+  {
+   "word": "ploam",
+   "tokens": "p.p l.l oa.ow m.m"
+  }
+ ],
+ "vocab": [
+  {
+   "word": "float",
+   "meaning": "To float is to stay on top of the water."
+  }
+ ]
+}

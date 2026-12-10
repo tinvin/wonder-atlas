@@ -21,7 +21,14 @@ let quizRound = null;
 let quizMode = 'home';
 
 const shuffled = list => L.shuffle(list,Math.random);
-const quizLine = text => text && atlasHeadingNarration[text] ? 'heading:'+text : null;
+// Every spoken quiz line is a recorded clip (QUIZ.md, Voice): bank lines by text (atlasHeadingNarration),
+// the screens' own lines by id ('qz-…' in atlasSupplementalNarration, dist/feature-voice.js). The publisher's
+// feature narration records them all; a missing one is a release error, reported here, never another voice.
+const quizMissing = new Set();
+const quizNoClip = track => { if (!quizMissing.has(track)) { quizMissing.add(track); console.error('Wonder Atlas: no recorded narration for '+track); } return null; };
+const quizLine = text => !text ? null : atlasHeadingNarration[text] ? 'heading:'+text : quizNoClip('heading:'+text);
+const quizClip = id => window.FeatureVoice?.has(id) ? id : quizNoClip(id);
+const quizSection = route => route && Object.prototype.hasOwnProperty.call(atlasSectionNarration,route) ? 'section:'+route : route ? quizNoClip('section:'+route) : null;
 const quizUi = key => quizLine(bank.ui[key]);
 const quizCard = id => quizCards.get(id).item;
 const quizAnswer = q => q.type==='truefalse' ? (q.truth ? 'yes' : 'no') : q.answer ?? q.card;
@@ -75,7 +82,7 @@ const quizTypes = () => L.unlockedTypes(L.levelFor(S.xp));
 function quizBuild(mode,filter) {
   const pool = quizPool(filter), types = quizTypes(), rnd = Math.random;
   const round = {mode,filter,index:0,stars:0,xp:0,combo:0,bestCombo:0,rights:0,firsts:0,questions:[],used:{},run:0,reveals:0,
-    level:S.hubLevel[filter || 'mix'] ?? 1,size:quizRoundSize,start:S.rounds,over:false};
+    level:S.hubLevel[filter || 'mix'] ?? 1,size:quizRoundSize,start:S.rounds,over:false,answered:[]};
   if (mode==='daily') {
     const day = L.rng(L.hash('daily:'+quizToday()));
     round.list = L.shuffle(quizItems.filter(q=>q.level<=2+Math.floor(L.levelFor(S.xp)/6)),day).slice(0,5);
@@ -142,6 +149,14 @@ function renderQuizPath() {
       '<span aria-hidden="true">'+(last?'🚩':'🐾')+'</span></li>';
   }).join('');
 }
+// A quiet report control for the question on screen (see feedback.js).
+get('qz-actions').appendChild(window.AtlasReport.button(()=>{
+  const q = quizRound?.q;
+  if (!q || get('qz-actions').hidden) return null;
+  const img = document.querySelector('#qz-subject img, #qz-explain img');
+  return {kind:'quiz', id:q.id, title:q.ask, text:[q.ask,q.why].filter(Boolean).join(' '),
+    image:img?.getAttribute('src'), alt:img?.getAttribute('alt')};
+},{noun:'question',className:'quiz-report'}));
 function quizShowRound(show) {
   for (const id of ['qz-ask','quiz-board','qz-actions']) get(id).hidden = !show;
   quizScreen.hidden = show;
@@ -219,6 +234,7 @@ function renderQuizQuestion(narrate=true) {
   get('qz-hint').disabled = false;
   get('qz-explain').hidden = true;
   get('quiz-feedback').textContent = '';
+  window.AtlasReport.refresh();
   if (q.boss) { quizSfx.play('boss'); quizMascot.pose('gasp',1800); }
   if (narrate) playQuizQuestion();
 }
@@ -285,6 +301,7 @@ function renderQuizEmpty() {
   quizBoard.className = 'qz-board'; quizBoard.removeAttribute('data-type');
   quizBoard.innerHTML = '<div class="qz-empty"><span aria-hidden="true">🦉📚</span></div>';
   for (const id of ['qz-check','quiz-next','qz-hint']) get(id).hidden = true;
+  quizSpeak([quizClip('qz-empty')]);
 }
 
 // ----- Answering -----
@@ -311,11 +328,12 @@ function quizTap(tile) {
   for (const other of quizBoard.querySelectorAll('.qz-tile')) other.setAttribute('aria-pressed',String(other===tile));
   get('qz-check').hidden = false;
   quizMascot.pose('listen',900);
-  if (id==='yes' || id==='no') quizSpeak([]); else quizSpeak([quizLine(quizCard(id).name)]);
+  if (id==='yes' || id==='no') quizSpeak([quizClip(id==='yes' ? 'qz-yes' : 'qz-no')]); else quizSpeak([quizLine(quizCard(id).name)]);
   if (round.mode==='lightning') checkQuizAnswer();
 }
 function quizBasketTap(index) {
   const round = quizRound;
+  if (round.q?.type==='sort') quizSpeak([quizLine(round.q.baskets[index]?.label)]);
   if (round.done || round.selected==null || round.q.type!=='sort') return;
   round.placed[round.selected] = index;
   round.selected = null;
@@ -424,6 +442,7 @@ function finishQuizQuestion(earned,first) {
   const round = quizRound, q = round.q;
   round.done = true;
   quizRecord(q,first);
+  round.answered.push(q);
   round.stars += earned;
   S.stars += earned;
   if (earned>0) round.rights++;
@@ -500,6 +519,7 @@ async function renderQuizEnd() {
   const round = quizRound;
   if (round.over && round.ended) return;
   round.over = true; round.ended = true; clearInterval(quizTimer);
+  quizPassport(round);
   const before = L.levelFor(S.xp);
   const lightning = round.mode==='lightning';
   const possible = lightning ? 0 : round.size*3;
@@ -531,7 +551,7 @@ async function renderQuizEnd() {
     '<div class="qz-end-actions"><button type="button" class="qz-round qz-again" data-quiz-again aria-label="Play again" title="Play again"><span aria-hidden="true">↻</span></button>'+
     '<a class="qz-round qz-small qz-home" href="#quiz" aria-label="Quiz home" title="Quiz home"><span aria-hidden="true">🏠</span></a></div></div>';
   quizSfx.play('win'); quizRewards.burst(round.stars>=possible*.8 ? 1.5 : 1); quizMascot.pose('dance',2500);
-  quizSpeak([quizUi('pipDone'),quizLine(bank.ui.done) ?? 'quiz-done']);
+  quizSpeak([quizUi('pipDone'),quizClip('qz-done')]);
   if (after>before) await quizRewards.levelUp(after);
   if (lightning && (round.scored ?? 0)<3) return;
   if (round.mode==='review' && !round.list.length) return;
@@ -544,6 +564,29 @@ function quizJourneyStrip(root) {
   return '<ol class="qz-journey" aria-label="Journey, stage '+stage+' of '+L.JOURNEY_STAGES+'">'+Array.from({length:L.JOURNEY_STAGES},(_,i)=>
     '<li class="'+(i<stage?'done':'')+((i+1)%4===0?' mark':'')+'" aria-hidden="true">'+(i===stage-1 ? '🦉' : (i+1)%4===0 ? (i===L.JOURNEY_STAGES-1 ? '🏆' : '🎁') : '·')+'</li>').join('')+'</ol>';
 }
+
+// Wonder Passport: a finished round records every section level it played, whatever the score.
+// A section quiz is complete once each level its questions offer has been played; levels added
+// later reopen it. Kept on the device in the passport store; quiz scoring is unchanged.
+const quizPassportApi = window.WonderPassport;
+function quizPassport(round) {
+  const passport = quizPassportApi;
+  if (!passport?.store) return;
+  const sections = new Set();
+  for (const {section,level} of passport.quizRoundLevels(round.answered)) if (passport.store.markQuizLevel(section,level)) sections.add(section);
+  if (!sections.size) return;
+  const offered = passport.quizLevelsOffered(quizItems);
+  for (const sectionId of sections) {
+    const levels = passport.store.quizLevels(sectionId);
+    window.dispatchEvent(new CustomEvent('wonder-passport:quiz',{detail:{sectionId,levels,finished:passport.quizProgress(offered[sectionId],levels).finished}}));
+  }
+}
+// Every section with quiz questions, in bank order: {id, levels, total, done, remaining, finished}.
+function quizPassportSections() {
+  const passport = quizPassportApi, offered = passport.quizLevelsOffered(quizItems);
+  return Object.keys(offered).map(id=>({id,levels:offered[id],...passport.quizProgress(offered[id],passport.store.quizLevels(id))}));
+}
+if (quizPassportApi) quizPassportApi.quizSections = quizPassportSections;
 
 // ----- Quiz home -----
 const quizDestinations = () => atlasTaxonomy.roots.filter(root=>quizPool(root).length>=5 || quizScopeCards(root).filter(id=>quizStats[id]).length>=4);
@@ -602,6 +645,7 @@ function quizStickerBook() {
   quizScreen.innerHTML = '<div class="qz-dust-bar"><span aria-label="'+S.dust+' sparkle dust"><span aria-hidden="true">✨</span> <b>'+S.dust+'</b></span>'+
     '<button type="button" class="qz-round" data-buy aria-label="Buy a mystery sticker with 50 sparkle dust" title="Buy a mystery sticker"'+(S.dust>=L.DUST_PRICE && missing ? '' : ' disabled')+'><span aria-hidden="true">🛍️</span></button></div>'+
     (pages || '<div class="qz-empty"><span aria-hidden="true">📖</span></div>');
+  quizSpeak([quizClip('qz-stickers')]);
 }
 async function quizBuySticker() {
   const roots = atlasTaxonomy.roots.filter(root=>quizRewards.setFor(root).some(s=>!(S.stickers[s.key]>0)));
@@ -715,12 +759,16 @@ function quizStart(mode,filter='') {
   }
   get('qz-timer').hidden = true;
   if ((round.list && !round.list.length) || (!round.list && !round.pool.length)) { renderQuizEmpty(); return; }
-  if (mode==='daily') quizSpeak([quizUi('daily')],()=>playQuizQuestion());
-  renderQuizQuestion(mode!=='daily');
+  // Each game says what it is before its first question: the daily challenge, the mystery mix, a
+  // second try, or the name of the place being quizzed.
+  const lead = mode==='daily' ? quizUi('daily') : mode==='mix' ? quizClip('qz-mix') : mode==='review' ? quizClip('qz-review') :
+    mode==='section' ? quizSection(filter) : null;
+  if (lead) quizSpeak([lead],()=>playQuizQuestion());
+  renderQuizQuestion(!lead);
 }
 function openQuizRoute(part) {
   quizStop();
-  if (!part) { quizHome(); quizSpeak([quizUi('pipWelcome')]); return; }
+  if (!part) { quizHome(); quizSpeak([quizUi('pipWelcome'),quizClip('qz-home')]); return; }
   if (part==='stickers') { quizStickerBook(); return; }
   if (part==='showdown') { quizShowdownPick(); return; }
   if (part==='lightning' && L.levelFor(S.xp)<L.LIGHTNING_LEVEL) { quizHome(); return; }
@@ -743,6 +791,7 @@ quizBoard.addEventListener('keydown',event=>{
 });
 get('qz-subject').addEventListener('click',event=>{ if (event.target.closest('[data-quiz-clip]')) playQuizClip(); });
 quizScreen.addEventListener('click',event=>{
+  if (event.target.closest('.qz-mode.locked')) { quizSfx.play('tap'); quizSpeak([quizClip('qz-locked')]); return; }
   const again = event.target.closest('[data-quiz-again]');
   if (again && quizRound) { quizStart(quizRound.mode,quizRound.filter); return; }
   if (event.target.closest('[data-buy]')) { quizBuySticker(); return; }
@@ -840,7 +889,8 @@ function showAtlasView() {
   const readingOpen = route==='#learn-to-read' || route.startsWith('#learn-to-read/');
   const scaleOpen = route==='#scale-explorer';
   const cutawayOpen = route==='#cutaways' || route.indexOf('#cutaways/')===0;
-  const home = !quizOpen && !shelfWorld && !exhibitOpen && !storyOpen && !readingOpen && !scaleOpen && !cutawayOpen;
+  const passportOpen = route==='#passport' || route.indexOf('#passport/')===0;
+  const home = !quizOpen && !shelfWorld && !exhibitOpen && !storyOpen && !readingOpen && !scaleOpen && !cutawayOpen && !passportOpen;
   if (pictureReader.open) pictureReader.close();
   quizIntroTrack = '';
   audioPlayer.pause();
@@ -854,7 +904,8 @@ function showAtlasView() {
   window.WonderReading?.route(readingOpen);
   window.WonderScale?.route(scaleOpen);
   window.WonderCutaways?.route(route);
-  const active = scaleOpen ? '#scale-explorer' : cutawayOpen ? '#cutaways' : readingOpen ? '#learn-to-read' : storyOpen ? '#stories' : quizOpen ? '#quiz' : special ? '#'+shelfRoute(special[0]) : route;
+  window.WonderPassportPage?.route?.(route);
+  const active = passportOpen ? '#passport' : scaleOpen ? '#scale-explorer' : cutawayOpen ? '#cutaways' : readingOpen ? '#learn-to-read' : storyOpen ? '#stories' : quizOpen ? '#quiz' : special ? '#'+shelfRoute(special[0]) : route;
   const root = routeTrail(active.slice(1))[0];
   markAtlasDestination(root ? '#'+root : active);
   quizStop();

@@ -3,6 +3,7 @@ import {Catalog, ContentError, check, digestPattern, idPattern, sha256} from './
 import {r2Store} from './r2.mjs';
 import {BrowserProjection} from './browser.mjs';
 import {adoptLegacy} from './adopt.mjs';
+import {publisherStatus, publisherSource, publisherList, enqueuePublisher, publisherCancel} from './publisher-queue.mjs';
 
 const prefix = '/api/atlas-content/';
 const json = (data, status = 200, headers = {}) => Response.json(data, {
@@ -132,7 +133,7 @@ async function sendMedia(catalog, request, id, version, hash) {
   return new Response(object?.body ?? null, {status: partial ? 206 : 200, headers});
 }
 
-export async function contentApi(request, env, readShell, trustedAgent) {
+export async function contentApi(request, env, readShell, trustedAgent, queueActions) {
   try {
     const url = new URL(request.url);
     const segments = url.pathname.slice(prefix.length).split('/');
@@ -152,20 +153,27 @@ export async function contentApi(request, env, readShell, trustedAgent) {
       const data = method==='POST' ? JSON.parse(new TextDecoder().decode(await bytes(request,limit))) : undefined;
       return json(await roadmapOperation(storage,credential,id ?? 'list',data));
     }
-    if (resource === 'publish-queue' && segments.length === 1 && method === 'POST') {
-      allow(credential, 'write');
-      allow(credential, 'review');
-      const source = await bytes(request, 512 * 1024);
-      const entry = JSON.parse(new TextDecoder().decode(source));
-      check(entry && ['card','story','structure','quiz','reading'].includes(entry.kind) && typeof entry.name === 'string' &&
-        /^[a-z0-9-]{1,96}\.(md|json)$/.test(entry.name) && typeof entry.source === 'string',
-        422, 'Invalid publishing job.');
-      const id = await sha256(source);
-      await storage.put('publisher/v1/sources/'+id, source, null);
-      if (!(await storage.get('publisher/v1/receipts/'+id))) {
-        await storage.put('publisher/v1/pending/'+id, id, null);
+    if (resource === 'publish-queue' && method === 'GET') {
+      allow(credential,'read');
+      if (segments.length === 1) {
+        const state=url.searchParams.get('state') ?? 'pending';
+        const limit=Number(url.searchParams.get('limit') ?? 10);
+        const cursor=url.searchParams.get('cursor') ?? undefined;
+        const page=await publisherList(env.BUCKET,{state,limit,cursor});
+        return json({state,items:await Promise.all(page.ids.map(id=>publisherStatus(storage,id))),nextCursor:page.nextCursor});
       }
-      return json({id},202);
+      if (segments.length === 2) return json(queueActions ? await queueActions.status(id) : await publisherStatus(storage,id));
+      if (segments.length === 3 && action==='source') return json(await publisherSource(storage,id));
+    }
+    if (resource === 'publish-queue' && method === 'POST' && segments.length===3 && action==='cancel') {
+      allow(credential,'maintain');
+      return json(await publisherCancel(storage,id,(await body(request))?.reason,credential.id));
+    }
+    if (resource === 'publish-queue' && method === 'POST') {
+      allow(credential,'write');
+      allow(credential,'review');
+      if (segments.length === 1) return json(await enqueuePublisher(storage,await bytes(request,512*1024)),202);
+      if (segments.length === 3 && action==='retry' && queueActions) return json(await queueActions.retry(id));
     }
     if (resource === 'browser-baseline' && segments.length === 1 && method === 'POST') {
       allow(credential, 'maintain');

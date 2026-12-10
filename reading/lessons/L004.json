@@ -1,0 +1,156 @@
+{
+ "id": "L004",
+ "names": [
+  "Sam",
+  "Tip"
+ ],
+ "oral": [
+  {
+   "type": "first-sound",
+   "word": "moon",
+   "options": [
+    "mop",
+    "sun",
+    "bed"
+   ],
+   "answer": "mop"
+  },
+  {
+   "type": "count-sounds",
+   "word": "map",
+   "answer": 3
+  },
+  {
+   "type": "delete-first",
+   "word": "mat",
+   "options": [
+    "at",
+    "it",
+    "map"
+   ],
+   "answer": "at"
+  },
+  {
+   "type": "rhyme",
+   "word": "man",
+   "options": [
+    "can",
+    "mop",
+    "sit"
+   ],
+   "answer": "can"
+  }
+ ],
+ "blend": [
+  "am",
+  "man",
+  "map",
+  "mat",
+  "mint",
+  "stamp"
+ ],
+ "wordLab": [
+  [
+   "map",
+   "mat",
+   "sat",
+   "sit"
+  ],
+  [
+   "mat",
+   "man",
+   "pan",
+   "pin"
+  ]
+ ],
+ "spell": [
+  "map",
+  "man",
+  "mat",
+  "am"
+ ],
+ "tricky": [
+  {
+   "word": "the",
+   "heart": "e",
+   "note": "In the, e says /uh/."
+  }
+ ],
+ "sentences": [
+  {
+   "text": "The man sat.",
+   "pictures": [
+    "👨🏃",
+    "👨🪑",
+    "🐱🪑"
+   ],
+   "answer": "👨🪑"
+  },
+  {
+   "text": "Tip sat at the map.",
+   "question": {
+    "q": "Where did Tip sit?",
+    "options": [
+     "at the map",
+     "at the mat"
+    ],
+    "answer": "at the map"
+   }
+  },
+  {
+   "text": "I am Sam. I tap.",
+   "question": {
+    "q": "Who is tapping?",
+    "options": [
+     "Tip",
+     "Sam"
+    ],
+    "answer": "Sam"
+   }
+  }
+ ],
+ "readAndDo": [
+  {
+   "text": "Tap the map.",
+   "scene": [
+    {
+     "id": "man",
+     "emoji": "👨",
+     "label": "man"
+    },
+    {
+     "id": "map",
+     "emoji": "🗺️",
+     "label": "map"
+    },
+    {
+     "id": "pin",
+     "emoji": "📌",
+     "label": "pin"
+    }
+   ],
+   "answer": "map"
+  }
+ ],
+ "transfer": [
+  "mist",
+  "mast",
+  "spin"
+ ],
+ "alien": [
+  {
+   "word": "smat",
+   "tokens": "s.s m.m a.ae t.t"
+  },
+  {
+   "word": "mip",
+   "tokens": "m.m i.ih p.p"
+  }
+ ],
+ "vocab": [
+  {
+   "word": "mint",
+   "meaning": "Mint is a plant with leaves that taste fresh and cool."
+  }
+ ]
+}

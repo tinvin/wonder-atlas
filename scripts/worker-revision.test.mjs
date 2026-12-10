@@ -1,0 +1,30 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {mkdtempSync, mkdirSync, writeFileSync, rmSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {execFileSync} from 'node:child_process';
+import {workerRevision} from './worker-revision.mjs';
+
+test('worker fingerprint only changes for runtime inputs and is independent of commit', t => {
+  const dir = mkdtempSync(join(tmpdir(),'atlas-worker-'));
+  t.after(() => rmSync(dir,{recursive:true,force:true}));
+  const git = (...args) => execFileSync('git',['-C',dir,...args],{stdio:'pipe'});
+  git('init','-q'); git('config','user.email','test@example.invalid'); git('config','user.name','Test');
+  const write = (p, value) => writeFileSync(join(dir,p),value);
+  const commit = () => {git('add','.');git('commit','-qm','fixture');return workerRevision(dir);};
+  mkdirSync(join(dir,'worker')); mkdirSync(join(dir,'dist'));
+  write('worker/index.mjs','export default {};');
+  write('package.json',JSON.stringify({scripts:{build:'build original',test:'test original'}}));
+  const initial = commit();
+  write('dist/app.js','changed'); write('package.json',JSON.stringify({scripts:{test:'test new',build:'build original'}}));
+  const frontend = commit();
+  assert.notEqual(frontend.commit,initial.commit);
+  assert.equal(frontend.fingerprint,initial.fingerprint);
+  assert.deepEqual(workerRevision(dir,initial.commit),initial);
+  write('worker/index.mjs','export default { changed: true };');
+  const worker = commit();
+  assert.notEqual(worker.fingerprint,frontend.fingerprint);
+  write('package.json',JSON.stringify({scripts:{build:'build changed'}}));
+  assert.notEqual(commit().fingerprint,worker.fingerprint);
+});

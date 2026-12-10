@@ -1,15 +1,18 @@
 import {execFileSync} from 'node:child_process';
 import {copyFile, mkdir, mkdtemp, readFile, rm, writeFile} from 'node:fs/promises';
+import {readFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
-import {basename, dirname, join} from 'node:path';
+import {basename, dirname, join, resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {createHash} from 'node:crypto';
 import {publishContent} from './atlas-publish-content.mjs';
 import {publishQuiz, readQuiz} from './atlas-quiz.mjs';
 import {publishReading, readReading} from './atlas-reading.mjs';
+import {commandDetail} from './publish-diagnostics.mjs';
 import {readPack, readStory} from './sources.mjs';
 import {cardSpeech, headingSpeech, sectionSpeech, recordingInput, speechHash, speechPlans, storySpeech} from './narration-text.mjs';
 import {storyFingerprint} from './story-review.mjs';
+import {absentAudio, featureLines, narrationIndex, narrationPlan, recordingName, releaseSources, verifyRelease} from './feature-narration.mjs';
 import {checkStory} from './check-stories.mjs';
 import {validProvenance} from '../worker/index.mjs';
 
@@ -19,17 +22,18 @@ const hash = bytes=>createHash('sha256').update(bytes).digest('hex');
 const slug = /^[a-z0-9-]{1,96}$/;
 const localImage = /^media\/(?:[a-z0-9_-]+\/)*[a-z0-9_-]+\.webp$/;
 const jsonHeaders = {'content-type':'application/json'};
-const fetchOptions = () => ({redirect:'error',signal:AbortSignal.timeout(60000)});
+const fetchOptions = (timeoutMs=60000) => ({redirect:'error',signal:AbortSignal.timeout(timeoutMs)});
+const voice = JSON.parse(readFileSync(join(root,'scripts/narration-voice.json'),'utf8'));
 const run = (cwd,command,args,input)=>execFileSync(command,args,{cwd,input,stdio:['pipe','pipe','pipe'],
   timeout:25*60*1000,maxBuffer:12*1024*1024});
 
 let identity, refreshAt = 0;
 function actionsRequest(job) {
-  return async (route,{method='GET',body,headers={},missing=false}={})=>{
+  return async (route,{method='GET',body,headers={},missing=false,timeoutMs}={})=>{
     if (Date.now()>=refreshAt) {
       const url = new URL(process.env.ACTIONS_ID_TOKEN_REQUEST_URL);
       url.searchParams.set('audience',origin+'/atlas-release');
-      const result = await fetch(url,{...fetchOptions(),headers:{
+      const result = await fetch(url,{...fetchOptions(timeoutMs),headers:{
         authorization:'Bearer '+process.env.ACTIONS_ID_TOKEN_REQUEST_TOKEN
       }});
       if (!result.ok) throw new Error('Workflow identity unavailable.');
@@ -38,7 +42,7 @@ function actionsRequest(job) {
     }
     const url = new URL('/api/atlas-actions/'+route,origin);
     if (job) url.searchParams.set('job',job);
-    const response = await fetch(url,{...fetchOptions(),method,body,headers:{...headers,authorization:'Bearer '+identity}});
+    const response = await fetch(url,{...fetchOptions(timeoutMs),method,body,headers:{...headers,authorization:'Bearer '+identity}});
     if (missing && response.status===404) return null;
     if (!response.ok) throw new Error('Publishing API returned HTTP '+response.status+'.');
     return response;
@@ -65,7 +69,7 @@ async function reuseAsset(request,dist,path) {
   await writeAsset(dist,path,Buffer.from(await response.arrayBuffer()));
 }
 
-async function clips(request,folder,texts,shortTexts=new Set()) {
+async function clips(request,folder,texts,shortTexts=new Set(),report) {
   const plans = speechPlans(texts);
   const jobs = [];
   const files = new Map();
@@ -78,12 +82,12 @@ async function clips(request,folder,texts,shortTexts=new Set()) {
     else jobs.push({id:shortTexts.has(text)?'heading:'+digest:digest,file,...recordingInput(text,plan)});
   }
   if (jobs.length) {
-    stage = 'narration-setup';
+    await report('narration-setup');
     const model = process.env.ATLAS_KOKORO_DIR;
     run(root,'bash',['scripts/setup-narration.sh']);
-    stage = 'narration';
+    await report('narration');
     run(root,join(model,'venv','bin','python'),['scripts/narrate.py',model,folder],JSON.stringify(jobs));
-    stage = 'narration-upload';
+    await report('narration-upload');
     for (const {id,file} of jobs) {
       await request('narration/'+id.replace(/^heading:/,''),{method:'PUT',body:await readFile(join(folder,file))});
     }
@@ -91,7 +95,7 @@ async function clips(request,folder,texts,shortTexts=new Set()) {
   return files;
 }
 
-async function prepareCards(request,folder,dist,file,sections,taxonomy) {
+async function prepareCards(request,folder,dist,file,sections,taxonomy,report) {
   const {pack,problems} = readPack(file);
   if (problems.length || !validProvenance(pack.provenance)) throw new Error('Invalid card pack.');
   const current = new Map(sections.map(section=>[section.id,section]));
@@ -112,7 +116,7 @@ async function prepareCards(request,folder,dist,file,sections,taxonomy) {
   const packPath = join(folder,'pack.json');
   const zip = join(folder,'pictures.zip');
   await writeFile(packPath,JSON.stringify(pack));
-  stage = 'images';
+  await report('images');
   run(root,'python3',['scripts/materialize-pack.py',packPath,zip,'--distribution',dist]);
   // The ZIP is produced locally from validated IDs and converted image bytes.
   const compiled = JSON.parse(run(root,'unzip',['-p',zip,'pack.json']));
@@ -126,9 +130,9 @@ async function prepareCards(request,folder,dist,file,sections,taxonomy) {
   const added = compiled.sections.filter(section=>!current.has(section.id));
   const projectedAssets = cards.length*2+headings.length+added.length+1;
   if (projectedAssets>96) throw new Error('Split large jobs into smaller packs.');
-  stage = 'narration-cache';
+  await report('narration-cache');
   const shortTexts = new Set([...headings.map(headingSpeech),...added.map(section=>sectionSpeech(section.title))]);
-  const files = await clips(request,folder,[...cards.map(card=>cardSpeech(card.narration)),...shortTexts],shortTexts);
+  const files = await clips(request,folder,[...cards.map(card=>cardSpeech(card.narration)),...shortTexts],shortTexts,report);
   for (const section of compiled.sections) {
     if (!current.has(section.id)) {
       if (!slug.test(section.id) || !section.title || (section.parent && !Object.hasOwn(taxonomy.parents,section.parent) && !pack.hubs?.some(h=>h.id===section.parent))) {
@@ -176,7 +180,7 @@ async function prepareCards(request,folder,dist,file,sections,taxonomy) {
     provenance:pack.provenance};
 }
 
-async function prepareStory(request,folder,dist,file,taxonomy,review) {
+async function prepareStory(request,folder,dist,file,taxonomy,review,report) {
   const story = readStory(file);
   const worlds = new Set(Object.keys({...taxonomy.parents,...taxonomy.aliases}));
   if (story.draft || !validProvenance(story.provenance) || !slug.test(story.id) ||
@@ -188,9 +192,11 @@ async function prepareStory(request,folder,dist,file,taxonomy,review) {
     if (image.localSource?.startsWith('dist/')) await reuseAsset(request,dist,image.localSource.slice(5));
     else if (image.localSource) throw new Error('Use an existing browser asset or a remote source.');
   }
+  await report('images');
   run(folder,process.execPath,[join(root,'scripts/story-images.mjs'),story.id]);
   const texts = storySpeech(story);
-  const files = await clips(request,folder,texts);
+  await report('narration-cache');
+  const files = await clips(request,folder,texts,new Set(),report);
   let duration = 0;
   const pcm = [];
   const assets = [];
@@ -223,6 +229,50 @@ async function prepareStory(request,folder,dist,file,taxonomy,review) {
   return {changes:[{id:story.id,item:story}],assets,provenance:story.provenance};
 }
 
+// Feature narration (job kind 'narration', queued by the publisher itself for each release and code
+// revision): records every line a child hears in the features (passport, quiz, cutaways and how-it-works,
+// Scale Explorer, Learn to Read instructions; scripts/feature-narration.mjs) that has no clip in the
+// release, or whose words or voice changed, and adds it to atlasSupplementalNarration, or to
+// atlasHeadingNarration / atlasSectionNarration for titles and quiz lines. Lines come from the browser
+// code in this checkout and the datasets in the release. Recordings are reused by script hash from the
+// published index and the narration cache. A release takes at most limit media files, so a longer list
+// is finished by the next job (more: true).
+async function prepareNarration(request,folder,dist,limit,report) {
+  const sources = await releaseSources(request);
+  const passportStore = await readFile(join(root,'dist/passport-store.js'),'utf8');
+  const lines = featureLines({passportStore,taxonomy:sources.taxonomy,sections:sources.sections,data:sources.data});
+  const plans = speechPlans(Object.values(lines));
+  const {keep,record} = narrationPlan(lines,sources.index,plans);
+  // An index entry whose audio is not in the release is recorded again under its current name.
+  const absent = await absentAudio(request,Object.values(keep));
+  for (const [id,file] of Object.entries(keep)) {
+    if (!absent.has(file)) continue;
+    const text = lines[id], plan = plans.get(text), scriptHash = speechHash(plan);
+    const kind = id.startsWith('heading:') ? 'headings' : id.startsWith('section:') ? 'sections' : 'supplemental';
+    record.push({id,kind,key:kind==='supplemental'?id:id.slice(8),text,plan,scriptHash,file:recordingName(id,scriptHash)});
+  }
+  // Counts only: clip IDs and labels can name private routes and must stay out of public logs.
+  console.log('feature lines',Object.keys(lines).length,'to record',record.length);
+  const batch = record.slice(0,limit);
+  const result = {lines,plans,index:sources.index,more:record.length>batch.length,left:record.length-batch.length};
+  if (!batch.length) return result;
+  const texts = [...new Set(batch.map(clip=>clip.text))];
+  await report('narration-cache');
+  const files = await clips(request,folder,texts,new Set(texts),report);
+  const assets = [], supplemental = {}, narration = {headings:{},sections:{}};
+  for (const {kind,key,text,file} of batch) {
+    const path = 'audio/'+file;
+    if (!assets.some(asset=>asset.path===path)) {
+      const bytes = await readFile(join(folder,files.get(text)));
+      await writeAsset(dist,path,bytes);
+      assets.push({path,sha256:hash(bytes)});
+    }
+    if (kind==='supplemental') supplemental[key] = file; else narration[kind][key] = file;
+  }
+  return {...result,changes:[],assets,supplemental,narration,
+    provenance:{model:voice.model.replace(/\.onnx$/,'')+' '+voice.voice,generatedAt:new Date().toISOString()}};
+}
+
 function readStructure(source,active) {
   const value = JSON.parse(source);
   if (value.kind!=='structure' || !value.structure || !validProvenance(value.provenance) ||
@@ -230,22 +280,40 @@ function readStructure(source,active) {
   return {structure:value.structure,changes:[],assets:[],provenance:value.provenance};
 }
 
-let stage = 'start';
-// Public logs show only the failing stage and a fixed-vocabulary reason, never source text or paths.
+// Fixed vocabulary: never emit raw exceptions, source text, filenames or stderr.
 function reason(error) {
-  if ('stderr' in error || 'signal' in error) return 'command '+basename(String(error.path ?? 'failed'))+' exit '+(error.status ?? error.signal ?? '?');
-  return /^[A-Z][A-Za-z0-9 ,.'-]{0,80}$/.test(error.message) ? error.message : 'unexpected '+(error.name ?? 'Error');
+  if (error?.name==='TimeoutError' || error?.name==='AbortError') return 'timeout';
+  if ('stderr' in error || 'signal' in error) return 'command_failed';
+  if (/^Publishing API returned HTTP \d+\.$/.test(error.message)) return 'api_error';
+  if (error.message==='Some submitted images could not be prepared.') return 'image_preparation';
+  if (/^(Invalid|Unknown|No cards|Card needs|Use an existing|Split large)/.test(error.message)) return 'invalid_input';
+  if (error.message==='Feature narration is incomplete.') return 'narration_missing';
+  return 'unexpected';
 }
 
-async function publishJob(id) {
-  stage = 'start';
-  const request = actionsRequest(id);
+export async function publishJob(id) {
+  let stage='start';
+  const request=actionsRequest(id);
+  const progress=async (status,reason)=>{
+    try {
+      await request('queue/'+id+'/progress',{method:'POST',
+        body:JSON.stringify({stage,status,reason}),headers:jsonHeaders,timeoutMs:10000});
+    } catch {
+      // A progress write must never stop content publication (including during a rolling deploy).
+      console.warn(id,'progress unavailable',stage);
+    }
+  };
+  const report=async next=>{
+    stage=next;
+    console.log(id,'stage',stage);
+    await progress('running');
+  };
   const folder = await mkdtemp(join(tmpdir(),'atlas-actions-'));
   try {
-    stage = 'read-job';
+    await report('read-job');
     const job = await (await request('queue/'+id)).json();
-    if (!/^[a-z0-9-]{1,96}\.(?:md|json)$/.test(job.name)) throw new Error('Invalid source filename.');
-    stage = 'read-release';
+    if (!['card','story','structure','quiz','reading','narration'].includes(job.kind) || !/^[a-z0-9-]{1,96}\.(?:md|json)$/.test(job.name)) throw new Error('Invalid source filename.');
+    await report('read-release');
     const active = await (await request('browser-release')).json();
     if (!active?.enabled) throw new Error('Browser release is unavailable.');
     if (!['structure','quiz','reading'].includes(job.kind)) {
@@ -260,37 +328,106 @@ async function publishJob(id) {
     await mkdir(dist);
     const base = await (await request('browser-preview?path=/atlas-content.js')).text();
     const taxonomy = readBinding(base,'const atlasTaxonomy');
-    stage = 'prepare-'+job.kind;
+    await report('prepare-'+job.kind);
+    if (job.kind==='narration') {
+      const limit = Math.min(active.maxChanges ?? 24,96)-1;
+      const edits = await prepareNarration(request,folder,dist,limit,report);
+      let release = active.id, index = edits.index;
+      if (edits.supplemental) {
+        await report('publish');
+        // The clips only set their own narration entries, so they go onto whatever release is live by
+        // now: recording takes minutes, and other publishers put releases live meanwhile.
+        const latest = await (await request('browser-release')).json();
+        release = (await publishContent(request,{kind:'narration',source:id,expected:latest?.id,changes:[],
+          assets:edits.assets,supplemental:edits.supplemental,narration:edits.narration,provenance:{...edits.provenance,source:id}},dist)).release;
+        index = narrationIndex(await (await request('browser-preview?path=/atlas-content.js')).text());
+      }
+      if (!edits.more) {
+        // The release this job leaves live must carry a clip for every feature line.
+        await report('verify-narration');
+        if ((await verifyRelease(request,edits.lines,index,edits.plans)).length) throw new Error('Feature narration is incomplete.');
+      }
+      await report('complete-job');
+      await request('queue/'+id,{method:'POST',body:JSON.stringify({release}),headers:jsonHeaders});
+      console.log(id,release,edits.more ? edits.left+' feature clips still to record' : 'feature narration complete');
+      return {ok:true,more:edits.more};
+    }
     const edits = job.kind==='quiz' ? readQuiz(job.source,active.id)
       : job.kind==='reading' ? readReading(job.source,active.id)
       : job.kind==='structure' ? readStructure(job.source,active.id) : job.kind==='card' ? await prepareCards(request,folder,dist,file,
-      readBinding(base,'const atlasContentSections'),taxonomy)
-      : await prepareStory(request,folder,dist,file,taxonomy,job.review);
-    stage = 'publish';
+      readBinding(base,'const atlasContentSections'),taxonomy,report)
+      : await prepareStory(request,folder,dist,file,taxonomy,job.review,report);
+    await report('publish');
     const result = job.kind==='quiz' ? await publishQuiz(request,edits,active.id,id)
       : job.kind==='reading' ? await publishReading(request,edits,active.id,id)
       : await publishContent(request,{...edits,expected:active.id,kind:job.kind,source:id,
         provenance:{...edits.provenance,source:id}},dist);
-    stage = 'complete-job';
+    await report('complete-job');
     await request('queue/'+id,{method:'POST',body:JSON.stringify({release:result.release}),headers:jsonHeaders});
     console.log(id,result.release);
+    return {ok:true};
   } catch (error) {
-    console.error(id,'failed at',stage+':',reason(error));
+    const code=reason(error);
+    const detail=commandDetail(error);
+    console.error(id,'failed at',stage+':',code+(detail?' ('+detail+')':''));
+    await progress('failed',code);
     process.exitCode = 1;
+    return {ok:false};
   } finally {
     delete process.env.ATLAS_PRONUNCIATION_FILE;
     await rm(folder,{recursive:true,force:true});
   }
 }
 
-try {
-  const id = process.argv[2];
-  if (id && !/^[a-f0-9]{64}$/.test(id)) throw new Error('Invalid job ID.');
-  const ids = id ? [id] : (await (await actionsRequest()('queue')).json()).ids;
-  for (const job of ids) {
-    if (!/^[a-f0-9]{64}$/.test(job)) throw new Error('Invalid queue response.');
-    await publishJob(job);
+// Queues (or finds) the feature narration job for the active release and this revision and runs it,
+// then the follow-up jobs (each publishes up to one release's worth of clips) while clips remain and the
+// run's time budget lasts. A large backlog (a new quiz bank, say) takes several publisher runs: each
+// scheduled run continues where the last stopped, and this step fails until every line has a clip, so
+// the frontend deploy gate waits for the whole backlog.
+export const narrationBudgetMs = () => Math.max(1,Number(process.env.ATLAS_NARRATION_MINUTES) || 20)*60*1000;
+export async function narrateFeatures({queue,run,now=Date.now,budget=narrationBudgetMs(),log=console}) {
+  const started = now();
+  for (let round=0; round<500; round++) {
+    const {id,pending} = await queue();
+    if (!/^[a-f0-9]{64}$/.test(id ?? '')) throw new Error('Invalid queue response.');
+    // A completed job for this release and revision already verified every clip.
+    if (pending===false) {
+      log.log(id,'feature narration already complete');
+      return true;
+    }
+    const result = await run(id);
+    if (!result.ok) return false;
+    if (!result.more) return true;
+    if (now()-started>=budget) {
+      log.error('Feature narration is not finished: the next publisher run continues it.');
+      return false;
+    }
   }
-} catch {
+  log.error('Feature narration did not finish.');
+  return false;
+}
+
+if (process.argv[1] && resolve(process.argv[1])===fileURLToPath(import.meta.url)) try {
+  if (process.argv[2]==='--narration') {
+    if (process.argv.length>3) throw new Error('Invalid job ID.');
+    const done = await narrateFeatures({run:publishJob,queue:async ()=>(await actionsRequest()('queue',{method:'POST',
+      body:JSON.stringify({kind:'narration'}),headers:jsonHeaders})).json()});
+    if (!done) process.exitCode = 1;
+  } else {
+    const id = process.argv[2];
+    if (id && !/^[a-f0-9]{64}$/.test(id)) throw new Error('Invalid job ID.');
+    // A dispatch for one job also drains the rest of the queue: GitHub cancels a pending
+    // run when a newer one joins the publisher's concurrency group, so a job's own
+    // dispatch may never run.
+    const queued = (await (await actionsRequest()('queue')).json()).ids;
+    if (!Array.isArray(queued)) throw new Error('Invalid queue response.');
+    const ids = id && queued.includes(id) ? [id,...queued.filter(job=>job!==id)] : queued;
+    for (const job of ids) {
+      if (!/^[a-f0-9]{64}$/.test(job)) throw new Error('Invalid queue response.');
+      await publishJob(job);
+    }
+  }
+} catch (error) {
+  console.error('Publisher queue failed:',reason(error));
   process.exitCode = 1;
 }

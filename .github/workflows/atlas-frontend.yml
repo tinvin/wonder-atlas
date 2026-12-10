@@ -1,0 +1,41 @@
+name: Deploy Atlas frontend
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'dist/**'
+      - 'scripts/package-worker.mjs'
+      - 'scripts/offline-shell.mjs'
+      - 'scripts/atlas-actions-frontend.mjs'
+      - '.github/workflows/atlas-frontend.yml'
+  workflow_dispatch:
+permissions: {}
+concurrency:
+  group: atlas-frontend
+  cancel-in-progress: false
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main' && github.repository == 'tinvin/wonder-atlas'
+    environment: wonder-atlas-production
+    runs-on: ubuntu-24.04
+    permissions:
+      actions: write
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+      - run: npm run check:public -- --tree
+      - run: npm test
+      - run: SOURCE_DATE_EPOCH=$(git show -s --format=%ct HEAD) npm run build:shell
+      # Features play recorded clips only: the shell goes live once the publisher has a clip for every line.
+      - name: Wait for feature narration
+        timeout-minutes: 55
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node scripts/await-feature-narration.mjs
+      - run: node scripts/atlas-actions-frontend.mjs

@@ -1,0 +1,69 @@
+{
+ "id": "B004",
+ "title": "Up, Up, Up!",
+ "afterLesson": 12,
+ "theme": "space",
+ "genre": "adventure",
+ "names": [
+  "Nim",
+  "Pup"
+ ],
+ "credit": "Original text and illustrations, Wonder Atlas (Learn to Read).",
+ "readTogether": false,
+ "pages": [
+  {
+   "text": "Nim and Pup sit in a pod.",
+   "art": "B004-1.svg",
+   "alt": "A girl in a space suit and her puppy sit inside the round window of a small white space pod on a launch pad at night."
+  },
+  {
+   "text": "Get set! Up, up, up!",
+   "art": "B004-2.svg",
+   "alt": "The pod blasts off with bright orange flames under it and smoke all around."
+  },
+  {
+   "text": "Nim can spot the sun. Nim can spot a tan dot.",
+   "art": "B004-3.svg",
+   "alt": "The pod flies through dark space past the bright sun toward a small orange-red planet."
+  },
+  {
+   "text": "The pod can stop on the tan dot.",
+   "art": "B004-4.svg",
+   "alt": "The pod has landed on dusty orange-red ground."
+  },
+  {
+   "text": "Nim and Pup step on the sand. Pup can dig in it!",
+   "art": "B004-5.svg",
+   "alt": "The girl and her puppy, both in space helmets, walk on the dusty planet. The puppy digs and dust flies up."
+  },
+  {
+   "text": "Nim and Pup get in the pod. Up, up, up! Pup can nap.",
+   "art": "B004-6.svg",
+   "alt": "The pod zooms away from the planet. Inside, the girl smiles and the puppy is fast asleep."
+  }
+ ],
+ "vocab": [
+  {
+   "word": "pod",
+   "meaning": "A space pod is a small ship that can fly up into space."
+  }
+ ],
+ "questions": [
+  {
+   "q": "What did Nim spot?",
+   "options": [
+    "a tan dot",
+    "a tan cup"
+   ],
+   "answer": "a tan dot"
+  },
+  {
+   "q": "What did Pup do in the sand?",
+   "options": [
+    "dig",
+    "nap"
+   ],
+   "answer": "dig"
+  }
+ ]
+}

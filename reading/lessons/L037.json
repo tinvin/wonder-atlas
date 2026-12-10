@@ -1,0 +1,151 @@
+{
+ "id": "L037",
+ "names": [
+  "Sam",
+  "Dan",
+  "Kit"
+ ],
+ "oral": [
+  {
+   "type": "count-sounds",
+   "word": "lamp",
+   "answer": 4
+  },
+  {
+   "type": "delete-last",
+   "word": "belt",
+   "options": [
+    "bell",
+    "bet",
+    "bed"
+   ],
+   "answer": "bell"
+  },
+  {
+   "type": "first-sound",
+   "word": "tusk",
+   "options": [
+    "top",
+    "dog",
+    "sun"
+   ],
+   "answer": "top"
+  },
+  {
+   "type": "last-sound",
+   "word": "hunt",
+   "options": [
+    "cat",
+    "hum",
+    "sun"
+   ],
+   "answer": "cat"
+  }
+ ],
+ "blend": [
+  "raft",
+  "melt",
+  "bump",
+  "tusk",
+  "silk",
+  "hunt"
+ ],
+ "wordLab": [
+  [
+   "ten",
+   "tent",
+   "bent",
+   "bend"
+  ]
+ ],
+ "spell": [
+  "help",
+  "soft",
+  "belt",
+  "lift"
+ ],
+ "tricky": [
+  {
+   "word": "again",
+   "heart": "ai",
+   "note": "In again, ai says /e/."
+  }
+ ],
+ "sentences": [
+  {
+   "text": "Sam and Dan sat on a raft in the pond.",
+   "question": {
+    "q": "Where was the raft?",
+    "options": [
+     "in the pond",
+     "on the sand"
+    ],
+    "answer": "in the pond"
+   }
+  },
+  {
+   "text": "Kit felt a bump on his leg.",
+   "question": {
+    "q": "What did Kit feel on his leg?",
+    "options": [
+     "a bump",
+     "a belt"
+    ],
+    "answer": "a bump"
+   }
+  },
+  {
+   "text": "The frog will jump in the pond again.",
+   "pictures": [
+    "🐸💦",
+    "🐸🛏️",
+    "🐶💦"
+   ],
+   "answer": "🐸💦"
+  }
+ ],
+ "readAndDo": [
+  {
+   "text": "Tap the tent.",
+   "scene": [
+    {
+     "id": "tent",
+     "emoji": "⛺",
+     "label": "tent"
+    },
+    {
+     "id": "lamp",
+     "emoji": "💡",
+     "label": "lamp"
+    },
+    {
+     "id": "milk",
+     "emoji": "🥛",
+     "label": "milk"
+    }
+   ],
+   "answer": "tent"
+  }
+ ],
+ "transfer": [
+  "golf",
+  "wilt",
+  "sulk"
+ ],
+ "alien": [
+  {
+   "word": "dalp",
+   "tokens": "d.d a.ae l.l p.p"
+  },
+  {
+   "word": "vunk",
+   "tokens": "v.v u.ah n.ng k.k"
+  }
+ ],
+ "vocab": [
+  {
+   "word": "raft",
+   "meaning": "A raft is a flat boat made of logs tied together."
+  }
+ ]
+}

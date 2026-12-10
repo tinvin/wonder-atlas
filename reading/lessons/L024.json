@@ -1,0 +1,160 @@
+{
+ "id": "L024",
+ "names": [
+  "Max"
+ ],
+ "oral": [
+  {
+   "type": "last-sound",
+   "word": "box",
+   "options": [
+    "fox",
+    "fog",
+    "bus"
+   ],
+   "answer": "fox"
+  },
+  {
+   "type": "count-sounds",
+   "word": "box",
+   "answer": 4
+  },
+  {
+   "type": "rhyme",
+   "word": "six",
+   "options": [
+    "mix",
+    "sit",
+    "sock"
+   ],
+   "answer": "mix"
+  },
+  {
+   "type": "first-sound",
+   "word": "fox",
+   "options": [
+    "fan",
+    "box",
+    "sun"
+   ],
+   "answer": "fan"
+  }
+ ],
+ "blend": [
+  "box",
+  "fox",
+  "six",
+  "fix",
+  "mix",
+  "wax"
+ ],
+ "wordLab": [
+  [
+   "box",
+   "fox",
+   "fix",
+   "six"
+  ],
+  [
+   "tax",
+   "wax",
+   "wag",
+   "bag"
+  ]
+ ],
+ "spell": [
+  "box",
+  "fox",
+  "six",
+  "fix"
+ ],
+ "tricky": [
+  {
+   "word": "there",
+   "heart": "ere",
+   "note": "In there, ere says /air/. You will learn th soon."
+  },
+  {
+   "word": "where",
+   "heart": "ere",
+   "note": "In where, ere says /air/ and wh says /w/."
+  }
+ ],
+ "sentences": [
+  {
+   "text": "The fox is in the box.",
+   "pictures": [
+    "🦊📦",
+    "🦊🛏️",
+    "🐶📦"
+   ],
+   "answer": "🦊📦"
+  },
+  {
+   "text": "Max can fix the van.",
+   "question": {
+    "q": "What can Max fix?",
+    "options": [
+     "the van",
+     "the box"
+    ],
+    "answer": "the van"
+   }
+  },
+  {
+   "text": "Where is Max? He is in the tent.",
+   "question": {
+    "q": "Where is Max?",
+    "options": [
+     "in the box",
+     "in the tent"
+    ],
+    "answer": "in the tent"
+   }
+  }
+ ],
+ "readAndDo": [
+  {
+   "text": "Tap the box.",
+   "scene": [
+    {
+     "id": "box",
+     "emoji": "📦",
+     "label": "box"
+    },
+    {
+     "id": "fox",
+     "emoji": "🦊",
+     "label": "fox"
+    },
+    {
+     "id": "sock",
+     "emoji": "🧦",
+     "label": "sock"
+    }
+   ],
+   "answer": "box"
+  }
+ ],
+ "transfer": [
+  "next",
+  "text",
+  "flex"
+ ],
+ "alien": [
+  {
+   "word": "mux",
+   "tokens": "m.m u.ah x.k+s"
+  },
+  {
+   "word": "gix",
+   "tokens": "g.g i.ih x.k+s"
+  }
+ ],
+ "vocab": [
+  {
+   "word": "fox",
+   "meaning": "A fox is a wild animal like a small dog, with a big fluffy tail."
+  }
+ ]
+}

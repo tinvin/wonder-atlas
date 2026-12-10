@@ -3,7 +3,9 @@ import {contentApi, mintAgentAccess} from './content-store/http.mjs';
 import {BrowserProjection} from './content-store/browser.mjs';
 import {Catalog, ContentError, idPattern} from './content-store/catalog.mjs';
 import {r2Store} from './content-store/r2.mjs';
-import {flagRoute} from './flags.mjs';
+import {flagKey,flagRoute,validateFlag} from './flags.mjs';
+import {publishFrontend,frontendAsset,frontendStatus} from './frontend.mjs';
+import {publisherStatus,publisherProgress,publisherComplete,publisherList,enqueuePublisher,publisherDispatch,narrationJob} from './content-store/publisher-queue.mjs';
 
 const githubIssuer = 'https://token.actions.githubusercontent.com';
 const githubAudience = 'https://dj-wonder-atlas.vinm286.chatgpt.site/atlas-release';
@@ -63,7 +65,7 @@ async function boundedBody(request,max) {
 }
 const bodyJSON = async (request,max) => JSON.parse(new TextDecoder().decode(await boundedBody(request,max)));
 
-async function githubIdentity(request, repositoryId) {
+async function githubIdentity(request, repositoryId, workflow=audienceClaim) {
   try {
     const bearer=request.headers.get('authorization') ?? '';
     require(bearer.startsWith('Bearer ') && bearer.length<14000,'GitHub identity required.',401);
@@ -75,7 +77,7 @@ async function githubIdentity(request, repositoryId) {
     const now=Date.now()/1000;
     require(claims.iss===githubIssuer && claims.aud===githubAudience &&
       typeof repositoryId==='string' && /^\d+$/.test(repositoryId) && claims.repository_id===repositoryId && claims.repository==='tinvin/wonder-atlas' &&
-      claims.workflow_ref===audienceClaim && claims.ref==='refs/heads/main' &&
+      claims.workflow_ref===workflow && claims.ref==='refs/heads/main' &&
       ['push','schedule','workflow_dispatch'].includes(claims.event_name) &&
       claims.runner_environment==='github-hosted' && revision.test(claims.sha) &&
       Number(claims.run_number)>0 && Number(claims.run_attempt)>0 &&
@@ -159,7 +161,9 @@ function baselineAsset(request,env) {
   return env.ASSETS.fetch(new Request(url,request));
 }
 
-function browserShell(request,env,path,source) {
+async function browserShell(request,env,path,source) {
+  const frontend=await frontendAsset(request,env,path);
+  if (frontend) return frontend;
   if (env.ATLAS_APP_SHELL_ASSETS==='1' &&
       (path==='/' || /\.(?:html|js|css|webmanifest)$/.test(path))) {
     return baselineAsset(request,env);
@@ -238,7 +242,7 @@ const tools = [
   {name:'content_pack_status',description:'Check the current phase, timestamps, card count, GitHub run, and failure details for a submitted pack.',
     inputSchema:fields({id:receiptId},['id'])},
   {name:'list_content_packs',description:'List queued or finished Wonder Atlas packs without needing a receipt ID. Supports pagination.',
-    inputSchema:fields({state:{type:'string',enum:['pending','finished']},limit:{type:'integer',minimum:1,maximum:25},cursor:{type:'string'}},[])},
+    inputSchema:fields({state:{type:'string',enum:['pending','finished']},limit:{type:'integer',minimum:1,maximum:25},cursor:{type:'string'},queue:{type:'string',enum:['current','legacy']}},[])},
   {name:'retry_content_pack',description:'Request intake for one queued pack by receipt ID without submitting another pack. Patch and resubmit content that has failed validation.',
     inputSchema:fields({id:receiptId},['id'])},
   {name:'content_publisher_status',description:'Check publisher availability, the last live release, and whether GitHub dispatch is configured.',
@@ -283,56 +287,33 @@ function owner(request,env) {
 }
 
 const feedbackId = /^[a-f0-9]{32}$/;
-const pendingFeedback = 'feedback/pending/';
-const feedbackKey = (prefix,id) => prefix+id+'.json';
+// Editor reports from pages cached before the public report control. They join the same private R2
+// review queue as reader flags (flags/), under an all-zero browser ID, and are never sent to GitHub.
+const editorClient = '0'.repeat(32);
+const editorReasons = {photo:{accuracy:'wrong-picture',quality:'low-quality'},
+  narration:{accuracy:'wrong-fact',quality:'sounds-wrong',pronunciation:'sounds-wrong'}};
 
-async function feedback(request,env,context) {
+async function feedback(request,env) {
   if (request.method==='GET') return json({editor:owner(request,env)});
   require(request.method==='POST','Method not allowed.',405);
   require(owner(request,env),'Editor sign-in required.',403);
   require(request.headers.get('origin')===new URL(request.url).origin,'Use the Wonder Atlas site to report feedback.',403);
   const input=await bodyJSON(request,10000);
   require(input && typeof input==='object' && !Array.isArray(input),'Invalid feedback.');
-  const {id,kind,reason,type,scene,seconds}=input;
-  require(typeof id==='string' && feedbackId.test(id) &&
-    ['photo','narration'].includes(kind) && (['accuracy','quality'].includes(reason) || kind==='narration' && reason==='pronunciation') &&
-    ['card','story'].includes(type),'Invalid feedback.');
-  const report={id,kind,reason,type,reportedAt:new Date().toISOString()};
-  for (const [field,limit] of Object.entries({item:160,title:160,section:100,route:180,asset:600,line:1200,note:400,version:80})) {
-    require(input[field]===undefined || (typeof input[field]==='string' && input[field].length<=limit),'Invalid '+field+'.');
-    if (input[field]?.trim()) report[field]=input[field].trim();
-  }
-  require(report.item && report.title,'The reported item is missing.');
-  require(!report.route || /^#[a-z0-9_/-]+$/i.test(report.route),'Invalid item link.');
-  if (scene!==undefined) {
-    require(type==='story' && Number.isInteger(scene) && scene>0 && scene<=500,'Invalid story scene.');
-    report.scene=scene;
-  }
-  if (seconds!==undefined) {
-    require(kind==='narration' && Number.isFinite(seconds) && seconds>=0 && seconds<=86400,'Invalid playback time.');
-    report.seconds=seconds;
-  }
-  if (!await env.BUCKET.head(feedbackKey('feedback/sent/',id))) {
-    const saved=await env.BUCKET.put(feedbackKey(pendingFeedback,id),JSON.stringify(report),{onlyIf:{etagDoesNotMatch:'*'}});
-    if (saved) context.waitUntil(requestWorkflow(env,{sync_feedback:true},{feedbackId:id}));
-  }
+  const {id,kind,reason,type,scene}=input;
+  require(typeof id==='string' && feedbackId.test(id) && ['card','story'].includes(type) &&
+    typeof editorReasons[kind]?.[reason]==='string','Invalid feedback.');
+  const field=(name,limit)=>typeof input[name]==='string' ? input[name].trim().slice(0,limit) : '';
+  const asset=field('asset',200).replace(/^\/+/,'');
+  const flag=validateFlag({kind:type,target:field('item',120).replace(/[^A-Za-z0-9_.:-]+/g,'-').replace(/^[^A-Za-z0-9]+/,''),
+    position:Number.isInteger(scene) ? 'scene-'+scene : '',clientId:editorClient,reason:editorReasons[kind][reason],
+    [kind==='photo'?'image':'audio']:/^[A-Za-z0-9_][A-Za-z0-9_/.-]*$/.test(asset) ? asset : '',
+    route:/^#[A-Za-z0-9_/.:-]*$/.test(field('route',180)) ? field('route',180) : '',
+    title:field('title',160),text:field('line',1200),note:field('note',300)});
+  const now=new Date();
+  await r2Store(env.BUCKET).put(await flagKey(now.toISOString().slice(0,10),flag),
+    JSON.stringify({version:2,...flag,editor:true,receivedAt:now.toISOString()}),null);
   return json({id},202);
-}
-
-async function feedbackQueue(request,env,id) {
-  if (request.method==='GET' && !id) {
-    const {objects}=await env.BUCKET.list({prefix:pendingFeedback,limit:25});
-    const items=await Promise.all(objects.map(object=>storedJson(env.BUCKET,object.key)));
-    return json({items:items.filter(Boolean)});
-  }
-  if (request.method==='POST' && typeof id==='string' && feedbackId.test(id)) {
-    const {issue}=await bodyJSON(request,1000);
-    require(Number.isSafeInteger(issue) && issue>0,'Invalid feedback issue.');
-    await env.BUCKET.put(feedbackKey('feedback/sent/',id),JSON.stringify({issue}));
-    await env.BUCKET.delete(feedbackKey(pendingFeedback,id));
-    return json({id});
-  }
-  return json({error:'Unknown feedback route.'},404);
 }
 
 function validLink(raw) {
@@ -456,8 +437,27 @@ async function workflowState(env,run) {
 
 const terminalStatus = receipt => ({...receipt,phase:receipt.status,runUrl:runUrl(receipt.run)});
 
+async function modernStatus(env,id,checkRun=true) {
+  const modern=await publisherStatus(r2Store(env.BUCKET),id);
+  const workflow=checkRun && modern.status!=='unknown' ? await workflowState(env,modern.run) : undefined;
+  if (['running','queued'].includes(modern.status) && workflow?.status==='completed') return {...modern,status:'interrupted',workflow};
+  return {...modern,workflow};
+}
+
+async function retryPublisher(env,id) {
+  const status=await modernStatus(env,id);
+  if (!['queued','failed','interrupted'].includes(status.status)) return status;
+  if (status.phase==='dispatch_requested' && !status.workflow?.conclusion &&
+      Date.now()-Date.parse(status.dispatch.attemptedAt)<120000) return status;
+  const dispatch={...await requestWorkflow(env,{id},{id}),attemptedAt:new Date().toISOString()};
+  await publisherDispatch(r2Store(env.BUCKET),id,dispatch);
+  return {...await modernStatus(env,id,false),dispatch};
+}
+
 async function packStatus(env,id,checkRun) {
   const bucket = env.BUCKET;
+  const modern=await modernStatus(env,id,checkRun);
+  if (modern.status!=='unknown') return modern;
   const receipt = await storedJson(bucket,receiptKey(id));
   if (receipt) return terminalStatus(receipt);
   const [entry,dispatch,progress] = await Promise.all([
@@ -507,6 +507,12 @@ async function mcp(request,env) {
     if (data.params.name==='submit_content_pack') {
       verifyPack(args);
       const pack={version:1,provenance:args.provenance,sections:args.sections};
+      if (env.ATLAS_STORAGE_CUTOVER==='r2') {
+        const {id}=await enqueuePublisher(r2Store(env.BUCKET),utf8.encode(JSON.stringify({
+          kind:'card',name:'submitted-pack.json',source:JSON.stringify(pack)
+        })));
+        return toolResult(await retryPublisher(env,id));
+      }
       const id=await digest(utf8.encode(JSON.stringify(pack)));
       const prior=await env.BUCKET.get(receiptKey(id));
       if (prior) return toolResult(await prior.json());
@@ -522,6 +528,8 @@ async function mcp(request,env) {
     }
     if (data.params.name==='retry_content_pack') {
       require(typeof args.id==='string' && hash.test(args.id),'Supply the receipt ID.');
+      const modern=await publisherStatus(r2Store(env.BUCKET),args.id);
+      if (modern.status!=='unknown') return toolResult(await retryPublisher(env,args.id));
       const status=await packStatus(env,args.id,true);
       if (status.status!=='queued' || status.phase==='importing' ||
           (status.workflow && status.workflow.status!=='completed')) return toolResult(status);
@@ -529,9 +537,14 @@ async function mcp(request,env) {
       return toolResult(await packStatus(env,args.id,false));
     }
     if (data.params.name==='list_content_packs') {
-      const {state='pending',limit=10,cursor} = args;
+      const {state='pending',limit=10,cursor,queue='current'} = args;
       require(['pending','finished'].includes(state) && Number.isInteger(limit) && limit>=1 && limit<=25 &&
-        (cursor===undefined || (typeof cursor==='string' && cursor.length<=2048)),'Invalid state, limit, or cursor.');
+        (cursor===undefined || (typeof cursor==='string' && cursor.length<=2048)) && ['current','legacy'].includes(queue),'Invalid state, limit, or cursor.');
+      if (env.ATLAS_STORAGE_CUTOVER==='r2' && queue!=='legacy') {
+        const page=await publisherList(env.BUCKET,{state,limit,cursor});
+        const items=await Promise.all(page.ids.map(id=>packStatus(env,id,false)));
+        return toolResult({state,items,nextCursor:page.nextCursor});
+      }
       const prefix = state==='pending' ? 'queue/pending/' : 'queue/receipts/';
       const page = await env.BUCKET.list({prefix,limit,cursor});
       const items = await Promise.all(page.objects.map(object=>packStatus(env,object.key.slice(prefix.length,-5),false)));
@@ -545,34 +558,43 @@ async function mcp(request,env) {
     }
     return toolResult({error:'Unknown Wonder Atlas tool.'},true);
   } catch (error) {
-    if (error instanceof RequestError) return toolResult({error:error.message},true);
+    if (error instanceof RequestError || error instanceof ContentError) return toolResult({error:error.message},true);
     throw error;
   }
 }
 
-async function actionsPublisher(request,env) {
+async function actionsPublisher(request,env,identity) {
   const url=new URL(request.url);
   const [, , , resource,id,action]=url.pathname.split('/');
   const method=request.method;
   const storage=r2Store(env.BUCKET);
   const base='publisher/v1/';
   if (resource==='queue') {
+    if (method==='POST' && !id) {
+      // The only job Actions may queue itself: feature narration for the active release and this revision.
+      const input=await bodyJSON(request,256);
+      require(input?.kind==='narration' && Object.keys(input).length===1,'Actions can queue feature narration only.',403);
+      const active=await new BrowserProjection(storage,new Catalog(storage)).status();
+      require(active?.enabled,'An active browser release is required.',409);
+      return json(await enqueuePublisher(storage,narrationJob(active.id,identity.sha)),202);
+    }
     if (method==='GET' && !id) {
       const page=await env.BUCKET.list({prefix:base+'pending/',limit:20});
-      return json({ids:page.objects.map(object=>object.key.slice((base+'pending/').length))});
+      const ids=page.objects.map(object=>object.key.slice((base+'pending/').length));
+      const pending=await Promise.all(ids.map(async id=>await storage.get(base+'receipts/'+id)?null:id));
+      return json({ids:pending.filter(Boolean)});
     }
-    require(hash.test(id ?? '') && !action,'Invalid publishing job ID.');
+    require(hash.test(id ?? ''),'Invalid publishing job ID.');
+    if (method==='POST' && action==='progress') return json(await publisherProgress(storage,id,await bodyJSON(request,1024),identity));
+    require(!action,'Invalid publishing queue operation.');
     if (method==='GET') {
-      require(await storage.get(base+'pending/'+id),'Publishing job is not pending.',404);
+      require(await storage.get(base+'pending/'+id) && !(await storage.get(base+'receipts/'+id)),'Publishing job is not pending.',404);
       const object=await storage.get(base+'sources/'+id);
       return new Response(object?.body,{status:object?200:404,headers:{'cache-control':'private, no-store'}});
     }
     if (method==='POST') {
       const {release}=await bodyJSON(request,1024);
-      require(hash.test(release ?? ''),'Missing published release ID.');
-      await storage.put(base+'receipts/'+id,JSON.stringify({id,release}),null);
-      await env.BUCKET.delete(base+'pending/'+id);
-      return json({id,release});
+      return json(await publisherComplete(storage,id,release,identity));
     }
   }
   if (resource==='narration' && hash.test(id ?? '') && !action) {
@@ -598,9 +620,10 @@ async function actionsPublisher(request,env) {
   const pending= url.searchParams.get('job');
   require(hash.test(pending ?? '') && await storage.get(base+'pending/'+pending),'Publishing job is not pending.',403);
   const validRecord=resource==='records' && /^browser-[a-f0-9]{64}$/.test(id ?? '');
+  // Feature narration reads the explorer datasets; the publisher can never change them.
   const permitted=(resource==='browser-release' && !id && ['GET','POST'].includes(method)) ||
     (resource==='browser-preview' && !id && method==='GET' &&
-      /^(?:\/(?:audio|media)\/|\/(?:atlas-content|stories-data|quiz-bank|reading-data)\.js$)/.test(url.searchParams.get('path') ?? '')) ||
+      /^(?:\/(?:audio|media)\/|\/(?:atlas-content|stories-data|quiz-bank|reading-data|cutaway-data|how-it-works-data|scale-data)\.js$)/.test(url.searchParams.get('path') ?? '')) ||
     (resource==='blobs' && hash.test(id ?? '') && !action && method==='PUT') ||
     (validRecord && (!action && ['GET','PUT'].includes(method) || action==='media' && method==='GET'));
   require(permitted,'Publisher operation is outside its scope.',403);
@@ -614,8 +637,27 @@ async function actionsPublisher(request,env) {
       'Publisher can update content on the active release only.',403);
     request=new Request(url,{method,headers:{'content-type':'application/json'},body:JSON.stringify(value)});
   } else request=new Request(url,request);
-  return contentApi(request,env,(route,source)=>browserShell(new Request(new URL(route,url)),env,route,source),
-    {id:'github-publisher',scopes:['read','review','preview','write','upload']});
+  const finalizing=resource==='browser-release' && method==='POST';
+  if (finalizing) {
+    require(await storage.put(base+'finalizing/'+pending,'publish',null),'Job already finalizing.',409);
+    if (!(await storage.get(base+'pending/'+pending)) || await storage.get(base+'receipts/'+pending)) {
+      await storage.delete(base+'finalizing/'+pending);
+      throw new RequestError('Publishing job is no longer pending.',409);
+    }
+  }
+  try {
+    const result=await contentApi(request,env,(route,source)=>browserShell(new Request(new URL(route,url)),env,route,source),
+      {id:'github-publisher',scopes:['read','review','preview','write','upload']});
+    if (finalizing && result.ok) {
+      const {id:release}=await result.clone().json();
+      require(hash.test(release ?? ''),'Published release ID missing.',503);
+      // A committed pointer wins over cancellation, even if the runner stops before verification.
+      await storage.put(base+'receipts/'+pending,JSON.stringify({id:pending,release,run:String(identity.run_id ?? ''),finishedAt:new Date().toISOString()}),null);
+    }
+    return result;
+  } finally {
+    if (finalizing) await storage.delete(base+'finalizing/'+pending);
+  }
 }
 
 async function queue(request,env,id) {
@@ -659,16 +701,26 @@ const router = {
       if (path.startsWith('/api/atlas-content/') &&
           (env.ATLAS_CONTENT_AGENT_HASHES || env.ATLAS_CONTENT_EXTERNAL_AGENT ||
            env.ATLAS_CONTENT_PUBLISHER || env.ATLAS_FULL_AGENT_ACCESS === '1')) {
-        return await contentApi(request,env,(route,source)=>browserShell(new Request(new URL(route,request.url)),env,route,source));
+        return await contentApi(request,env,(route,source)=>browserShell(new Request(new URL(route,request.url)),env,route,source),undefined,
+          {status:id=>modernStatus(env,id),retry:id=>retryPublisher(env,id)});
       }
       if (path==='/mcp' && request.method==='POST') return await mcp(request,env);
-      if (path==='/api/atlas-feedback') return await feedback(request,env,context);
+      if (path==='/api/atlas-feedback') return await feedback(request,env);
       if (path==='/api/atlas-flags') return await flagRoute(request,env,bodyJSON);
+      if (path==='/api/atlas-actions/frontend') {
+        const identity=await githubIdentity(request,env.ATLAS_ACTIONS_REPOSITORY_ID,
+          'tinvin/wonder-atlas/.github/workflows/atlas-frontend.yml@refs/heads/main');
+        require(identity.environment==='wonder-atlas-production' &&
+          ['push','workflow_dispatch'].includes(identity.event_name),'Frontend production workflow required.',403);
+        if (request.method==='GET') return json(await frontendStatus(env));
+        if (request.method==='POST') return json(await publishFrontend(env,identity,await bodyJSON(request,8*1024*1024)));
+        return new Response(null,{status:405});
+      }
       if (path.startsWith('/api/atlas-actions/')) {
         const identity=await githubIdentity(request,env.ATLAS_ACTIONS_REPOSITORY_ID);
         require(identity.environment==='wonder-atlas-production' &&
           ['schedule','workflow_dispatch'].includes(identity.event_name),'Production workflow job required.',403);
-        return await actionsPublisher(request,env);
+        return await actionsPublisher(request,env,identity);
       }
       if (path.startsWith('/api/atlas-ci/')) {
         require(env.ATLAS_STORAGE_CUTOVER!=='r2','Legacy Actions publication is disabled.',410);
@@ -680,7 +732,6 @@ const router = {
         if (operation==='shards' && id && request.method==='PUT') return await saveShard(request,env.BUCKET,id);
         if (operation==='publish' && request.method==='POST') return await publish(request,env.BUCKET,identity);
         if (operation==='queue') return await queue(request,env,id);
-        if (operation==='feedback') return await feedbackQueue(request,env,id);
         return json({error:'Unknown release route.'},404);
       }
       const passcodeViewer=browserSession && env.ATLAS_BROWSER_PASSCODE_ACCESS==='1';
@@ -710,7 +761,7 @@ const router = {
         const store=r2Store(env.BUCKET);
         const active=await new BrowserProjection(store,new Catalog(store)).active();
         if (active?.enabled) {
-          return json({source:active.legacySource ?? null,browserRelease:active.id,publishedAt:active.publishedAt});
+          return json({source:active.legacySource ?? null,browserRelease:active.id,publishedAt:active.publishedAt,frontend:await frontendStatus(env)});
         }
       }
       if (env.ATLAS_BROWSER_CATALOG==='1') {

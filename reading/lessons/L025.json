@@ -1,0 +1,159 @@
+{
+ "id": "L025",
+ "names": [
+  "Max"
+ ],
+ "oral": [
+  {
+   "type": "first-sound",
+   "word": "yellow",
+   "options": [
+    "yes",
+    "jam",
+    "web"
+   ],
+   "answer": "yes"
+  },
+  {
+   "type": "count-sounds",
+   "word": "yum",
+   "answer": 3
+  },
+  {
+   "type": "rhyme",
+   "word": "yell",
+   "options": [
+    "bell",
+    "yes",
+    "yum"
+   ],
+   "answer": "bell"
+  },
+  {
+   "type": "last-sound",
+   "word": "yes",
+   "options": [
+    "bus",
+    "yak",
+    "jet"
+   ],
+   "answer": "bus"
+  }
+ ],
+ "blend": [
+  "yes",
+  "yet",
+  "yell",
+  "yum",
+  "yak"
+ ],
+ "wordLab": [
+  [
+   "yes",
+   "yet",
+   "jet",
+   "get"
+  ],
+  [
+   "yum",
+   "yam",
+   "ham",
+   "hum"
+  ]
+ ],
+ "spell": [
+  "yes",
+  "yet",
+  "yell",
+  "yum"
+ ],
+ "tricky": [
+  {
+   "word": "my",
+   "heart": "y",
+   "note": "In my, y says /eye/."
+  },
+  {
+   "word": "by",
+   "heart": "y",
+   "note": "In by, y says /eye/."
+  }
+ ],
+ "sentences": [
+  {
+   "text": "Yes, my dog can sit!",
+   "question": {
+    "q": "What can my dog do?",
+    "options": [
+     "sit",
+     "swim"
+    ],
+    "answer": "sit"
+   }
+  },
+  {
+   "text": "The yak is by the hill.",
+   "question": {
+    "q": "Where is the yak?",
+    "options": [
+     "in the pond",
+     "by the hill"
+    ],
+    "answer": "by the hill"
+   }
+  },
+  {
+   "text": "Yum! Jam on my bun!",
+   "pictures": [
+    "😋🍞",
+    "😋🍦",
+    "😢🍞"
+   ],
+   "answer": "😋🍞"
+  }
+ ],
+ "readAndDo": [
+  {
+   "text": "Tap the yak.",
+   "scene": [
+    {
+     "id": "cat",
+     "emoji": "🐱",
+     "label": "cat"
+    },
+    {
+     "id": "yak",
+     "emoji": "🐃",
+     "label": "yak"
+    },
+    {
+     "id": "pig",
+     "emoji": "🐷",
+     "label": "pig"
+    }
+   ],
+   "answer": "yak"
+  }
+ ],
+ "transfer": [
+  "yelp",
+  "yap",
+  "yuck"
+ ],
+ "alien": [
+  {
+   "word": "yod",
+   "tokens": "y.y o.aa d.d"
+  },
+  {
+   "word": "yeb",
+   "tokens": "y.y e.eh b.b"
+  }
+ ],
+ "vocab": [
+  {
+   "word": "yak",
+   "meaning": "A yak is a big, hairy kind of cow that lives in cold hills."
+  }
+ ]
+}

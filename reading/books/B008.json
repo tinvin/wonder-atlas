@@ -1,0 +1,63 @@
+{
+ "id": "B008",
+ "title": "Dot on Top",
+ "afterLesson": 6,
+ "theme": "castles",
+ "genre": "fiction",
+ "names": [
+  "Dot"
+ ],
+ "credit": "Original text and illustrations, Wonder Atlas (Learn to Read).",
+ "readTogether": false,
+ "pages": [
+  {
+   "text": "Dot sat in the sand at the pond.",
+   "art": "B008-1.svg",
+   "alt": "A girl sits in the sand beside a pond. A gray stone castle stands behind her."
+  },
+  {
+   "text": "Is it a pot? A pot is on the top!",
+   "art": "B008-2.svg",
+   "alt": "The girl points up at something pale and round on the very top of a tall castle tower."
+  },
+  {
+   "text": "Dot is on the top. Dot is at the pot.",
+   "art": "B008-3.svg",
+   "alt": "The girl has climbed to the top of the tower and stands next to the pale thing."
+  },
+  {
+   "text": "It is not a pot. It is a damp mop!",
+   "art": "B008-4.svg",
+   "alt": "Up close, the pale thing is a damp mop with water dripping from it. The girl laughs."
+  },
+  {
+   "text": "Dot and the mop sit on the top. Dot is on top!",
+   "art": "B008-5.svg",
+   "alt": "At sunset the girl sits happily on top of the tower next to the mop."
+  }
+ ],
+ "vocab": [
+  {
+   "word": "pond",
+   "meaning": "A pond is a small lake."
+  }
+ ],
+ "questions": [
+  {
+   "q": "What was on the top?",
+   "options": [
+    "a mop",
+    "a map"
+   ],
+   "answer": "a mop"
+  },
+  {
+   "q": "Where did Dot sit at the start?",
+   "options": [
+    "in the sand",
+    "in a pot"
+   ],
+   "answer": "in the sand"
+  }
+ ]
+}

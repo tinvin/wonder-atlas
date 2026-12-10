@@ -1,0 +1,150 @@
+{
+ "id": "L051",
+ "names": [
+  "Kit",
+  "Meg"
+ ],
+ "oral": [
+  {
+   "type": "count-sounds",
+   "word": "cold",
+   "answer": 4
+  },
+  {
+   "type": "rhyme",
+   "word": "gold",
+   "options": [
+    "cold",
+    "gum",
+    "gap"
+   ],
+   "answer": "cold"
+  },
+  {
+   "type": "first-sound",
+   "word": "find",
+   "options": [
+    "fan",
+    "kit",
+    "dog"
+   ],
+   "answer": "fan"
+  },
+  {
+   "type": "last-sound",
+   "word": "child",
+   "options": [
+    "red",
+    "cat",
+    "sun"
+   ],
+   "answer": "red"
+  }
+ ],
+ "blend": [
+  "cold",
+  "gold",
+  "find",
+  "child",
+  "wild",
+  "robot"
+ ],
+ "wordLab": [
+  [
+   "old",
+   "cold",
+   "hold",
+   "held"
+  ]
+ ],
+ "spell": [
+  "cold",
+  "gold",
+  "find",
+  "kind"
+ ],
+ "tricky": [
+  {
+   "word": "father",
+   "heart": "a",
+   "note": "In father, a says /ah/."
+  }
+ ],
+ "sentences": [
+  {
+   "text": "Father has a robot that can talk.",
+   "question": {
+    "q": "What does Father have?",
+    "options": [
+     "a robot",
+     "a hotel"
+    ],
+    "answer": "a robot"
+   }
+  },
+  {
+   "text": "Kit is cold, so he gets his hat.",
+   "question": {
+    "q": "Why does Kit get his hat?",
+    "options": [
+     "he is cold",
+     "he is hot"
+    ],
+    "answer": "he is cold"
+   }
+  },
+  {
+   "text": "Meg can find the gold.",
+   "pictures": [
+    "👧🪙",
+    "👧🍎",
+    "🐶🪙"
+   ],
+   "answer": "👧🪙"
+  }
+ ],
+ "readAndDo": [
+  {
+   "text": "Tap the gold.",
+   "scene": [
+    {
+     "id": "gold",
+     "emoji": "🪙",
+     "label": "gold"
+    },
+    {
+     "id": "robot",
+     "emoji": "🤖",
+     "label": "robot"
+    },
+    {
+     "id": "hotel",
+     "emoji": "🏨",
+     "label": "hotel"
+    }
+   ],
+   "answer": "gold"
+  }
+ ],
+ "transfer": [
+  "told",
+  "mind",
+  "most"
+ ],
+ "alien": [
+  {
+   "word": "jold",
+   "tokens": "j.jh o.ow l.l d.d"
+  },
+  {
+   "word": "brind",
+   "tokens": "b.b r.r i.ay n.n d.d"
+  }
+ ],
+ "vocab": [
+  {
+   "word": "pilot",
+   "meaning": "A pilot is the person who flies a plane."
+  }
+ ]
+}

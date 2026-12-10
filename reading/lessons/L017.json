@@ -1,0 +1,154 @@
+{
+ "id": "L017",
+ "names": [
+  "Dan",
+  "Meg"
+ ],
+ "oral": [
+  {
+   "type": "first-sound",
+   "word": "fish",
+   "options": [
+    "fox",
+    "sun",
+    "bat"
+   ],
+   "answer": "fox"
+  },
+  {
+   "type": "count-sounds",
+   "word": "frog",
+   "answer": 4
+  },
+  {
+   "type": "rhyme",
+   "word": "fan",
+   "options": [
+    "man",
+    "fun",
+    "fin"
+   ],
+   "answer": "man"
+  },
+  {
+   "type": "delete-first",
+   "word": "fit",
+   "options": [
+    "it",
+    "at",
+    "fan"
+   ],
+   "answer": "it"
+  }
+ ],
+ "blend": [
+  "fan",
+  "fun",
+  "fig",
+  "fin",
+  "frog",
+  "gift"
+ ],
+ "wordLab": [
+  [
+   "fan",
+   "fun",
+   "fin",
+   "fig"
+  ],
+  [
+   "sit",
+   "fit",
+   "fist",
+   "fast"
+  ]
+ ],
+ "spell": [
+  "fan",
+  "fun",
+  "fig",
+  "frog"
+ ],
+ "tricky": [
+  {
+   "word": "have",
+   "heart": "ve",
+   "note": "In have, v says /v/ and the e is quiet."
+  }
+ ],
+ "sentences": [
+  {
+   "text": "I have a frog.",
+   "pictures": [
+    "🧒🐶",
+    "🧒🐟",
+    "🧒🐸"
+   ],
+   "answer": "🧒🐸"
+  },
+  {
+   "text": "Dan had fun in the fog.",
+   "question": {
+    "q": "Where did Dan have fun?",
+    "options": [
+     "in the sun",
+     "in the fog"
+    ],
+    "answer": "in the fog"
+   }
+  },
+  {
+   "text": "Meg got a big gift.",
+   "pictures": [
+    "👧🐸",
+    "👧🎁",
+    "👦⛺"
+   ],
+   "answer": "👧🎁"
+  }
+ ],
+ "readAndDo": [
+  {
+   "text": "Tap the frog.",
+   "scene": [
+    {
+     "id": "dog",
+     "emoji": "🐶",
+     "label": "dog"
+    },
+    {
+     "id": "fox",
+     "emoji": "🦊",
+     "label": "fox"
+    },
+    {
+     "id": "frog",
+     "emoji": "🐸",
+     "label": "frog"
+    }
+   ],
+   "answer": "frog"
+  }
+ ],
+ "transfer": [
+  "soft",
+  "raft",
+  "drift"
+ ],
+ "alien": [
+  {
+   "word": "fep",
+   "tokens": "f.f e.eh p.p"
+  },
+  {
+   "word": "snof",
+   "tokens": "s.s n.n o.aa f.f"
+  }
+ ],
+ "vocab": [
+  {
+   "word": "fog",
+   "meaning": "Fog is a cloud near the ground. It makes it hard to see."
+  }
+ ]
+}

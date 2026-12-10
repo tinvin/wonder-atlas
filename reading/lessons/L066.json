@@ -1,0 +1,146 @@
+{
+ "id": "L066",
+ "names": [],
+ "oral": [
+  {
+   "type": "count-sounds",
+   "word": "her",
+   "answer": 2
+  },
+  {
+   "type": "rhyme",
+   "word": "sister",
+   "options": [
+    "mister",
+    "silver",
+    "winter"
+   ],
+   "answer": "mister"
+  },
+  {
+   "type": "first-sound",
+   "word": "winter",
+   "options": [
+    "web",
+    "dog",
+    "cat"
+   ],
+   "answer": "web"
+  },
+  {
+   "type": "last-sound",
+   "word": "sister",
+   "options": [
+    "after",
+    "sit",
+    "cat"
+   ],
+   "answer": "after"
+  }
+ ],
+ "blend": [
+  "her",
+  "sister",
+  "winter",
+  "under",
+  "after",
+  "silver"
+ ],
+ "wordLab": [
+  [
+   "her",
+   "herd",
+   "hers"
+  ]
+ ],
+ "spell": [
+  "her",
+  "sister",
+  "winter",
+  "after"
+ ],
+ "tricky": [
+  {
+   "word": "earth",
+   "heart": "ear",
+   "note": "In earth, ear says /er/."
+  }
+ ],
+ "sentences": [
+  {
+   "text": "We live on the earth.",
+   "pictures": [
+    "🌍",
+    "🌙",
+    "☀️"
+   ],
+   "answer": "🌍"
+  },
+  {
+   "text": "Her sister has a silver ring.",
+   "question": {
+    "q": "What does her sister have?",
+    "options": [
+     "a silver ring",
+     "a red hat"
+    ],
+    "answer": "a silver ring"
+   }
+  },
+  {
+   "text": "The cat is under the bed.",
+   "question": {
+    "q": "Where is the cat?",
+    "options": [
+     "under the bed",
+     "on the bed"
+    ],
+    "answer": "under the bed"
+   }
+  }
+ ],
+ "readAndDo": [
+  {
+   "text": "Tap the earth.",
+   "scene": [
+    {
+     "id": "earth",
+     "emoji": "🌍",
+     "label": "earth"
+    },
+    {
+     "id": "sun",
+     "emoji": "☀️",
+     "label": "sun"
+    },
+    {
+     "id": "star",
+     "emoji": "⭐",
+     "label": "star"
+    }
+   ],
+   "answer": "earth"
+  }
+ ],
+ "transfer": [
+  "never",
+  "clever",
+  "river"
+ ],
+ "alien": [
+  {
+   "word": "zerb",
+   "tokens": "z.z er.er b.b"
+  },
+  {
+   "word": "gerk",
+   "tokens": "g.g er.er k.k"
+  }
+ ],
+ "vocab": [
+  {
+   "word": "fern",
+   "meaning": "A fern is a green plant with soft, feathery leaves."
+  }
+ ]
+}

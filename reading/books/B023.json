@@ -1,0 +1,70 @@
+{
+ "id": "B023",
+ "title": "Scrub the Truck",
+ "afterLesson": 35,
+ "theme": "trucks",
+ "genre": "instructions",
+ "names": [],
+ "credit": "Original text and illustrations, Wonder Atlas (Learn to Read).",
+ "readTogether": false,
+ "pages": [
+  {
+   "text": "Get a big tub, a rag and a brush.",
+   "art": "B023-1.svg",
+   "alt": "A metal tub, a yellow rag and a scrubbing brush wait on the grass."
+  },
+  {
+   "text": "Fill the tub and put in some suds.",
+   "art": "B023-2.svg",
+   "alt": "A child fills the tub with water and bubbly suds."
+  },
+  {
+   "text": "Dip the rag in the suds. Scrub the cab of the truck.",
+   "art": "B023-3.svg",
+   "alt": "The child scrubs the blue truck's cab with a soapy rag. The truck has mud on it."
+  },
+  {
+   "text": "Get the brush. Scrub the mud off the back of the truck.",
+   "art": "B023-4.svg",
+   "alt": "The child scrubs mud off the back of the truck with the brush."
+  },
+  {
+   "text": "Fill a big cup. Splash! The suds come off.",
+   "art": "B023-5.svg",
+   "alt": "The child splashes water from a cup and the suds slide off the truck."
+  },
+  {
+   "text": "Look at the truck! No mud, no mess. Well, it is a bit wet!",
+   "art": "B023-6.svg",
+   "alt": "The blue truck is clean and sparkling. The child is a little wet and laughing."
+  }
+ ],
+ "vocab": [
+  {
+   "word": "suds",
+   "meaning": "Suds are the bubbles you get when soap mixes with water."
+  },
+  {
+   "word": "cab",
+   "meaning": "The cab is the part of a truck where the driver sits."
+  }
+ ],
+ "questions": [
+  {
+   "q": "What do you dip in the suds?",
+   "options": [
+    "the rag",
+    "the truck"
+   ],
+   "answer": "the rag"
+  },
+  {
+   "q": "What do you scrub off with the brush?",
+   "options": [
+    "the mud",
+    "the cab"
+   ],
+   "answer": "the mud"
+  }
+ ]
+}

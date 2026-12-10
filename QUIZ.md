@@ -144,7 +144,7 @@ level: 3
 
 - `scripts/quiz-bank.mjs` reads inline questions straight from `content/packs/*` and the files in `content/quizzes/`. `expandPack` in `scripts/sources.mjs` moves a card's questions out of the card, so the importer never sees them, and `packKey` in `scripts/build-cache.mjs` ignores `quiz:` lines, so adding questions to a pack doesn't replay it.
 - `scripts/content.mjs` writes `dist/quiz-bank.js` (`atlasQuizBank.items`): one item per question with `id, type, section, shelf, root, level, skill, ask`, the card IDs it uses (`answer`, `wrong`, `alsoTrue`, `others`, `card`, `order`, `baskets`), and `hint`, `why`, `say`, `truth`, `crop` where they apply. `root` is the section's top-level destination in the compiled taxonomy. A question whose card didn't publish is skipped with a warning; any other problem fails the build.
-- Spoken lines are added to the heading clips, so the browser finds each one's recording in `atlasHeadingNarration[text]`.
+- Spoken lines are added to the heading clips, so the browser finds each one's recording in `atlasHeadingNarration[text]`. A bank published with the queued `quiz` job is narrated by the publisher's feature narration step (docs/atlas-storage.md, Feature narration), which records every bank line, card name and quiz place name that has no clip yet; `npm run narration:check` lists any that are missing. The quiz screens' own lines (home, mystery mix, second try, sticker book, locked game, end, yes/no) are `qz-…` clips from `dist/feature-voice.js`. A missing clip is reported in the console; nothing is spoken in another voice.
 - Every `ask`, `hint`, `why`, `say` and basket name is recorded like a heading (`headingSpeech` in `scripts/narration-text.mjs`, same lock and CI cache). Card names are spoken with the card title clips that already exist.
 - `npm run packs:check` (all packs and quiz files, or the files named) checks quiz lines and files; `node scripts/quiz-bank.mjs check` checks quiz files alone. Errors: unknown card, card without a picture, too few wrong answers (or too few cards in the section to draw them from), a level outside 1–3, level 3 without `wrong:`, spoken limits exceeded, a repeated question, missing `model:`/`generated-at:` in a quiz file, and malformed fields. Warnings: a `pick` above `skill: see` whose `ask` shares a content word with the answer's title or `alt` (the "too easy" smell), a level-1 question with another skill.
 - A section with no questions is valid. Nothing requires a quiz.
@@ -279,7 +279,11 @@ Review pile: boxes 1–5 per question. Right on the first try moves it up a box;
 }
 ```
 
-Passport coordination: a passport feature should read `sectionsDone` from this key instead of hooking the retired deck files.
+Passport coordination: the Wonder Passport does not read `sectionsDone`, which needs half the stars. When any round
+reaches its end screen, `quizPassport` in `quiz.js` records the section and level of every bank question answered in it,
+whatever the score, in the passport's `quizDone` (`wonder-atlas-passport`). A section's quiz is complete when each
+level its live questions offer has been played (`WonderPassport.quizSections()`); generated head-to-head and line-up
+questions don't count. A newly recorded level fires `wonder-passport:quiz` with `{sectionId, levels, finished}`.
 
 ## Rewards
 

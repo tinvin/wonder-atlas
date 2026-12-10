@@ -1,0 +1,152 @@
+{
+ "id": "L062",
+ "names": [
+  "Jen"
+ ],
+ "oral": [
+  {
+   "type": "count-sounds",
+   "word": "toe",
+   "answer": 2
+  },
+  {
+   "type": "rhyme",
+   "word": "pie",
+   "options": [
+    "tie",
+    "pig",
+    "pet"
+   ],
+   "answer": "tie"
+  },
+  {
+   "type": "first-sound",
+   "word": "shoe",
+   "options": [
+    "ship",
+    "sun",
+    "cat"
+   ],
+   "answer": "ship"
+  },
+  {
+   "type": "last-sound",
+   "word": "tied",
+   "options": [
+    "red",
+    "tie",
+    "ten"
+   ],
+   "answer": "red"
+  }
+ ],
+ "blend": [
+  "toe",
+  "pie",
+  "tie",
+  "toes",
+  "flies",
+  "cried"
+ ],
+ "wordLab": [
+  [
+   "pie",
+   "tie",
+   "toe",
+   "doe"
+  ]
+ ],
+ "spell": [
+  "pie",
+  "tie",
+  "toe",
+  "toes"
+ ],
+ "tricky": [
+  {
+   "word": "does",
+   "heart": "oe",
+   "note": "In does, oe says /u/ and s says /z/."
+  },
+  {
+   "word": "shoe",
+   "heart": "oe",
+   "note": "In shoe, oe says /oo/."
+  }
+ ],
+ "sentences": [
+  {
+   "text": "Jen cut the pie.",
+   "pictures": [
+    "👧🥧",
+    "👧🎂",
+    "👦🥧"
+   ],
+   "answer": "👧🥧"
+  },
+  {
+   "text": "Dad ties his shoe.",
+   "pictures": [
+    "👨👟",
+    "👨🥧",
+    "👦🥧"
+   ],
+   "answer": "👨👟"
+  },
+  {
+   "text": "The doe goes to the pond to drink.",
+   "question": {
+    "q": "Where does the doe go?",
+    "options": [
+     "to the pond",
+     "to the hill"
+    ],
+    "answer": "to the pond"
+   }
+  }
+ ],
+ "readAndDo": [
+  {
+   "text": "Tap the shoe.",
+   "scene": [
+    {
+     "id": "shoe",
+     "emoji": "👟",
+     "label": "shoe"
+    },
+    {
+     "id": "tie",
+     "emoji": "👔",
+     "label": "tie"
+    },
+    {
+     "id": "pie",
+     "emoji": "🥧",
+     "label": "pie"
+    }
+   ],
+   "answer": "shoe"
+  }
+ ],
+ "transfer": [
+  "hoe",
+  "lies",
+  "dried"
+ ],
+ "alien": [
+  {
+   "word": "ploe",
+   "tokens": "p.p l.l oe.ow"
+  },
+  {
+   "word": "snie",
+   "tokens": "s.s n.n ie.ay"
+  }
+ ],
+ "vocab": [
+  {
+   "word": "doe",
+   "meaning": "A doe is a mother deer."
+  }
+ ]
+}

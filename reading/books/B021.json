@@ -1,0 +1,65 @@
+{
+ "id": "B021",
+ "title": "Crabs",
+ "afterLesson": 33,
+ "theme": "oceans",
+ "genre": "information",
+ "names": [],
+ "credit": "Original text and illustrations, Wonder Atlas (Learn to Read).",
+ "readTogether": false,
+ "pages": [
+  {
+   "text": "Lots of crabs live in the sand, on rocks and in mud.",
+   "art": "B021-1.svg",
+   "alt": "Three crabs on a beach: one on the sand, one on a gray rock and one in a patch of mud."
+  },
+  {
+   "text": "A crab has ten legs. Two of them can pinch!",
+   "art": "B021-2.svg",
+   "alt": "A close-up of a red crab with eight walking legs and two big claws that can pinch."
+  },
+  {
+   "text": "A crab has a thick shell on its back.",
+   "art": "B021-3.svg",
+   "alt": "A close-up of a crab's hard, shiny shell on its back."
+  },
+  {
+   "text": "When a crab spots a gull, it digs in the sand fast.",
+   "art": "B021-4.svg",
+   "alt": "A gull flies overhead while a crab quickly digs down into the sand to hide."
+  },
+  {
+   "text": "Some crabs are as little as a bug. Some are as big as a big dog!",
+   "art": "B021-5.svg",
+   "alt": "On one side, a tiny crab is about the same size as a bug. On the other side, a huge crab is as big as a dog."
+  }
+ ],
+ "vocab": [
+  {
+   "word": "gull",
+   "meaning": "A gull is a gray and white bird that lives near the sea."
+  },
+  {
+   "word": "pinch",
+   "meaning": "To pinch is to squeeze something hard between two parts."
+  }
+ ],
+ "questions": [
+  {
+   "q": "How many legs does a crab have?",
+   "options": [
+    "ten",
+    "six"
+   ],
+   "answer": "ten"
+  },
+  {
+   "q": "What does a crab do when it spots a gull?",
+   "options": [
+    "It digs in the sand.",
+    "It sits on a rock."
+   ],
+   "answer": "It digs in the sand."
+  }
+ ]
+}

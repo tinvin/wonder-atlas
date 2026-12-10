@@ -1,127 +1,231 @@
+// Reporting a problem with any piece of content: a picture card, a story scene, a quiz question, a
+// reading lesson or book page, or an explorer stop. The control is a small, faint flag that needs a
+// one-second press and hold (keyboard and assistive-technology activation open it directly), then a
+// chosen reason and an explicit send, so a stray tap sends nothing. Reports go to /api/atlas-flags,
+// a private review queue in R2. Nothing about the reader is sent except a random per-browser ID.
 (() => {
-  const endpoint = '/api/atlas-feedback';
-  const dialog = document.getElementById('feedback-dialog');
-  const form = document.getElementById('feedback-form');
-  const title = document.getElementById('feedback-title');
-  const context = document.getElementById('feedback-context');
-  const note = document.getElementById('feedback-note');
-  const status = document.getElementById('feedback-status');
-  const cancel = document.getElementById('feedback-cancel');
-  const editor = document.getElementById('feedback-editor');
-  const pronunciation = document.getElementById('feedback-pronunciation');
-  const page = new URL(location.href);
-  let report, origin, busy = false;
+  const endpoint = '/api/atlas-flags';
+  const HOLD_MS = 1000;
+  const sentKey = 'wonder-atlas-reported';
+  const deviceKey = 'wonder-atlas-device';
+  const dialog = document.getElementById('report-dialog');
+  const form = document.getElementById('report-form');
+  const context = document.getElementById('report-context');
+  const reasonsBox = document.getElementById('report-reasons');
+  const note = document.getElementById('report-note');
+  const status = document.getElementById('report-status');
+  const send = document.getElementById('report-send');
+  const buttons = new Set();
+  let current = null, origin = null, sending = false;
 
-  function editorURL(enabled) {
-    const url = new URL(location.href);
-    if (enabled) url.searchParams.set('editor', '1');
-    else url.searchParams.delete('editor');
-    return url.pathname + url.search + url.hash;
+  const reasons = [
+    ['wrong-picture', 'The picture is wrong or doesn’t match', target => target.image],
+    ['low-quality', 'The picture is blurry, broken or hard to see', target => target.image],
+    ['wrong-fact', 'Something it says is wrong', () => true],
+    ['sounds-wrong', 'The voice sounds wrong or mispronounces a word', target => target.spoken !== false],
+    ['not-relevant', 'It doesn’t belong here', () => true],
+    ['not-for-kids', 'It isn’t right for children', () => true],
+    ['other', 'Something else', () => true]
+  ];
+
+  const randomHex = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, '0')).join('');
+  // One random ID per browser lets the server cap repeats. It is not tied to a person.
+  function device() {
+    try {
+      let id = localStorage.getItem(deviceKey);
+      if (!/^[a-f0-9]{32}$/.test(id ?? '')) {
+        id = randomHex();
+        localStorage.setItem(deviceKey, id);
+      }
+      return id;
+    } catch { return randomHex(); }
+  }
+  function reported() {
+    try { return new Set(JSON.parse(localStorage.getItem(sentKey) || '[]')); } catch { return new Set(); }
+  }
+  const short = (value, max) => typeof value === 'string' ? value.replace(/\s+/g, ' ').trim().slice(0, max) : '';
+  const assetPath = value => {
+    if (typeof value !== 'string' || !value) return '';
+    let path = value;
+    try { path = new URL(value, location.href).pathname; } catch {}
+    path = path.replace(/^\/+/, '');
+    return /^[A-Za-z0-9_][A-Za-z0-9_/.-]{0,199}$/.test(path) && !path.split('/').some(part => part.startsWith('.')) ? path : '';
+  };
+
+  // Turns what a page describes into the report the server accepts. Returns null if nothing is reportable.
+  function normalize(raw) {
+    if (!raw || !raw.kind) return null;
+    const target = String(raw.id ?? '').replace(/[^A-Za-z0-9_.:-]+/g, '-').replace(/^[^A-Za-z0-9]+/, '').slice(0, 120);
+    if (!target) return null;
+    const route = /^#[A-Za-z0-9_/.:-]{0,179}$/.test(raw.route ?? location.hash) ? (raw.route ?? location.hash) : '';
+    return {
+      kind: raw.kind, target, position: short(String(raw.position ?? ''), 40), route,
+      image: assetPath(raw.image), audio: assetPath(raw.audio),
+      title: short(raw.title, 160), text: short(raw.text, 1200), alt: short(raw.alt, 240),
+      spoken: raw.spoken
+    };
+  }
+  const reportKey = report => report.kind + '|' + report.target + '|' + report.position;
+
+  function refreshButton(button) {
+    const report = normalize(button.reportTarget());
+    button.hidden = !report;
+    const done = !!report && reported().has(reportKey(report));
+    button.classList.toggle('is-reported', done);
+    button.setAttribute('aria-disabled', String(done));
+    const label = done ? 'Reported for review. Thank you.' : 'Report a problem with this ' + (button.reportNoun || 'page');
+    button.setAttribute('aria-label', label);
+    button.title = done ? label : 'Press and hold to report a problem';
   }
 
-  function signInURL() {
-    return '/signin-with-chatgpt?return_to=' + encodeURIComponent(editorURL(true));
+  function hint(button, message) {
+    const tip = button.querySelector('.report-flag-tip');
+    tip.textContent = message;
+    button.classList.add('show-tip');
+    clearTimeout(button.tipTimer);
+    button.tipTimer = setTimeout(() => button.classList.remove('show-tip'), 2200);
   }
 
-  editor.addEventListener('focus', () => {
-    if (!editor.dataset.ready) editor.href = editorURL(true);
-  });
-  editor.addEventListener('click', () => {
-    if (editor.dataset.ready === 'signin') editor.href = signInURL();
-    else editor.href = editorURL(editor.dataset.ready !== 'exit');
-  });
-  if (page.searchParams.get('editor') === '1') {
-    editor.textContent = 'Sign in to edit';
-    editor.dataset.ready = 'signin';
-    editor.href = signInURL();
-    editor.target = '_top';
-    fetch(endpoint, {cache: 'no-store'}).then(response => response.json()).then(result => {
-      if (result.editor !== true) return;
-      document.documentElement.classList.add('atlas-editor');
-      editor.dataset.ready = 'exit';
-      editor.textContent = 'Exit editor';
-      editor.href = editorURL(false);
-      editor.removeAttribute('target');
-    }).catch(() => {});
-  }
-
-  function open(kind, details, trigger) {
-    if (!document.documentElement.classList.contains('atlas-editor') || dialog.open) return;
-    origin = trigger;
-    const id = Array.from(crypto.getRandomValues(new Uint8Array(16)), byte => byte.toString(16).padStart(2, '0')).join('');
-    report = {id, kind, ...details,
-      route: /^#[a-z0-9_/-]+$/i.test(location.hash) ? location.hash : undefined,
-      version: document.getElementById('site-build').dateTime};
-    title.textContent = kind === 'photo' ? 'Flag photo' : 'Flag narration';
-    pronunciation.hidden = kind !== 'narration';
-    context.textContent = [report.title, report.scene && 'Picture ' + report.scene].filter(Boolean).join(' · ');
+  function open(button) {
+    if (dialog.open) return;
+    const report = normalize(button.reportTarget());
+    if (!report || reported().has(reportKey(report))) return refreshButton(button);
+    current = report;
+    origin = button;
     form.reset();
-    status.hidden = true;
+    status.textContent = '';
+    reasonsBox.querySelectorAll('label').forEach(label => label.remove());
+    for (const [value, text, applies] of reasons) {
+      if (!applies(report)) continue;
+      const label = document.createElement('label');
+      label.innerHTML = '<input type="radio" name="report-reason"> <span></span>';
+      label.firstChild.value = value;
+      label.lastChild.textContent = text;
+      reasonsBox.appendChild(label);
+    }
+    context.textContent = [report.title, report.position].filter(Boolean).join(' · ');
+    // A modal opened from inside a full-screen element must live in it to be visible.
     const fullscreen = document.fullscreenElement || document.webkitFullscreenElement;
-    (fullscreen || document.body).appendChild(dialog);
+    const host = fullscreen || document.body;
+    if (dialog.parentElement !== host) host.appendChild(dialog);
     dialog.showModal();
+    reasonsBox.querySelector('input').focus();
   }
 
-  function setBusy(value) {
-    busy = value;
-    for (const control of form.querySelectorAll('button,textarea')) control.disabled = value;
+  function cancelHold(button) {
+    clearTimeout(button.holdTimer);
+    button.holdTimer = 0;
+    button.classList.remove('is-holding');
   }
 
-  async function send(reason) {
-    if (busy || !reason || !report) return;
-    setBusy(true);
-    status.hidden = true;
+  // Creates a report control. `target` is called when the control is used and returns what is on
+  // screen: {kind, id, title, text, image, audio, alt, position, route, spoken}. `noun` names it.
+  function button(target, {noun = 'page', className = ''} = {}) {
+    const el = document.createElement('button');
+    el.type = 'button';
+    el.className = ('report-flag ' + className).trim();
+    el.innerHTML = '<svg viewBox="0 0 36 36" aria-hidden="true"><circle class="report-flag-ring" cx="18" cy="18" r="16"/></svg>' +
+      '<span class="report-flag-icon" aria-hidden="true">⚑</span><span class="report-flag-tip" aria-hidden="true"></span>';
+    el.reportTarget = target;
+    el.reportNoun = noun;
+    el.addEventListener('pointerdown', event => {
+      if (!event.isPrimary || event.button !== 0 || el.holdTimer) return;
+      event.stopPropagation();
+      refreshButton(el);
+      if (el.getAttribute('aria-disabled') === 'true') return hint(el, 'Already reported. Thank you!');
+      // Stops text selection and the long-press menu on touch screens while the hold runs.
+      event.preventDefault();
+      el.classList.add('is-holding');
+      el.holdTimer = setTimeout(() => { cancelHold(el); open(el); }, HOLD_MS);
+    });
+    for (const name of ['pointerup', 'pointerleave', 'pointercancel']) {
+      el.addEventListener(name, () => {
+        if (!el.holdTimer) return;
+        cancelHold(el);
+        hint(el, 'Hold to report a problem');
+      });
+    }
+    el.addEventListener('contextmenu', event => event.preventDefault());
+    // Pointer presses are handled by the hold above. Keyboard and assistive-technology activation
+    // reports detail 0, so those open the form directly.
+    el.addEventListener('click', event => {
+      event.stopPropagation();
+      if (event.detail === 0) open(el);
+    });
+    for (const name of ['pointerup', 'touchstart', 'touchend', 'mousedown', 'mouseup']) {
+      el.addEventListener(name, event => event.stopPropagation(), {passive: true});
+    }
+    buttons.add(el);
+    refreshButton(el);
+    return el;
+  }
+
+  // Pages call this after they change what is on screen, so each control shows its current state.
+  function refresh() {
+    for (const el of buttons) {
+      if (!el.isConnected) { buttons.delete(el); continue; }
+      cancelHold(el);
+      refreshButton(el);
+    }
+  }
+
+  document.getElementById('report-cancel').addEventListener('click', () => dialog.close());
+  dialog.addEventListener('cancel', event => { if (sending) event.preventDefault(); });
+  dialog.addEventListener('close', () => {
+    current = null;
+    if (origin?.isConnected) origin.focus({preventScroll: true});
+    origin = null;
+  });
+
+  form.addEventListener('submit', async event => {
+    event.preventDefault();
+    if (sending || !current) return;
+    const reason = new FormData(form).get('report-reason');
+    if (!reason) {
+      status.textContent = 'Choose what is wrong first.';
+      reasonsBox.querySelector('input')?.focus();
+      return;
+    }
+    const report = current;
+    const {spoken, ...fields} = report;
+    sending = true;
+    send.disabled = true;
+    status.textContent = 'Sending…';
+    // Until every server understands reports on all content, also send the fields an older server
+    // reads for picture cards. A newer server ignores them.
+    const legacy = /^[a-z0-9][a-z0-9_-]{0,79}$/.test(fields.target) && fields.image
+      ? {cardId: fields.target, description: fields.text.slice(0, 400)} : {};
     try {
       const response = await fetch(endpoint, {
-        method: 'POST', headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify({...report, reason, note: note.value})
+        method: 'POST', headers: {'content-type': 'application/json'},
+        body: JSON.stringify({...fields, ...legacy, clientId: device(), reason, note: note.value.trim()})
       });
-      if (!response.ok) {
-        throw new Error(response.status === 403 ? 'Sign in as the editor and try again.' : 'Could not send. Try again.');
-      }
-      const confirmation = document.createElement('p');
-      confirmation.className = 'feedback-confirmation';
-      confirmation.setAttribute('role','status');
-      dialog.parentElement.appendChild(confirmation);
+      if (response.status === 429) throw new Error('limit');
+      if (!response.ok) throw new Error('rejected');
+      const done = reported();
+      done.add(reportKey(report));
+      try { localStorage.setItem(sentKey, JSON.stringify([...done].slice(-500))); } catch {}
+      const host = dialog.parentElement;
+      sending = false;
       dialog.close();
-      confirmation.textContent = 'Feedback sent';
-      setTimeout(() => confirmation.remove(), 2500);
+      refresh();
+      const toast = document.createElement('p');
+      toast.className = 'report-confirmation';
+      toast.setAttribute('role', 'status');
+      host.appendChild(toast);
+      toast.textContent = 'Thanks! Sent for review.';
+      setTimeout(() => toast.remove(), 2600);
     } catch (error) {
-      status.textContent = error instanceof TypeError ? 'Could not connect. Try again.' : error.message;
-      status.hidden = false;
+      status.textContent = error.message === 'limit'
+        ? 'Too many reports today. Please try again tomorrow.'
+        : 'Couldn’t send the report. Check your connection and try again.';
     } finally {
-      setBusy(false);
+      sending = false;
+      send.disabled = false;
     }
-  }
-  form.addEventListener('submit', event => {
-    event.preventDefault();
-    send(event.submitter?.value ?? 'accuracy');
   });
-  for (const button of form.querySelectorAll('[name="reason"]')) {
-    button.addEventListener('click', event => {
-      event.preventDefault();
-      send(button.value);
-    });
-  }
-  cancel.addEventListener('click', () => dialog.close());
-  dialog.addEventListener('cancel', event => { if (busy) event.preventDefault(); });
-  dialog.addEventListener('close', () => { report = null; origin?.focus(); });
 
-  function card(kind, item, image, trigger) {
-    const {location: section} = catalog[item.track];
-    const details = {type: 'card', item: item.id || item.name, title: item.name, section: section.id};
-    if (kind === 'photo') {
-      if (!image) return;
-      details.asset = image;
-    } else {
-      const id = 'entry-' + item.track;
-      const generated = typeof atlasSupplementalNarration === 'undefined' ? undefined : atlasSupplementalNarration[id];
-      details.asset = 'audio/' + (generated ?? item.narrationFile ?? id + '.mp3');
-      details.line = [item.description, item.fact].filter(Boolean).join(' ').slice(0,1200);
-      if (activeTrack === id) details.seconds = Math.round(audioPlayer.currentTime * 10) / 10;
-    }
-    open(kind, details, trigger);
-  }
-
-  window.AtlasFeedback = { open, card, isOpen: () => dialog.open };
+  window.AtlasReport = {button, refresh, isOpen: () => dialog.open};
+  // Older page scripts asked this before handling keys.
+  window.AtlasFeedback = {isOpen: () => dialog.open};
 })();
