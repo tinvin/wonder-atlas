@@ -8,7 +8,7 @@ import {maxBrowserChanges} from '../worker/content-store/browser.mjs';
 const itemId = /^[a-z0-9][a-z0-9-]{0,95}$/;
 
 function dataBinding(source, name, shape = 'array') {
-  const value = shape === 'array' ? '\\[[\\s\\S]*?\\n\\]' : '\\{[\\s\\S]*?\\n\\}';
+  const value = shape === 'array' ? '\\[[\\s\\S]*?\\n\\]' : '\\{\\}|\\{[\\s\\S]*?\\n\\}';
   const expression = new RegExp('^(' + name + ' = )(' + value + ');$', 'm');
   const match = expression.exec(source);
   if (!match) throw new Error('Unrecognized generated data format.');
@@ -56,6 +56,7 @@ export function changesFromBuild(source, kind, changes) {
 
 export function updateContent(source, input, publishedAt) {
   const {kind, changes: requested = []} = input;
+  if (kind === 'narration') return mergeSupplemental(source, input);
   const changes = publishedAt && Array.isArray(requested) ? requested.map(change =>
     change.item ? {...change, item:{...change.item, updatedAt:publishedAt}} : change) : requested;
   if (!Array.isArray(changes) || (!changes.length && !input.structure) || changes.length > maxBrowserChanges ||
@@ -150,6 +151,27 @@ function mergeNarration(source, narration, scope) {
     source = binding.format(kind === 'headings' ? Object.fromEntries(Object.entries(binding.items).sort(byKey)) : binding.items);
   }
   return source;
+}
+
+// Feature narration ({kind:'narration', supplemental:{clipId: file}}) sets recorded clips in
+// atlasSupplementalNarration and changes nothing else. Only feature clip IDs are accepted; entries for
+// other clips are kept as they are.
+const featureClipId = /^(?:passport|cutaway|scale)-[a-z0-9]+(?:-[a-z0-9]+)*$/;
+function mergeSupplemental(source, {changes = [], supplemental, structure, narration, sections}) {
+  if (!Array.isArray(changes) || changes.length || structure !== undefined || narration !== undefined || sections !== undefined) {
+    throw new Error('Feature narration changes only recorded clips.');
+  }
+  const entries = supplemental && typeof supplemental === 'object' && !Array.isArray(supplemental) ? Object.entries(supplemental) : [];
+  if (!entries.length || entries.length > maxBrowserChanges) {
+    throw new Error('Supply between 1 and ' + maxBrowserChanges + ' feature clips.');
+  }
+  const binding = dataBinding(source, 'const atlasSupplementalNarration', 'object');
+  for (const [id, file] of entries) {
+    if (!featureClipId.test(id)) throw new Error('Not a feature clip: ' + id);
+    if (typeof file !== 'string' || !clipFile.test(file)) throw new Error('Invalid narration clip for ' + id);
+    binding.items[id] = file;
+  }
+  return binding.format();
 }
 
 // Spoken titles for the selected cards and shelves, and intros for new sections, from a local build.

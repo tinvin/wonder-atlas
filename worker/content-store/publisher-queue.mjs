@@ -3,8 +3,9 @@ import {check, digestPattern, sha256} from './catalog.mjs';
 export const publisherBase = 'publisher/v1/';
 const key = (kind,id) => publisherBase+kind+'/'+id;
 const stages = ['start','read-job','read-release','prepare-card','prepare-story','prepare-structure','prepare-quiz','prepare-reading',
-  'images','narration-cache','narration-setup','narration','narration-upload','publish','complete-job'];
-const reasons = ['timeout','command_failed','api_error','invalid_input','image_preparation','unexpected'];
+  'prepare-narration','images','narration-cache','narration-setup','narration','narration-upload','publish','verify-narration','complete-job'];
+const reasons = ['timeout','command_failed','api_error','invalid_input','image_preparation','narration_missing','unexpected'];
+export const publisherKinds = ['card','story','structure','quiz','reading','narration'];
 
 const validId = id => check(typeof id==='string' && digestPattern.test(id),400,'Invalid publishing job ID.');
 const getJson = async (store,kind,id) => (await store.get(key(kind,id)))?.json();
@@ -12,12 +13,21 @@ const runUrl = run => /^\d+$/.test(String(run)) ? 'https://github.com/tinvin/won
 
 export async function enqueuePublisher(store,source) {
   const entry=JSON.parse(new TextDecoder().decode(source));
-  check(entry && ['card','story','structure','quiz','reading'].includes(entry.kind) && typeof entry.name==='string' &&
+  check(entry && publisherKinds.includes(entry.kind) && typeof entry.name==='string' &&
     /^[a-z0-9-]{1,96}\.(md|json)$/.test(entry.name) && typeof entry.source==='string',422,'Invalid publishing job.');
   const id=await sha256(source);
   await store.put(key('sources',id),source,null);
-  if (!(await store.get(key('receipts',id)))) await store.put(key('pending',id),id,null);
-  return {id};
+  const pending=!(await store.get(key('receipts',id)));
+  if (pending) await store.put(key('pending',id),id,null);
+  return {id,pending};
+}
+
+// The feature narration job for one browser release and code revision. Queued by the publisher's own
+// Actions identity, so each new release or revision is checked once; a finished job is not queued again.
+export function narrationJob(release,revision) {
+  check(digestPattern.test(release ?? '') && /^[a-f0-9]{40}$/.test(revision ?? ''),422,'Invalid narration job.');
+  return new TextEncoder().encode(JSON.stringify({kind:'narration',name:'feature-narration.json',
+    source:JSON.stringify({release,revision})}));
 }
 
 // Receipts are authoritative, including jobs completed before progress was introduced.

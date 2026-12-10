@@ -5,7 +5,7 @@ import {Catalog, ContentError, idPattern} from './content-store/catalog.mjs';
 import {r2Store} from './content-store/r2.mjs';
 import {flagRoute} from './flags.mjs';
 import {publishFrontend,frontendAsset,frontendStatus} from './frontend.mjs';
-import {publisherStatus,publisherProgress,publisherComplete,publisherList,enqueuePublisher,publisherDispatch} from './content-store/publisher-queue.mjs';
+import {publisherStatus,publisherProgress,publisherComplete,publisherList,enqueuePublisher,publisherDispatch,narrationJob} from './content-store/publisher-queue.mjs';
 
 const githubIssuer = 'https://token.actions.githubusercontent.com';
 const githubAudience = 'https://dj-wonder-atlas.vinm286.chatgpt.site/atlas-release';
@@ -593,6 +593,14 @@ async function actionsPublisher(request,env,identity) {
   const storage=r2Store(env.BUCKET);
   const base='publisher/v1/';
   if (resource==='queue') {
+    if (method==='POST' && !id) {
+      // The only job Actions may queue itself: feature narration for the active release and this revision.
+      const input=await bodyJSON(request,256);
+      require(input?.kind==='narration' && Object.keys(input).length===1,'Actions can queue feature narration only.',403);
+      const active=await new BrowserProjection(storage,new Catalog(storage)).status();
+      require(active?.enabled,'An active browser release is required.',409);
+      return json(await enqueuePublisher(storage,narrationJob(active.id,identity.sha)),202);
+    }
     if (method==='GET' && !id) {
       const page=await env.BUCKET.list({prefix:base+'pending/',limit:20});
       const ids=page.objects.map(object=>object.key.slice((base+'pending/').length));
@@ -635,9 +643,10 @@ async function actionsPublisher(request,env,identity) {
   const pending= url.searchParams.get('job');
   require(hash.test(pending ?? '') && await storage.get(base+'pending/'+pending),'Publishing job is not pending.',403);
   const validRecord=resource==='records' && /^browser-[a-f0-9]{64}$/.test(id ?? '');
+  // Feature narration reads the explorer datasets; the publisher can never change them.
   const permitted=(resource==='browser-release' && !id && ['GET','POST'].includes(method)) ||
     (resource==='browser-preview' && !id && method==='GET' &&
-      /^(?:\/(?:audio|media)\/|\/(?:atlas-content|stories-data|quiz-bank|reading-data)\.js$)/.test(url.searchParams.get('path') ?? '')) ||
+      /^(?:\/(?:audio|media)\/|\/(?:atlas-content|stories-data|quiz-bank|reading-data|cutaway-data|how-it-works-data|scale-data)\.js$)/.test(url.searchParams.get('path') ?? '')) ||
     (resource==='blobs' && hash.test(id ?? '') && !action && method==='PUT') ||
     (validRecord && (!action && ['GET','PUT'].includes(method) || action==='media' && method==='GET'));
   require(permitted,'Publisher operation is outside its scope.',403);

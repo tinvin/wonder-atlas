@@ -190,3 +190,35 @@ the manifest, actual data, artwork or narration to public Git.
 Frontend Actions deploy on main pushes that change the code shell; Worker
 deployments require Sites. The hourly Sites reconciliation covers Worker
 revisions, not routine frontend pushes. Content releases remain independent.
+
+## Feature narration
+
+Features that speak short lines (Wonder Passport stamps, cutaways, how-it-works
+machines, Scale Explorer checkpoints) play only recorded clips listed in
+`atlasSupplementalNarration` in `atlas-content.js`. They never fall back to the
+device voice or to text only, so every line needs a clip in the live release.
+
+- **Lines.** `scripts/feature-narration.mjs` reads them from the same code and
+  data the browser runs: `stampNarration` in `dist/passport-store.js` with the
+  release's `atlasTaxonomy`, `CutawayCore.narration()` from the release's
+  `cutaway-data.js` and `how-it-works-data.js`, and `ScaleCore.narration()`
+  from `scale-data.js` when the dataset has it. Clip IDs start with `passport-`,
+  `cutaway-` or `scale-`; files are `<clip id>-<script hash>.mp3`.
+- **Recording.** Every run of the publisher workflow starts with *Record feature
+  narration* (`node scripts/atlas-actions-publish.mjs --narration`). It asks the
+  Worker to queue a `narration` job for the active release and the workflow's
+  revision (`POST /api/atlas-actions/queue` with `{"kind":"narration"}`; a
+  finished job for the same pair is not queued again), then records each
+  missing or changed line with the Kokoro voice, `narration-voice.json` and
+  the private pronunciation dictionary. A clip whose script hash matches the
+  published index, or the R2 narration cache, is reused. The job publishes the
+  audio and the updated index as one release (up to 95 clips; a longer list is
+  finished by follow-up jobs in the same step) and fails unless every line has
+  a clip whose audio is in the release.
+- **Triggers.** Frontend pushes: the frontend deploy requests a publisher run
+  and waits for its narration step before the new shell goes live
+  (`scripts/await-feature-narration.mjs`). Data changes: publishing an explorer
+  dataset creates a release, which the next publisher run (scheduled, or any
+  dispatch) narrates. On demand: `gh workflow run atlas-content.yml`.
+- **Check.** `npm run narration:check` (with `ATLAS_CONTENT_TOKEN`) lists every
+  feature line without a recorded clip in the live release and exits non-zero.

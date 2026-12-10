@@ -282,6 +282,20 @@ test('migration and export CLI round-trip checked bytes through the Worker', asy
     const again = await publishContent(operator, {...delta, source, expected, assets:[]}, directory, [authored]);
     expected = again.release;
   }
+
+  // Feature narration adds recorded clips to the live bundle's supplemental index with their audio.
+  const narrated = 'const atlasSupplementalNarration = {\n  "quiz-one": "quiz-one.mp3"\n};\nconst atlasContentSections = [\n];\n';
+  await publishFiles([['atlas-content.js', narrated]]);
+  const clip = ['audio/cutaway-teapot-222222222222.mp3', 'clip bytes'];
+  await writeFile(join(directory, clip[0]), clip[1]);
+  const before = await (await operator('browser-release')).json();
+  const narration = await publishContent(operator, {kind:'narration', source:'narration fixture', expected:before.id, changes:[],
+    supplemental:{'cutaway-teapot':'cutaway-teapot-222222222222.mp3'}, bundleLicense:license,
+    assets:[{path:clip[0], sha256:await sha256(encode(clip[1])), license}]}, directory);
+  assert.equal(narration.uploadedMedia, 1);
+  assert.equal(await (await worker.fetch(new Request(origin+'/atlas-content.js'),env)).text(),
+    narrated.replace('"quiz-one.mp3"', '"quiz-one.mp3",\n  "cutaway-teapot": "cutaway-teapot-222222222222.mp3"'));
+  assert.equal(await (await worker.fetch(new Request(origin+'/'+clip[0]),env)).text(), clip[1]);
 });
 
 test('reviewed R2 data updates the existing browser shell and offline manifest without rebuilding', async () => {
@@ -738,6 +752,35 @@ test('the queued publisher pins the replacement repo ID and keeps authoring data
   assert.equal((await request('publish-queue',{method:'POST',body:JSON.stringify(quiz)})).status,202);
   assert.equal((await request('publish-queue',{method:'POST',body:JSON.stringify({...quiz,kind:'reading',name:'reading-data.json'})})).status,202);
   assert.equal((await request('publish-queue',{method:'POST',body:JSON.stringify({...quiz,kind:'other'})})).status,422);
+
+  // Feature narration: the publisher queues its own job, one per active release and code revision.
+  const narrate=(variations={},body={kind:'narration'})=>call('queue',variations,{method:'POST',body:JSON.stringify(body)});
+  assert.equal((await narrate()).status,409,'no active browser release yet');
+  const active='d'.repeat(64);
+  await bucket.put('browser/v1/releases/'+active,JSON.stringify({id:active,enabled:true,audience:'owner',files:{},publishedAt:new Date().toISOString()}));
+  await bucket.put('browser/v1/active.json',JSON.stringify({id:active}));
+  assert.equal((await narrate({},{kind:'card'})).status,403);
+  assert.equal((await narrate({},{kind:'narration',source:'x'})).status,403);
+  assert.equal((await narrate({environment:'test'})).status,403);
+  const queued=await narrate();
+  assert.equal(queued.status,202);
+  const narration=await queued.json();
+  assert.equal(narration.pending,true);
+  assert.deepEqual(await (await narrate()).json(),narration);
+  assert.notEqual((await (await narrate({sha:'e'.repeat(40)})).json()).id,narration.id,'a new revision is checked again');
+  const source=await (await call('queue/'+narration.id)).json();
+  assert.equal(source.kind,'narration');
+  assert.deepEqual(JSON.parse(source.source),{release:active,revision:'a'.repeat(40)});
+  assert.equal((await (await request('publish-queue/'+narration.id)).json()).kind,'narration');
+  // It may read the explorer datasets of the release, never change them.
+  assert.notEqual((await call('browser-preview?path=%2Fcutaway-data.js&job='+narration.id)).status,403);
+  assert.notEqual((await call('browser-preview?path=%2Fhow-it-works-data.js&job='+narration.id)).status,403);
+  assert.notEqual((await call('browser-preview?path=%2Fscale-data.js&job='+narration.id)).status,403);
+  assert.equal((await call('browser-release?job='+narration.id,{},{method:'POST',body:JSON.stringify({expected:active,
+    changes:[{path:'/cutaway-data.js',record:'browser-'+'0'.repeat(64)}]})})).status,403);
+  assert.equal((await call('queue/'+narration.id+'/progress',{},{method:'POST',body:JSON.stringify({stage:'verify-narration',status:'failed',reason:'narration_missing'})})).status,200);
+  assert.equal((await call('queue/'+narration.id,{},{method:'POST',body:JSON.stringify({release:active})})).status,200);
+  assert.deepEqual(await (await narrate()).json(),{id:narration.id,pending:false},'a finished check is not queued again');
 });
 
 test('historical queue receipts are visible through both agent API and owner MCP', async ()=>{

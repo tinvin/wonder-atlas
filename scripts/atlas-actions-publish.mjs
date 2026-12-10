@@ -1,5 +1,6 @@
 import {execFileSync} from 'node:child_process';
 import {copyFile, mkdir, mkdtemp, readFile, rm, writeFile} from 'node:fs/promises';
+import {readFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {basename, dirname, join} from 'node:path';
 import {fileURLToPath} from 'node:url';
@@ -11,6 +12,7 @@ import {commandDetail} from './publish-diagnostics.mjs';
 import {readPack, readStory} from './sources.mjs';
 import {cardSpeech, headingSpeech, sectionSpeech, recordingInput, speechHash, speechPlans, storySpeech} from './narration-text.mjs';
 import {storyFingerprint} from './story-review.mjs';
+import {absentAudio, featureLines, narrationPlan, readBinding as contentBinding, releaseSources, verifyRelease} from './feature-narration.mjs';
 import {checkStory} from './check-stories.mjs';
 import {validProvenance} from '../worker/index.mjs';
 
@@ -21,6 +23,7 @@ const slug = /^[a-z0-9-]{1,96}$/;
 const localImage = /^media\/(?:[a-z0-9_-]+\/)*[a-z0-9_-]+\.webp$/;
 const jsonHeaders = {'content-type':'application/json'};
 const fetchOptions = (timeoutMs=60000) => ({redirect:'error',signal:AbortSignal.timeout(timeoutMs)});
+const voice = JSON.parse(readFileSync(join(root,'scripts/narration-voice.json'),'utf8'));
 const run = (cwd,command,args,input)=>execFileSync(command,args,{cwd,input,stdio:['pipe','pipe','pipe'],
   timeout:25*60*1000,maxBuffer:12*1024*1024});
 
@@ -226,6 +229,47 @@ async function prepareStory(request,folder,dist,file,taxonomy,review,report) {
   return {changes:[{id:story.id,item:story}],assets,provenance:story.provenance};
 }
 
+// Feature narration (job kind 'narration', queued by the publisher itself for each release and code
+// revision): records every passport, cutaway, how-it-works and Scale Explorer line that has no clip in
+// the release, or whose words or voice changed, and adds it to atlasSupplementalNarration. Lines come
+// from dist/passport-store.js in this checkout and the explorer datasets in the release. Recordings are
+// reused by script hash from the published index and the narration cache. A release takes at most
+// limit media files, so a longer list is finished by the next job (more: true).
+async function prepareNarration(request,folder,dist,limit,report) {
+  const sources = await releaseSources(request);
+  const passportStore = await readFile(join(root,'dist/passport-store.js'),'utf8');
+  const lines = featureLines({passportStore,taxonomy:sources.taxonomy,data:sources.data});
+  const plans = speechPlans(Object.values(lines));
+  const {keep,record} = narrationPlan(lines,sources.index,plans);
+  // An index entry whose audio is not in the release is recorded again under its current name.
+  const absent = await absentAudio(request,Object.values(keep));
+  for (const [id,file] of Object.entries(keep)) {
+    if (!absent.has(file)) continue;
+    const text = lines[id], plan = plans.get(text), scriptHash = speechHash(plan);
+    record.push({id,text,plan,scriptHash,file:id+'-'+scriptHash.slice(0,12)+'.mp3'});
+  }
+  // Counts only: clip IDs can name private routes and must stay out of public logs.
+  console.log('feature lines',Object.keys(lines).length,'to record',record.length);
+  const batch = record.slice(0,limit);
+  const result = {lines,plans,index:sources.index,more:record.length>batch.length};
+  if (!batch.length) return result;
+  const texts = [...new Set(batch.map(clip=>clip.text))];
+  await report('narration-cache');
+  const files = await clips(request,folder,texts,new Set(texts),report);
+  const assets = [], supplemental = {};
+  for (const {id,text,file} of batch) {
+    const path = 'audio/'+file;
+    if (!assets.some(asset=>asset.path===path)) {
+      const bytes = await readFile(join(folder,files.get(text)));
+      await writeAsset(dist,path,bytes);
+      assets.push({path,sha256:hash(bytes)});
+    }
+    supplemental[id] = file;
+  }
+  return {...result,changes:[],assets,supplemental,
+    provenance:{model:voice.model.replace(/\.onnx$/,'')+' '+voice.voice,generatedAt:new Date().toISOString()}};
+}
+
 function readStructure(source,active) {
   const value = JSON.parse(source);
   if (value.kind!=='structure' || !value.structure || !validProvenance(value.provenance) ||
@@ -240,6 +284,7 @@ function reason(error) {
   if (/^Publishing API returned HTTP \d+\.$/.test(error.message)) return 'api_error';
   if (error.message==='Some submitted images could not be prepared.') return 'image_preparation';
   if (/^(Invalid|Unknown|No cards|Card needs|Use an existing|Split large)/.test(error.message)) return 'invalid_input';
+  if (error.message==='Feature narration is incomplete.') return 'narration_missing';
   return 'unexpected';
 }
 
@@ -264,7 +309,7 @@ async function publishJob(id) {
   try {
     await report('read-job');
     const job = await (await request('queue/'+id)).json();
-    if (!['card','story','structure','quiz','reading'].includes(job.kind) || !/^[a-z0-9-]{1,96}\.(?:md|json)$/.test(job.name)) throw new Error('Invalid source filename.');
+    if (!['card','story','structure','quiz','reading','narration'].includes(job.kind) || !/^[a-z0-9-]{1,96}\.(?:md|json)$/.test(job.name)) throw new Error('Invalid source filename.');
     await report('read-release');
     const active = await (await request('browser-release')).json();
     if (!active?.enabled) throw new Error('Browser release is unavailable.');
@@ -281,6 +326,26 @@ async function publishJob(id) {
     const base = await (await request('browser-preview?path=/atlas-content.js')).text();
     const taxonomy = readBinding(base,'const atlasTaxonomy');
     await report('prepare-'+job.kind);
+    if (job.kind==='narration') {
+      const limit = Math.min(active.maxChanges ?? 24,96)-1;
+      const edits = await prepareNarration(request,folder,dist,limit,report);
+      let release = active.id, index = edits.index;
+      if (edits.supplemental) {
+        await report('publish');
+        release = (await publishContent(request,{kind:'narration',source:id,expected:active.id,changes:[],
+          assets:edits.assets,supplemental:edits.supplemental,provenance:{...edits.provenance,source:id}},dist)).release;
+        index = contentBinding(await (await request('browser-preview?path=/atlas-content.js')).text(),'atlasSupplementalNarration');
+      }
+      if (!edits.more) {
+        // The release this job leaves live must carry a clip for every feature line.
+        await report('verify-narration');
+        if ((await verifyRelease(request,edits.lines,index,edits.plans)).length) throw new Error('Feature narration is incomplete.');
+      }
+      await report('complete-job');
+      await request('queue/'+id,{method:'POST',body:JSON.stringify({release}),headers:jsonHeaders});
+      console.log(id,release,edits.more ? 'more feature clips to record' : 'feature narration complete');
+      return {ok:true,more:edits.more};
+    }
     const edits = job.kind==='quiz' ? readQuiz(job.source,active.id)
       : job.kind==='reading' ? readReading(job.source,active.id)
       : job.kind==='structure' ? readStructure(job.source,active.id) : job.kind==='card' ? await prepareCards(request,folder,dist,file,
@@ -294,30 +359,57 @@ async function publishJob(id) {
     await report('complete-job');
     await request('queue/'+id,{method:'POST',body:JSON.stringify({release:result.release}),headers:jsonHeaders});
     console.log(id,result.release);
+    return {ok:true};
   } catch (error) {
     const code=reason(error);
     const detail=commandDetail(error);
     console.error(id,'failed at',stage+':',code+(detail?' ('+detail+')':''));
     await progress('failed',code);
     process.exitCode = 1;
+    return {ok:false};
   } finally {
     delete process.env.ATLAS_PRONUNCIATION_FILE;
     await rm(folder,{recursive:true,force:true});
   }
 }
 
+// Queues (or finds) the feature narration job for the active release and this revision and runs it,
+// then the follow-up jobs while clips remain. Fails unless every feature line ends up recorded.
+async function narrateFeatures() {
+  for (let round=0; round<6; round++) {
+    const response = await actionsRequest()('queue',{method:'POST',body:JSON.stringify({kind:'narration'}),headers:jsonHeaders});
+    const {id,pending} = await response.json();
+    if (!/^[a-f0-9]{64}$/.test(id ?? '')) throw new Error('Invalid queue response.');
+    // A completed job for this release and revision already verified every clip.
+    if (pending===false) {
+      console.log(id,'feature narration already complete');
+      return;
+    }
+    const result = await publishJob(id);
+    if (!result.ok) return;
+    if (!result.more) return;
+  }
+  console.error('Feature narration did not finish.');
+  process.exitCode = 1;
+}
+
 try {
-  const id = process.argv[2];
-  if (id && !/^[a-f0-9]{64}$/.test(id)) throw new Error('Invalid job ID.');
-  // A dispatch for one job also drains the rest of the queue: GitHub cancels a pending
-  // run when a newer one joins the publisher's concurrency group, so a job's own
-  // dispatch may never run.
-  const queued = (await (await actionsRequest()('queue')).json()).ids;
-  if (!Array.isArray(queued)) throw new Error('Invalid queue response.');
-  const ids = id && queued.includes(id) ? [id,...queued.filter(job=>job!==id)] : queued;
-  for (const job of ids) {
-    if (!/^[a-f0-9]{64}$/.test(job)) throw new Error('Invalid queue response.');
-    await publishJob(job);
+  if (process.argv[2]==='--narration') {
+    if (process.argv.length>3) throw new Error('Invalid job ID.');
+    await narrateFeatures();
+  } else {
+    const id = process.argv[2];
+    if (id && !/^[a-f0-9]{64}$/.test(id)) throw new Error('Invalid job ID.');
+    // A dispatch for one job also drains the rest of the queue: GitHub cancels a pending
+    // run when a newer one joins the publisher's concurrency group, so a job's own
+    // dispatch may never run.
+    const queued = (await (await actionsRequest()('queue')).json()).ids;
+    if (!Array.isArray(queued)) throw new Error('Invalid queue response.');
+    const ids = id && queued.includes(id) ? [id,...queued.filter(job=>job!==id)] : queued;
+    for (const job of ids) {
+      if (!/^[a-f0-9]{64}$/.test(job)) throw new Error('Invalid queue response.');
+      await publishJob(job);
+    }
   }
 } catch (error) {
   console.error('Publisher queue failed:',reason(error));

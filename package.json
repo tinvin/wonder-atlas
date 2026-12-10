@@ -2,7 +2,7 @@
   "name": "wonder-atlas",
   "private": true,
   "scripts": {
-    "test": "node --test scripts/check-public-content.test.mjs scripts/content-store.test.mjs scripts/offline.test.mjs scripts/check-packs.test.mjs scripts/check-stories.test.mjs scripts/taxonomy.test.mjs scripts/restore-published-narration.test.mjs scripts/sources.test.mjs scripts/roadmap.test.mjs scripts/pipeline.test.mjs scripts/review-flags.test.mjs scripts/flags.test.mjs scripts/reading.test.mjs scripts/quiz-bank.test.mjs scripts/quiz-logic.test.mjs scripts/scale.test.mjs scripts/cutaways.test.mjs scripts/narration-delta.test.mjs scripts/deploy-plan.test.mjs scripts/authoring-tree.test.mjs scripts/atlas-quiz.test.mjs scripts/atlas-reading.test.mjs scripts/discovery-core.test.mjs scripts/publish-diagnostics.test.mjs scripts/passport-store.test.mjs scripts/passport-page.test.mjs scripts/passport-moment.test.mjs && node scripts/reading.mjs check && python3 scripts/pronunciation.py",
+    "test": "node --test scripts/check-public-content.test.mjs scripts/content-store.test.mjs scripts/offline.test.mjs scripts/check-packs.test.mjs scripts/check-stories.test.mjs scripts/taxonomy.test.mjs scripts/restore-published-narration.test.mjs scripts/sources.test.mjs scripts/roadmap.test.mjs scripts/pipeline.test.mjs scripts/review-flags.test.mjs scripts/flags.test.mjs scripts/reading.test.mjs scripts/quiz-bank.test.mjs scripts/quiz-logic.test.mjs scripts/scale.test.mjs scripts/cutaways.test.mjs scripts/narration-delta.test.mjs scripts/feature-narration.test.mjs scripts/deploy-plan.test.mjs scripts/authoring-tree.test.mjs scripts/atlas-quiz.test.mjs scripts/atlas-reading.test.mjs scripts/discovery-core.test.mjs scripts/publish-diagnostics.test.mjs scripts/passport-store.test.mjs scripts/passport-page.test.mjs scripts/passport-moment.test.mjs && node scripts/reading.mjs check && python3 scripts/pronunciation.py",
     "content:build": "node scripts/content.mjs build",
     "storage": "node scripts/atlas-storage.mjs",
     "test:storage": "node --test scripts/content-store.test.mjs",
@@ -12,6 +12,7 @@
     "build": "npm run build:shell",
     "content:import": "python3 scripts/import-content-pack.py",
     "content:release": "node scripts/ingest-images.mjs && node scripts/story-images.mjs && npm run content:narrate && npm run stories:narrate && npm run build:content && npm run content:check && npm run stories:check",
+    "narration:check": "node scripts/feature-narration.mjs check",
     "stories:narrate": "node scripts/stories.mjs narrate",
     "stories:build": "node scripts/stories.mjs build",
     "stories:check": "node scripts/stories.mjs check",
