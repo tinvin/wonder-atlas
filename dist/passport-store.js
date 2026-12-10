@@ -266,15 +266,214 @@ function createStore(storage,now){
  };
 }
 
+// ----- Stamps -----
+// Stamps are data, derived from the live catalog: one per shelf (every card heard), one per section
+// quiz (every offered level played) and one per story (played to its end). Each belongs to exactly one
+// hub, the top of its route's parent chain in the compiled taxonomy; stories without a known related
+// route belong to the 'stories' hub. Awarding is a pure function of the passport state and the
+// catalog. Earned stamps are never revoked, never expire and never count down: new cards, levels or
+// renamed shelves leave them earned. There are no streaks, daily goals or reminders.
+var STAMP_KINDS=['shelf','quiz','story'];
+var STORIES_HUB='stories';
+var STAMP_TEXT={
+ shelf:{line:'You listened to every card on this shelf!',todo:function(t){return 'Listen to every card on '+t;}},
+ quiz:{line:'You played every quiz level here!',todo:function(t){return 'Play every quiz level for '+t;}},
+ story:{line:'You listened to a whole story!',todo:function(t){return 'Listen to '+t+' all the way to the end';}}
+};
+
+function stampId(kind,key){return kind+':'+key;}
+function stampKind(id){
+ var kind=isId(id)?id.slice(0,id.indexOf(':')):'';
+ return STAMP_KINDS.indexOf(kind)>=0?kind:null;
+}
+
+// taxonomy: {roots, parents, aliases, titles, hubs} as compiled into atlas-content.js (all optional).
+function taxonomyParts(taxonomy){
+ var t=isPlain(taxonomy)?taxonomy:{};
+ return {roots:Array.isArray(t.roots)?t.roots:[],parents:isPlain(t.parents)?t.parents:{},
+  aliases:isPlain(t.aliases)?t.aliases:{},titles:isPlain(t.titles)?t.titles:{},hubs:Array.isArray(t.hubs)?t.hubs:[]};
+}
+function canonicalRoute(t,route){return isId(route)&&own(t.aliases,route)&&isId(t.aliases[route])?t.aliases[route]:route;}
+function knownRoute(t,route){return own(t.parents,route)||t.roots.indexOf(route)>=0;}
+
+// The hub (top-level route) a route belongs to; an unknown route is its own hub.
+function hubOf(taxonomy,route){
+ var t=taxonomyParts(taxonomy),current=canonicalRoute(t,route),seen=Object.create(null);
+ while(isId(current)&&own(t.parents,current)&&isId(t.parents[current])&&!seen[current]){
+  seen[current]=true;current=t.parents[current];
+ }
+ return current;
+}
+function routeTitle(t,route){
+ if(own(t.titles,route)&&isId(t.titles[route]))return t.titles[route];
+ for(var i=0;i<t.hubs.length;i++)if(isPlain(t.hubs[i])&&t.hubs[i].id===route&&isId(t.hubs[i].title))return t.hubs[i].title;
+ return route;
+}
+// The hub a story belongs to: that of its first related route the taxonomy knows.
+function storyHub(taxonomy,story){
+ var t=taxonomyParts(taxonomy),related=isPlain(story)&&Array.isArray(story.relatedWorlds)?story.relatedWorlds:[];
+ for(var i=0;i<related.length;i++){
+  var route=canonicalRoute(t,related[i]);
+  if(isId(route)&&knownRoute(t,route))return hubOf(t,route);
+ }
+ return STORIES_HUB;
+}
+
+// Hub order: the taxonomy roots, then hubs met only in stamps (first seen), then 'stories'.
+function hubOrder(taxonomy,hubs){
+ var t=taxonomyParts(taxonomy),out=uniq(t.roots,isId),extra=uniq(hubs,isId);
+ for(var i=0;i<extra.length;i++)if(extra[i]!==STORIES_HUB&&out.indexOf(extra[i])<0)out.push(extra[i]);
+ if(extra.indexOf(STORIES_HUB)>=0&&out.indexOf(STORIES_HUB)<0)out.push(STORIES_HUB);
+ return out;
+}
+
+function stampDef(kind,key,hub,title,place,route,href,subject,requirement){
+ var text=STAMP_TEXT[kind];
+ return {id:stampId(kind,key),kind:kind,hub:hub,title:title,place:place,route:route,href:href,
+  line:text.line,todo:text.todo(title),
+  narration:{clip:'passport-'+kind,hubClip:'passport-'+kind+'-'+hub,text:text.line},
+  art:{frame:'stamp-'+kind,subject:subject},
+  requirement:requirement};
+}
+
+// Every stamp the live catalog offers, ordered by hub (taxonomy order), then kind (shelf, quiz,
+// story), then catalog order. catalog: {taxonomy, shelves:[{route,title,cardIds}],
+// quizzes:[{id (section route),levels}], stories:[{id,title,relatedWorlds}]}.
+// Empty shelves, sections without levels and duplicate ids are skipped.
+function stampDefinitions(catalog){
+ var c=isPlain(catalog)?catalog:{},t=taxonomyParts(c.taxonomy),defs=[],seen=Object.create(null),i;
+ function add(def){if(!seen[def.id]){seen[def.id]=true;defs.push(def);}}
+ var shelves=Array.isArray(c.shelves)?c.shelves:[];
+ for(i=0;i<shelves.length;i++){
+  var shelf=shelves[i];
+  if(!isPlain(shelf)||!isId(shelf.route)||!isId(shelf.title))continue;
+  var cards=uniq(shelf.cardIds,isId);
+  if(!cards.length)continue;
+  var route=canonicalRoute(t,shelf.route);
+  add(stampDef('shelf',shelfId(route,shelf.title),hubOf(t,route),shelf.title,routeTitle(t,route),route,'#'+route,
+   'card:'+cards[0],{cardIds:cards}));
+ }
+ var quizzes=Array.isArray(c.quizzes)?c.quizzes:[];
+ for(i=0;i<quizzes.length;i++){
+  var quiz=quizzes[i];
+  if(!isPlain(quiz)||!isId(quiz.id))continue;
+  var levels=uniq(quiz.levels,isLevel);
+  if(!levels.length)continue;
+  var section=canonicalRoute(t,quiz.id),name=routeTitle(t,section);
+  add(stampDef('quiz',section,hubOf(t,section),name,name,section,'#quiz/'+section,'section:'+section,{section:quiz.id,levels:levels}));
+ }
+ var stories=Array.isArray(c.stories)?c.stories:[];
+ for(i=0;i<stories.length;i++){
+  var story=stories[i];
+  if(!isPlain(story)||!isId(story.id))continue;
+  var hub=storyHub(t,story),title=isId(story.title)?story.title:story.id;
+  add(stampDef('story',story.id,hub,title,routeTitle(t,hub),null,'#story/'+story.id,'story:'+story.id,{storyId:story.id}));
+ }
+ var order=hubOrder(t,defs.map(function(d){return d.hub;}));
+ return defs.map(function(def,index){return {def:def,index:index};}).sort(function(a,b){
+  return order.indexOf(a.def.hub)-order.indexOf(b.def.hub)||
+   STAMP_KINDS.indexOf(a.def.kind)-STAMP_KINDS.indexOf(b.def.kind)||a.index-b.index;
+ }).map(function(entry){return entry.def;});
+}
+
+// Whether the passport state meets a stamp's requirement now.
+function stampMet(def,state){
+ var s=normalize(state)||fresh(),r=isPlain(def)&&isPlain(def.requirement)?def.requirement:{};
+ if(!isPlain(def))return false;
+ if(def.kind==='shelf')return shelfProgress(r.cardIds,s.heardCards).finished;
+ if(def.kind==='quiz')return isId(r.section)&&quizProgress(r.levels,own(s.quizDone,r.section)?s.quizDone[r.section]:[]).finished;
+ if(def.kind==='story')return s.storiesDone.indexOf(r.storyId)>=0;
+ return false;
+}
+
+// The stamps newly earned by this state, in definition order. Already-earned stamps never repeat.
+function stampsDue(defs,state){
+ var s=normalize(state)||fresh(),out=[];
+ if(!Array.isArray(defs))return out;
+ for(var i=0;i<defs.length;i++)if(isPlain(defs[i])&&!own(s.stamps,defs[i].id)&&stampMet(defs[i],s))out.push(defs[i]);
+ return out;
+}
+
+// Awards every due stamp through the store (idempotent); returns the newly earned definitions.
+function awardStamps(store,defs){
+ var due=stampsDue(defs,store.state),out=[];
+ for(var i=0;i<due.length;i++)if(store.award(due[i].id))out.push(due[i]);
+ return out;
+}
+
+// The passport grouped by hub for display: [{hub, title, stamps:[def + {earned, date}]}].
+// Earned stamps the catalog no longer offers (a renamed shelf, a retired story) stay in the
+// passport as {id, kind, hub, earned:true, retired:true}, in their hub when it can be told.
+function passportBook(defs,state,taxonomy){
+ var s=normalize(state)||fresh(),t=taxonomyParts(taxonomy),groups=Object.create(null),known=Object.create(null),hubs=[],i,id;
+ function put(hub,entry){if(!groups[hub]){groups[hub]=[];hubs.push(hub);}groups[hub].push(entry);}
+ var list=Array.isArray(defs)?defs:[];
+ for(i=0;i<list.length;i++){
+  var def=list[i];
+  if(!isPlain(def)||!isId(def.id)||known[def.id])continue;
+  known[def.id]=true;
+  var entry={},key;
+  for(key in def)if(own(def,key))entry[key]=def[key];
+  entry.earned=own(s.stamps,def.id);
+  entry.date=entry.earned?s.stamps[def.id]:null;
+  put(def.hub,entry);
+ }
+ var retired=Object.keys(s.stamps).filter(function(k){return !known[k];}).sort();
+ for(i=0;i<retired.length;i++){
+  id=retired[i];
+  var kind=stampKind(id),rest=kind?id.slice(kind.length+1):'';
+  var route=kind==='shelf'?rest.slice(0,rest.indexOf('/')>0?rest.indexOf('/'):rest.length):kind==='quiz'?rest:null;
+  var hub=route&&knownRoute(t,canonicalRoute(t,route))?hubOf(t,route):STORIES_HUB;
+  put(hub,{id:id,kind:kind,hub:hub,earned:true,retired:true,date:s.stamps[id]});
+ }
+ return hubOrder(t,hubs).filter(function(hub){return groups[hub];}).map(function(hub){
+  return {hub:hub,title:hub===STORIES_HUB&&!own(t.titles,hub)?'Stories':routeTitle(t,hub),stamps:groups[hub]};
+ });
+}
+
 var api={KEY:KEY,VERSION:VERSION,HEARD_FRACTION:HEARD_FRACTION,fresh:fresh,normalize:normalize,merge:merge,createStore:createStore,
  createListenMeter:createListenMeter,shelfId:shelfId,shelfProgress:shelfProgress,
  quizLevelsOffered:quizLevelsOffered,quizRoundLevels:quizRoundLevels,quizProgress:quizProgress,
- STORY_TAIL:STORY_TAIL,createEndingGuard:createEndingGuard};
+ STORY_TAIL:STORY_TAIL,createEndingGuard:createEndingGuard,
+ STAMP_KINDS:STAMP_KINDS,STORIES_HUB:STORIES_HUB,stampId:stampId,hubOf:hubOf,storyHub:storyHub,
+ stampDefinitions:stampDefinitions,stampMet:stampMet,stampsDue:stampsDue,awardStamps:awardStamps,passportBook:passportBook};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;
 else{
  var storage=null;
  try{storage=global.localStorage;}catch(e){}
  api.store=createStore(storage);
  global.WonderPassport=api;
+ // The live catalog: shelves and quiz sections come from picture-shelves.js and quiz.js (which
+ // add WonderPassport.shelves/shelfRoutes/quizSections), stories from WonderStoryData and hubs
+ // from the compiled atlasTaxonomy. Anything not loaded yet is simply left out.
+ api.catalog=function(){
+  var catalog={taxonomy:null,shelves:[],quizzes:[],stories:[]};
+  try{catalog.taxonomy=typeof atlasTaxonomy!=='undefined'?atlasTaxonomy:null;}catch(e){}
+  try{
+   if(api.shelfRoutes&&api.shelves)api.shelfRoutes().forEach(function(route){catalog.shelves=catalog.shelves.concat(api.shelves(route));});
+  }catch(e){}
+  try{if(api.quizSections)catalog.quizzes=api.quizSections();}catch(e){}
+  if(Array.isArray(global.WonderStoryData))catalog.stories=global.WonderStoryData;
+  return catalog;
+ };
+ api.stamps=function(){return stampDefinitions(api.catalog());};
+ api.book=function(){var catalog=api.catalog();return passportBook(stampDefinitions(catalog),api.store.state,catalog.taxonomy);};
+ // Awards every stamp the progress so far has earned and announces each new one with a
+ // 'wonder-passport:stamp' event {detail:{stamp}}. Safe to call any time; awards never repeat.
+ api.awardDue=function(){
+  var earned=[];
+  try{earned=awardStamps(api.store,api.stamps());}catch(e){}
+  earned.forEach(function(stamp){
+   try{global.dispatchEvent(new CustomEvent('wonder-passport:stamp',{detail:{stamp:stamp}}));}catch(e){}
+  });
+  return earned;
+ };
+ if(global.addEventListener){
+  ['wonder-passport:heard','wonder-passport:quiz','wonder-passport:story'].forEach(function(name){
+   global.addEventListener(name,function(){api.awardDue();});
+  });
+  // Progress recorded before stamps existed (or in another tab) earns its stamps once the page is up.
+  global.addEventListener('load',function(){api.awardDue();});
+ }
 }
 })(typeof window!=='undefined'?window:globalThis);

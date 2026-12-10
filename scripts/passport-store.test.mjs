@@ -189,7 +189,8 @@ test('a browser with storage access blocked still gets a working store', () => {
 test('source avoids syntax newer than Safari 15 supports', () => {
   const source = readFileSync(new URL('../dist/passport-store.js', import.meta.url), 'utf8');
   for (const pattern of [/\?\?/, /\?\./, /\bawait\b/, /#[a-z]/i, /=>/, /\bclass\b/, /\.at\(/, /structuredClone/]) {
-    assert.doesNotMatch(source.replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, ''), pattern);
+    // Comments and string literals (such as '#quiz/' links) are not syntax.
+    assert.doesNotMatch(source.replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, '').replace(/'(?:\\.|[^'\\\n])*'/g, "''"), pattern);
   }
 });
 
@@ -391,4 +392,158 @@ test('quiz rounds and the story player feed the passport without changing scorin
   assert.match(storySource, /audio\.addEventListener\('ended',\(\)=>\{\n  const duration=[^\n]*\n  if\(!story\|\|!ending\.ended\(duration\)\|\|!passport\.store\.markStoryDone\(story\.id\)\)return;/);
   assert.match(storySource, /audio\.addEventListener\('seeking',\(\)=>ending\.skip\(\)\)/);
   assert.doesNotMatch(storySource, /setItem\('wonder-atlas-passport'/);
+});
+
+// ----- Stamps (invented taxonomy, shelves, quiz sections and stories) -----
+const taxonomy = {
+  roots: ['hub-sky', 'hub-sea'],
+  parents: { 'hub-sky': null, 'hub-sea': null, 'section-clouds': 'hub-sky', 'section-kites': 'section-clouds', 'section-reef': 'hub-sea' },
+  aliases: { 'old-reef': 'section-reef' },
+  titles: { 'hub-sky': 'Sky', 'hub-sea': 'Sea', 'section-clouds': 'Clouds', 'section-kites': 'Kites', 'section-reef': 'Reef' },
+  hubs: [{ id: 'hub-sky', title: 'Sky', cover: 'section-clouds' }],
+};
+const catalog = () => ({
+  taxonomy,
+  shelves: [
+    { route: 'section-reef', title: 'Shells', cardIds: ['card-s1', 'card-s2'] },
+    { route: 'section-kites', title: 'Tails', cardIds: ['card-t1'] },
+    { route: 'section-clouds', title: 'Empty', cardIds: [] },
+  ],
+  quizzes: [{ id: 'section-clouds', levels: [1, 2] }, { id: 'section-reef', levels: [] }],
+  stories: [
+    { id: 'story-drift', title: 'The Drifting Raft', relatedWorlds: ['old-reef'] },
+    { id: 'story-lone', title: 'The Lone Lamp', relatedWorlds: ['nowhere'] },
+  ],
+});
+
+test('stamps are defined as data, one hub each, in a deterministic order', () => {
+  const defs = passport.stampDefinitions(catalog());
+  assert.deepEqual(defs.map(d => [d.id, d.hub]), [
+    ['shelf:section-kites/Tails', 'hub-sky'],
+    ['quiz:section-clouds', 'hub-sky'],
+    ['shelf:section-reef/Shells', 'hub-sea'],
+    ['story:story-drift', 'hub-sea'],
+    ['story:story-lone', 'stories'],
+  ]);
+  const shelf = defs[0];
+  assert.equal(shelf.kind, 'shelf');
+  assert.equal(shelf.title, 'Tails');
+  assert.equal(shelf.place, 'Kites');
+  assert.equal(shelf.href, '#section-kites');
+  assert.equal(shelf.todo, 'Listen to every card on Tails');
+  assert.equal(typeof shelf.line, 'string');
+  assert.deepEqual(shelf.narration, { clip: 'passport-shelf', hubClip: 'passport-shelf-hub-sky', text: shelf.line });
+  assert.deepEqual(shelf.art, { frame: 'stamp-shelf', subject: 'card:card-t1' });
+  assert.equal(defs[1].href, '#quiz/section-clouds');
+  assert.equal(defs[1].title, 'Clouds');
+  assert.equal(defs[3].href, '#story/story-drift');
+  assert.equal(defs[3].art.subject, 'story:story-drift');
+  // Same input, same output; input order of catalog entries within a hub and kind is kept.
+  assert.deepEqual(passport.stampDefinitions(catalog()), defs);
+  assert.deepEqual(passport.stampDefinitions(null), []);
+  assert.equal(passport.hubOf(taxonomy, 'section-kites'), 'hub-sky');
+  assert.equal(passport.hubOf(taxonomy, 'old-reef'), 'hub-sea');
+  assert.equal(passport.hubOf(taxonomy, 'unknown-route'), 'unknown-route');
+});
+
+test('stamps are awarded once each, in definition order, from passport progress', () => {
+  const storage = memoryStorage();
+  const store = passport.createStore(storage, fixedNow);
+  const defs = passport.stampDefinitions(catalog());
+  assert.deepEqual(passport.awardStamps(store, defs), []);
+  store.markHeard('card-s2');
+  store.markQuizLevel('section-clouds', 1);
+  store.markStoryDone('story-lone');
+  store.markHeard('card-s1');
+  store.markHeard('card-t1');
+  assert.deepEqual(passport.stampsDue(defs, store.state).map(d => d.id),
+    ['shelf:section-kites/Tails', 'shelf:section-reef/Shells', 'story:story-lone']);
+  assert.deepEqual(passport.awardStamps(store, defs).map(d => d.id),
+    ['shelf:section-kites/Tails', 'shelf:section-reef/Shells', 'story:story-lone']);
+  assert.deepEqual(passport.awardStamps(store, defs), []);
+  store.markQuizLevel('section-clouds', 2);
+  assert.deepEqual(passport.awardStamps(store, defs).map(d => d.id), ['quiz:section-clouds']);
+  assert.deepEqual(Object.keys(JSON.parse(storage.getItem(KEY)).stamps).sort(),
+    ['quiz:section-clouds', 'shelf:section-kites/Tails', 'shelf:section-reef/Shells', 'story:story-lone']);
+});
+
+test('a shelf gaining new cards after its stamp was earned keeps the stamp', () => {
+  const store = passport.createStore(memoryStorage(), fixedNow);
+  store.markHeard('card-s1'); store.markHeard('card-s2');
+  assert.deepEqual(passport.awardStamps(store, passport.stampDefinitions(catalog())).map(d => d.id), ['shelf:section-reef/Shells']);
+  const grown = catalog();
+  grown.shelves[0].cardIds.push('card-s3');
+  grown.quizzes[0].levels.push(3);
+  const defs = passport.stampDefinitions(grown);
+  const shelf = defs.find(d => d.id === 'shelf:section-reef/Shells');
+  assert.equal(passport.stampMet(shelf, store.state), false);
+  assert.deepEqual(passport.awardStamps(store, defs), []);
+  assert.equal(store.hasStamp('shelf:section-reef/Shells'), true);
+  const book = passport.passportBook(defs, store.state, taxonomy);
+  const entry = book.find(h => h.hub === 'hub-sea').stamps.find(s => s.id === shelf.id);
+  assert.equal(entry.earned, true);
+  assert.equal(entry.date, '2026-03-04T05:06:07.000Z');
+  // Hearing the new card later awards nothing twice and keeps the first date.
+  store.markHeard('card-s3');
+  assert.deepEqual(passport.awardStamps(store, defs), []);
+  assert.equal(store.stampDate(shelf.id), '2026-03-04T05:06:07.000Z');
+});
+
+test('the passport book groups stamps by hub and never drops an earned stamp', () => {
+  const state = {
+    version: 1, heardCards: ['card-t1'], quizDone: {}, storiesDone: [],
+    stamps: {
+      'shelf:section-kites/Tails': '2026-01-01T00:00:00.000Z',
+      'shelf:section-reef/Renamed shelf': '2026-01-02T00:00:00.000Z',
+      'story:story-retired': '2026-01-03T00:00:00.000Z',
+    },
+  };
+  const book = passport.passportBook(passport.stampDefinitions(catalog()), state, taxonomy);
+  assert.deepEqual(book.map(h => [h.hub, h.title]), [['hub-sky', 'Sky'], ['hub-sea', 'Sea'], ['stories', 'Stories']]);
+  assert.deepEqual(book[0].stamps.map(s => [s.id, s.earned]), [['shelf:section-kites/Tails', true], ['quiz:section-clouds', false]]);
+  assert.deepEqual(book[1].stamps.map(s => [s.id, s.earned, !!s.retired]), [
+    ['shelf:section-reef/Shells', false, false], ['story:story-drift', false, false], ['shelf:section-reef/Renamed shelf', true, true]]);
+  assert.deepEqual(book[2].stamps.map(s => [s.id, s.earned, !!s.retired]), [['story:story-lone', false, false], ['story:story-retired', true, true]]);
+  // Every stamp appears in exactly one hub.
+  const ids = book.flatMap(h => h.stamps.map(s => s.id));
+  assert.equal(new Set(ids).size, ids.length);
+});
+
+test('stamps never expire or count down and nothing about time or streaks is defined', () => {
+  const store = passport.createStore(memoryStorage(), () => new Date('2026-01-01T00:00:00.000Z'));
+  store.markStoryDone('story-drift');
+  passport.awardStamps(store, passport.stampDefinitions(catalog()));
+  // Years later, with no further activity, the stamp is still earned and due-list stays empty.
+  const later = passport.createStore({ getItem: () => JSON.stringify(store.state), setItem() {} }, () => new Date('2031-01-01T00:00:00.000Z'));
+  assert.equal(later.hasStamp('story:story-drift'), true);
+  assert.deepEqual(passport.stampsDue(passport.stampDefinitions(catalog()), later.state), []);
+  const fields = Object.keys(passport.stampDefinitions(catalog())[0]);
+  for (const name of fields) assert.doesNotMatch(name, /streak|expire|deadline|daily|remind/i);
+});
+
+test('in the browser, progress events award due stamps from the live catalog and announce them', () => {
+  const storage = memoryStorage();
+  const listeners = {};
+  const events = [];
+  const window = {
+    localStorage: storage,
+    addEventListener: (name, fn) => { (listeners[name] ||= []).push(fn); },
+    dispatchEvent: event => { events.push(event); },
+    WonderStoryData: [{ id: 'story-drift', title: 'The Drifting Raft', relatedWorlds: ['section-reef'] }],
+  };
+  class CustomEvent { constructor(type, init) { this.type = type; this.detail = init.detail; } }
+  runInNewContext(readFileSync(new URL('../dist/passport-store.js', import.meta.url), 'utf8') +
+    '\nwindow.WonderPassport.shelfRoutes=function(){return ["section-reef"];};' +
+    'window.WonderPassport.shelves=function(){return [{route:"section-reef",title:"Shells",cardIds:["card-s1"]}];};',
+    { window, CustomEvent, atlasTaxonomy: taxonomy });
+  const api = window.WonderPassport;
+  api.store.markHeard('card-s1');
+  listeners['wonder-passport:heard'].forEach(fn => fn());
+  assert.deepEqual(events.map(e => [e.type, e.detail.stamp.id, e.detail.stamp.hub]), [['wonder-passport:stamp', 'shelf:section-reef/Shells', 'hub-sea']]);
+  // Story finished before stamps existed: awarded on page load, once.
+  api.store.markStoryDone('story-drift');
+  listeners.load.forEach(fn => fn());
+  listeners['wonder-passport:story'].forEach(fn => fn());
+  assert.deepEqual(events.map(e => e.detail.stamp.id), ['shelf:section-reef/Shells', 'story:story-drift']);
+  assert.deepEqual(JSON.parse(JSON.stringify(api.book().map(h => [h.hub, h.stamps.length]))), [['hub-sea', 2]]);
 });
