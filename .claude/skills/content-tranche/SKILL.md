@@ -59,3 +59,16 @@ If the user passes overrides (e.g. `/content-tranche units=2 tranches=3`), use t
 - Do not use Agent for anything but workers; do no content work inline.
 - Image fetches from Commons may 429: workers should use `--local` or another
   source rather than retry loops.
+
+## Lessons from first runs
+
+- Workers should dispatch the publisher themselves (`gh api -X POST
+  repos/tinvin/wonder-atlas/actions/workflows/atlas-content.yml/dispatches -f
+  ref=main -f 'inputs[id]=<JOB_HASH>'`); if their `gh` token is invalid, the
+  orchestrator dispatches and relays the result.
+- Story text is not in the public bundles. Verify with the publisher run log
+  (job hash -> release hash) matching live `/api/atlas-release`.
+- A job that fails at `narration-upload` stays queued and fails every
+  scheduled run; fix or resubmit rather than leave it.
+- `get_session` exposes `rate_limit_info` (status, reset time). Check it between
+  tranches and stop if status is not `allowed`.
