@@ -9,66 +9,11 @@
   function A() { return window.ReadingApp; }
   function E() { return window.ReadingEngine; }
 
-  // Spoken instructions. Recorded clips use 'p:<id>' (reading/prompts/lesson.json); the text is the fallback.
-  var P = {
-    'replay': 'Hear it again.',
-    'next': 'Next.',
-    'skip': 'Skip this one.',
-    'yes-1': 'Yes, that is it!',
-    'yes-2': 'You got it!',
-    'yes-3': 'Great reading!',
-    'yes-spell': 'Yes! You spelled it.',
-    'good-try': 'Good try. Here is the right one.',
-    'good-try-word': 'Good try. This word says',
-    'good-try-spell': 'Good try. Here is how to spell',
-    'explorer-intro': 'Meet a new sound. Listen for it in this word.',
-    'explorer-examples': 'Tap each word to hear it. Look for the new letters. Then tap Got it.',
-    'explorer-grownup': 'Grown-ups: show how to make the sound with the mouth tip.',
-    'slider': 'Slide your finger along the arrow and say each sound. Or tap each letter, left to right.',
-    'slider-start-left': 'Start with the first sound, on the left.',
-    'slider-joined': 'Now say the sounds fast to read the word.',
-    'slider-pick': 'Which picture matches the word you read?',
-    'slider-read-it': 'Read the word. Then tap I read it.',
-    'self-check': 'Listen. Did you read it the same way?',
-    'self-yes': 'Well done for checking!',
-    'self-no': 'That is OK. Listen and look at each sound again.',
-    'builder': 'Listen to the word. Tap the letters to put each sound in a box.',
-    'builder-hint': 'Here is the next sound.',
-    'missing': 'Listen to the word. Which letter is missing?',
-    'oral-first': 'Which one starts with the same sound as',
-    'oral-last': 'Which one ends with the same sound as',
-    'oral-rhyme': 'Which one rhymes with',
-    'oral-same': 'Which one has the same sound as',
-    'oral-del-first-a': 'Say this word.',
-    'oral-del-first-b': 'Now take away the first sound. Which word is left?',
-    'oral-del-last-b': 'Now take away the last sound. Which word is left?',
-    'oral-count': 'Listen. Tap the drum once for each sound you hear. Then tap Done.',
-    'oral-tap-choice': 'Tap each button to listen. Then tap This one.',
-    'oral-listen': 'Listen.',
-    'lab-this': 'This word says',
-    'lab-change': 'Change one sound to make',
-    'lab-how': 'Tap the letter to change, then tap a new letter.',
-    'lab-add': 'Tap a plus to add a letter, then tap the letter.',
-    'reveal': 'Read the sentence. Tap a word if you need help. Then tap I read it.',
-    'reveal-pick': 'Which picture matches the sentence?',
-    'reveal-answer': 'Choose the answer.',
-    'read-do': 'Read the sentence and do what it says.',
-    'tricky-intro': 'This is a heart word. Most of it sounds out, but the heart part is tricky, so we learn it by heart. It says',
-    'tricky-find': 'Find the word',
-    'tricky-build': 'Now build the word',
-    'alien-intro': 'Alien words! Aliens make up their own words. They are not real words, but you can still read them with your sounds.',
-    'alien-sort': 'Read the word. Is it a real word or an alien word?',
-    'alien-yes-real': 'Yes, that is a real word.',
-    'alien-yes-alien': 'Yes, that is a made-up alien word.',
-    'alien-was-real': 'That one is a real word.',
-    'alien-was-alien': 'That one is a made-up alien word.',
-    'transfer': 'Here is a brand new word. Read it. Then tap I read it.',
-    'transfer-hear': 'Listen and find this word.',
-    'meaning': 'What does it mean?'
-  };
+  // Spoken instructions: feature clips 'reading-<id>' (dist/feature-voice.js), recorded by the publisher.
+  var P = window.FeatureVoice ? window.FeatureVoice.group('reading-') : {};
 
   function esc(v) { return A().esc(v); }
-  function say(id) { return A().audio.prompt(id, P[id] || id); }
+  function say(id) { return A().audio.prompt(id); }
   var talkSeq = 0;
   // Speaks a list of ['p', id] | ['w', word] | ['t', text] steps in order; a newer call cancels the rest.
   function talk(list) {

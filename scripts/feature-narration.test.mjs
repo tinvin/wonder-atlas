@@ -1,21 +1,27 @@
 // node --test scripts/feature-narration.test.mjs
 // Feature narration: which lines need a recorded clip, how the publisher merges them into the content
-// bundle, the deploy gate that waits for them, and the rule that features never use another voice.
+// bundle (one release at a time, within a time budget), the deploy gate that waits for them, and the rule
+// that features never use another voice.
 // Every fixture is invented.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {absentAudio, featureLines, missingClips, narrationPlan, releaseSources, verifyRelease} from './feature-narration.mjs';
-import {speechHashes, speechPlans} from './narration-text.mjs';
+import {absentAudio, featureLines, missingClips, narrationPlan, recordingName, releaseSources, trackKind, verifyRelease} from './feature-narration.mjs';
+import {headingSpeech, sectionSpeech, speechHashes, speechPlans} from './narration-text.mjs';
 import {updateContent} from './atlas-content-delta.mjs';
 import {publishContent} from './atlas-publish-content.mjs';
 import {awaitNarration, runTitle} from './await-feature-narration.mjs';
+import {narrateFeatures} from './atlas-actions-publish.mjs';
+import {createRequire} from 'node:module';
 
+const require = createRequire(import.meta.url);
+const voice = require('../dist/feature-voice.js');
 const read = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
 const passportStore = read('dist/passport-store.js');
 const taxonomy = {roots: ['hub-meadow'], parents: {'shelf-route': 'hub-meadow'}, aliases: {}, titles: {'hub-meadow': 'Meadow'}, hubs: []};
+const sections = [{id: 'shelf-route', title: 'Pond Life', shelves: [{title: 'Little Swimmers', cards: [{id: 'card-newt', title: 'Newt'}, {id: 'card-frog', title: 'Frog'}]}]}];
 const cutaways = `(function (root) {
-  var pilots = [{id: 'teapot', title: 'Teapot', intro: 'A pot for tea.', hotspots: [{id: 'spout', label: 'Spout', detail: 'Tea pours out here.'}]}];
+  var pilots = [{id: 'teapot', title: 'Teapot', intro: 'A pot for tea.', layers: [{id: 'inside', label: 'Inside'}], hotspots: [{id: 'spout', label: 'Spout', detail: 'Tea pours out here.'}]}];
   root.CutawayCore = {pilots: pilots, add: function (more) { pilots.push.apply(pilots, more); }, narration: function () {
     var clips = {};
     pilots.forEach(function (p) {
@@ -29,41 +35,80 @@ const cutaways = `(function (root) {
 const machines = `(function (root) {
   root.CutawayCore.add([{id: 'windmill', title: 'Windmill', intro: 'Wind turns the sails.', hotspots: [], steps: [{id: 'turn', text: 'The sails turn.'}]}]);
 })(typeof window !== 'undefined' ? window : globalThis);`;
-const scale = `(function (root) { root.ScaleCore = {narration: function () { return {'scale-pebble': 'Pebble. About as big as a fingertip.'}; }}; })(typeof window !== 'undefined' ? window : globalThis);`;
-const olderScale = `(function (root) { root.ScaleCore = {checkpoints: []}; })(typeof window !== 'undefined' ? window : globalThis);`;
-const data = {'cutaway-data.js': cutaways, 'how-it-works-data.js': machines, 'scale-data.js': scale};
+// A data-only dataset (passes checkpoints to the shell's ScaleCore) and an older one that replaces it.
+const scale = `ScaleCore.use([{id: 'pebble', name: 'Pebble', say: 'About as big as a fingertip.', meters: 0.02}], {status: 'pending'});`;
+const olderScale = `(function (root) { root.ScaleCore = {checkpoints: [{id: 'pebble', name: 'Pebble', say: 'About as big as a fingertip.', meters: 0.02}]}; })(typeof window !== 'undefined' ? window : globalThis);`;
+const bankItems = [
+  {id: 'q1', type: 'pick', section: 'shelf-route', root: 'hub-meadow', level: 1, ask: 'Which one can swim?', why: 'Newts swim in ponds.', answer: 'card-newt'},
+  {id: 'q2', type: 'truefalse', section: 'shelf-route', root: 'hub-meadow', level: 2, ask: 'Is this true? Thumbs up or thumbs down?', say: 'A frog can jump.', card: 'card-frog', truth: true},
+  {id: 'q3', type: 'sort', section: 'shelf-route', root: 'hub-meadow', level: 3, ask: 'Sort them.', hint: 'Look at the tails.', baskets: [{label: 'Has a tail', cards: ['card-newt']}, {label: 'No tail', cards: ['card-frog']}]}];
+const quizBank = '// Generated\nconst atlasQuizBank = ' + JSON.stringify({version: 2, items: bankItems, stats: {},
+  versus: {size: ['Which one is bigger?', 'Which one is smaller?']}, ui: {pipRight1: 'Hoo! You got it!', boss: 'Boss question!'}}) + ';\n';
+const stories = 'window.WonderStoryData = ' + JSON.stringify([{id: 'night-walk', title: 'The Night Walk', scenes: []}], null, 2) + ';\n';
+const data = {'cutaway-data.js': cutaways, 'how-it-works-data.js': machines, 'scale-data.js': scale, 'quiz-bank.js': quizBank, 'stories-data.js': stories};
 
-test('every passport, cutaway, machine and scale line is a feature line', () => {
-  const lines = featureLines({passportStore, taxonomy, data});
+test('every line a child hears in the features is a feature line', () => {
+  const lines = featureLines({passportStore, taxonomy, sections, data});
+  // Passport stamp moments and the passport page.
   assert.equal(lines['passport-shelf-hub-meadow'], 'A new stamp for your Meadow page! You listened to every card on this shelf!');
+  assert.equal(lines['passport-todo-story'], voice.LINES['passport-todo-story']);
+  assert.equal(lines['section:hub-meadow'], 'Meadow.');
+  assert.equal(lines['heading:Little Swimmers'], 'Little Swimmers.');
+  assert.equal(lines['heading:The Night Walk'], 'The Night Walk.');
+  // Cutaways, machines and their layer buttons.
   assert.equal(lines['cutaway-teapot-spout'], 'Spout. Tea pours out here.');
   assert.equal(lines['cutaway-windmill-step-turn'], 'Step 1. The sails turn.');
+  assert.equal(lines['cutaway-teapot-layer-inside'], 'Inside.');
+  assert.equal(lines['cutaway-ui-hub'], voice.LINES['cutaway-ui-hub']);
+  // Scale Explorer checkpoints, from data-only and older combined datasets alike.
   assert.equal(lines['scale-pebble'], 'Pebble. About as big as a fingertip.');
-  for (const id of Object.keys(lines)) assert.match(id, /^(?:passport|cutaway|scale)-[a-z0-9-]+$/);
-  // A release without an explorer dataset, or with a Scale Explorer that predates recorded clips, has
-  // no lines for it.
-  const passportOnly = featureLines({passportStore, taxonomy, data: {'scale-data.js': olderScale}});
-  assert.ok(Object.keys(passportOnly).every(id => id.startsWith('passport-')));
+  assert.equal(featureLines({passportStore, taxonomy, data: {'scale-data.js': olderScale}})['scale-pebble'], 'Pebble. About as big as a fingertip.');
+  assert.equal(lines['scale-ui-intro'], voice.LINES['scale-ui-intro']);
+  // Quiz bank lines by text, the quiz's own screens by id, and the names it says.
+  for (const text of ['Which one can swim?', 'Newts swim in ponds.', 'A frog can jump.', 'Look at the tails.', 'Has a tail', 'No tail',
+    'Which one is smaller?', 'Hoo! You got it!', 'Newt', 'Frog']) assert.equal(lines['heading:' + text], headingSpeech(text), text);
+  assert.equal(lines['section:shelf-route'], sectionSpeech('Pond Life'));
+  assert.equal(lines['qz-home'], voice.LINES['qz-home']);
+  // Learn to Read instructions (not its sounds, words or sentences, which have their own audition gate).
+  assert.equal(lines['reading-hub'], voice.LINES['reading-hub']);
+  for (const id of Object.keys(lines)) assert.ok(trackKind(id), id);
+  // Without datasets there are still the screens' and the passport's own lines.
+  const bare = featureLines({passportStore, taxonomy});
+  assert.ok(Object.keys(bare).every(id => !/^(?:scale-pebble|cutaway-teapot|heading:Which)/.test(id)));
 });
 
 test('feature lines must be well formed and unambiguous', () => {
   const broken = cutaways.replace("'cutaway-' + p.id + '-' + h.id", "'Cutaway ' + h.id");
   assert.throws(() => featureLines({passportStore, taxonomy, data: {'cutaway-data.js': broken}}), /invalid narration line/);
-  const clash = `(function (root) { root.ScaleCore = {narration: function () { return {'cutaway-teapot': 'Other words.'}; }}; })(globalThis);`;
-  assert.throws(() => featureLines({passportStore, taxonomy, data: {'cutaway-data.js': cutaways, 'scale-data.js': clash}}), /Two features use/);
+  // A picture whose part would be called 'cutaway-ui-hub' collides with the hub's own line.
+  const clash = cutaways.replace("var pilots = [", "var pilots = [{id: 'ui', title: 'Hub', intro: 'A hub.', hotspots: [{id: 'hub', label: 'Hub', detail: 'Other words.'}]}, ");
+  assert.throws(() => featureLines({passportStore, taxonomy, data: {'cutaway-data.js': clash}}), /Two features use the clip ID cutaway-ui/);
   assert.throws(() => featureLines({passportStore, taxonomy, data: {'how-it-works-data.js': machines}}), /needs cutaway-data/);
+  assert.throws(() => featureLines({passportStore, taxonomy, data: {'scale-data.js': 'ScaleCore = null;'}}), /no ScaleCore\.checkpoints/);
+  assert.equal(trackKind('heading:'), null);
+  assert.equal(trackKind('section:Not A Route'), null);
+  assert.equal(trackKind('quiz-legacy'), null, 'the old quiz clips are not feature clips');
+  assert.equal(trackKind('qz-home'), 'supplemental');
 });
 
-test('published clips are reused by script hash; new and changed lines are recorded', () => {
-  const lines = {'cutaway-teapot': 'Teapot. A pot for tea.', 'cutaway-teapot-spout': 'Spout. Tea pours out here.', 'scale-pebble': 'Pebble. Small.'};
+test('published clips are reused; new and changed lines are recorded under their own names', () => {
+  const lines = {'cutaway-teapot': 'Teapot. A pot for tea.', 'cutaway-teapot-spout': 'Spout. Tea pours out here.', 'scale-pebble': 'Pebble. Small.',
+    'heading:Newt': 'Newt.', 'heading:Which one can swim?': 'Which one can swim?', 'section:hub-meadow': 'Meadow.', 'section:shelf-route': 'Pond Life.'};
   const plans = speechPlans(Object.values(lines));
-  const name = id => id + '-' + speechHashes(plans.get(lines[id]))[0].slice(0, 12) + '.mp3';
-  const index = {'cutaway-teapot': name('cutaway-teapot'), 'cutaway-teapot-spout': 'cutaway-teapot-spout-000000000000.mp3', 'quiz-other': 'quiz-other.mp3'};
+  const hash = id => speechHashes(plans.get(lines[id]))[0];
+  const name = id => id + '-' + hash(id).slice(0, 12) + '.mp3';
+  const index = {supplemental: {'cutaway-teapot': name('cutaway-teapot'), 'cutaway-teapot-spout': 'cutaway-teapot-spout-000000000000.mp3', 'quiz-other': 'quiz-other.mp3'},
+    headings: {Newt: 'heading-aaaaaaaaaaaa.mp3'}, sections: {'hub-meadow': 'section-hub.mp3'}};
   const {keep, record} = narrationPlan(lines, index, plans);
-  assert.deepEqual(keep, {'cutaway-teapot': name('cutaway-teapot')});
-  assert.deepEqual(record.map(({id, file}) => [id, file]), [['cutaway-teapot-spout', name('cutaway-teapot-spout')], ['scale-pebble', name('scale-pebble')]]);
-  assert.deepEqual(missingClips(lines, index, plans), ['cutaway-teapot-spout', 'scale-pebble']);
-  assert.deepEqual(missingClips(lines, {...index, 'cutaway-teapot-spout': name('cutaway-teapot-spout'), 'scale-pebble': name('scale-pebble')}, plans), []);
+  // A title already recorded by the card pipeline counts, whatever its file name.
+  assert.deepEqual(keep, {'cutaway-teapot': name('cutaway-teapot'), 'heading:Newt': 'heading-aaaaaaaaaaaa.mp3', 'section:hub-meadow': 'section-hub.mp3'});
+  assert.deepEqual(record.map(({id, kind, key, file}) => [id, kind, key, file]), [
+    ['cutaway-teapot-spout', 'supplemental', 'cutaway-teapot-spout', name('cutaway-teapot-spout')],
+    ['scale-pebble', 'supplemental', 'scale-pebble', name('scale-pebble')],
+    ['heading:Which one can swim?', 'headings', 'Which one can swim?', 'heading-' + hash('heading:Which one can swim?').slice(0, 12) + '.mp3'],
+    ['section:shelf-route', 'sections', 'shelf-route', 'section-' + hash('section:shelf-route').slice(0, 12) + '.mp3']]);
+  assert.equal(recordingName('heading:Newt', 'f'.repeat(64)), 'heading-ffffffffffff.mp3');
+  assert.deepEqual(missingClips(lines, index, plans), record.map(({id}) => id));
 });
 
 function releaseRequest(files) {
@@ -80,28 +125,32 @@ function releaseRequest(files) {
   return {request, calls};
 }
 
-test('the release check reads the explorer data from the release and finds every gap', async () => {
-  const lines = {'cutaway-teapot': 'Teapot. A pot for tea.', 'cutaway-teapot-spout': 'Spout. Tea pours out here.'};
+test('the release check reads the datasets from the release and finds every gap', async () => {
+  const lines = {'cutaway-teapot': 'Teapot. A pot for tea.', 'cutaway-teapot-spout': 'Spout. Tea pours out here.', 'heading:Newt': 'Newt.'};
   const plans = speechPlans(Object.values(lines));
   const name = id => id + '-' + speechHashes(plans.get(lines[id]))[0].slice(0, 12) + '.mp3';
-  const index = {'cutaway-teapot': name('cutaway-teapot'), 'cutaway-teapot-spout': name('cutaway-teapot-spout')};
-  const content = 'const atlasSupplementalNarration = ' + JSON.stringify(index, null, 2) + ';\nconst atlasTaxonomy = ' + JSON.stringify(taxonomy) + ';\n';
-  const {request} = releaseRequest({'/atlas-content.js': content, '/cutaway-data.js': cutaways, ['/audio/' + name('cutaway-teapot')]: 'ID3'});
+  const supplemental = {'cutaway-teapot': name('cutaway-teapot'), 'cutaway-teapot-spout': name('cutaway-teapot-spout')};
+  const content = 'const atlasSectionNarration = {};\nconst atlasHeadingNarration = {"Newt": "heading-n.mp3"};\nconst atlasSupplementalNarration = ' +
+    JSON.stringify(supplemental, null, 2) + ';\nconst atlasContentSections = ' + JSON.stringify(sections) + ';\nconst atlasTaxonomy = ' + JSON.stringify(taxonomy) + ';\n';
+  const {request} = releaseRequest({'/atlas-content.js': content, '/cutaway-data.js': cutaways, '/quiz-bank.js': quizBank,
+    ['/audio/' + name('cutaway-teapot')]: 'ID3', '/audio/heading-n.mp3': 'ID3'});
   const sources = await releaseSources(request);
-  assert.deepEqual(sources.index, index);
+  assert.deepEqual(sources.index, {supplemental, headings: {Newt: 'heading-n.mp3'}, sections: {}});
   assert.deepEqual(sources.taxonomy, taxonomy);
+  assert.deepEqual(sources.sections, sections);
   assert.equal(sources.data['cutaway-data.js'], cutaways);
+  assert.equal(sources.data['quiz-bank.js'], quizBank);
   assert.equal(sources.data['scale-data.js'], null);
-  assert.deepEqual([...await absentAudio(request, Object.values(index))], [name('cutaway-teapot-spout')]);
-  assert.deepEqual(await verifyRelease(request, {...lines, 'scale-pebble': 'Pebble. Small.'}, index, speechPlans([...Object.values(lines), 'Pebble. Small.'])), [
+  assert.deepEqual([...await absentAudio(request, Object.values(supplemental))], [name('cutaway-teapot-spout')]);
+  assert.deepEqual(await verifyRelease(request, {...lines, 'scale-pebble': 'Pebble. Small.'}, sources.index, speechPlans([...Object.values(lines), 'Pebble. Small.'])), [
     'no recorded clip for scale-pebble', 'audio/' + name('cutaway-teapot-spout') + ' for cutaway-teapot-spout is not in the release']);
 });
 
-const bundle = 'const atlasSectionNarration = {\n  "a": "section-a.mp3"\n};\n' +
+const bundle = 'const atlasSectionNarration = {\n  "a": "section-a.mp3"\n};\nconst atlasHeadingNarration = {};\n' +
   'const atlasSupplementalNarration = {\n  "quiz-one": "quiz-one.mp3",\n  "cutaway-teapot": "cutaway-teapot-111111111111.mp3"\n};\n' +
   'const atlasContentSections = [\n];\n';
 
-test('a narration update sets feature clips in the supplemental index and nothing else', () => {
+test('a narration update sets feature clips in the narration maps and nothing else', () => {
   const updated = updateContent(bundle, {kind: 'narration', supplemental: {
     'cutaway-teapot': 'cutaway-teapot-222222222222.mp3', 'passport-many': 'passport-many-333333333333.mp3'}});
   assert.equal(updated, bundle.replace('"cutaway-teapot": "cutaway-teapot-111111111111.mp3"',
@@ -109,8 +158,17 @@ test('a narration update sets feature clips in the supplemental index and nothin
   const empty = 'const atlasSupplementalNarration = {};\nconst atlasContentSections = [\n];\n';
   assert.match(updateContent(empty, {kind: 'narration', supplemental: {'scale-pebble': 'scale-pebble-444444444444.mp3'}}),
     /^const atlasSupplementalNarration = \{\n {2}"scale-pebble": "scale-pebble-444444444444\.mp3"\n\};\n/);
+  // Titles and quiz lines go to the heading and section maps, headings kept in sorted order.
+  const titles = updateContent(bundle.replace('const atlasHeadingNarration = {};', 'const atlasHeadingNarration = {\n  "Zebra": "z.mp3"\n};'),
+    {kind: 'narration', supplemental: {'qz-home': 'qz-home-555555555555.mp3'}, narration: {headings: {'Which one can swim?': 'heading-666666666666.mp3'}, sections: {'hub-meadow': 'section-777777777777.mp3'}}});
+  assert.match(titles, /const atlasSectionNarration = \{\n {2}"a": "section-a\.mp3",\n {2}"hub-meadow": "section-777777777777\.mp3"\n\};/);
+  assert.match(titles, /const atlasHeadingNarration = \{\n {2}"Which one can swim\?": "heading-666666666666\.mp3",\n {2}"Zebra": "z\.mp3"\n\};/);
+  assert.match(titles, /"qz-home": "qz-home-555555555555\.mp3"/);
   assert.throws(() => updateContent(bundle, {kind: 'narration', supplemental: {'quiz-one': 'quiz-one-2.mp3'}}), /Not a feature clip/);
   assert.throws(() => updateContent(bundle, {kind: 'narration', supplemental: {'scale-pebble': '../x.mp3'}}), /Invalid narration clip/);
+  assert.throws(() => updateContent(bundle, {kind: 'narration', narration: {headings: {Newt: 'newt.mp3'}}}), /Invalid narration clip for Newt/);
+  assert.throws(() => updateContent(bundle, {kind: 'narration', narration: {sections: {'Not a route': 'section-777777777777.mp3'}}}), /Invalid sections narration key/);
+  assert.throws(() => updateContent(bundle, {kind: 'narration', narration: {cards: {}}}), /only recorded clips/);
   assert.throws(() => updateContent(bundle, {kind: 'narration', supplemental: {}}), /Supply between 1/);
   assert.throws(() => updateContent(bundle, {kind: 'narration', changes: [{id: 'x'}], supplemental: {'scale-pebble': 'scale-pebble-4.mp3'}}), /only recorded clips/);
 });
@@ -128,6 +186,29 @@ test('a narration publish uploads its clips or finds them in the release', async
   const input = {kind: 'narration', source: 'fixture', expected: active.id, changes: [], supplemental: {'scale-pebble': 'scale-pebble-444444444444.mp3'}};
   await assert.rejects(publishContent(request, {...input, assets: []}, '/nonexistent'), /Add audio\/scale-pebble-444444444444\.mp3 to assets/);
   await assert.rejects(publishContent(request, {...input, assets: [{path: 'audio/other.mp3', sha256: '0'.repeat(64)}]}, '/nonexistent'), /Only media referenced/);
+  await assert.rejects(publishContent(request, {...input, supplemental: {}, narration: {headings: {Newt: 'heading-666666666666.mp3'}}, assets: []}, '/nonexistent'),
+    /Add audio\/heading-666666666666\.mp3 to assets/);
+});
+
+test('a large backlog is recorded one release at a time, within the run\'s time budget', async () => {
+  let clock = 0, made = 0;
+  const log = {log: () => {}, error: message => errors.push(message)};
+  const errors = [];
+  const queue = async () => ({id: String(made % 10).repeat(64), pending: true});
+  // 300 clips at 95 per release: four jobs finish them in one run.
+  let left = 300;
+  const run = async () => { made++; clock += 60000; left = Math.max(0, left - 95); return {ok: true, more: left > 0}; };
+  assert.equal(await narrateFeatures({queue, run, now: () => clock, budget: 20 * 60000, log}), true);
+  assert.equal(made, 4);
+  // A bigger backlog stops when the budget runs out and fails the step; the next run continues it.
+  clock = 0; made = 0; left = 5000;
+  const slow = async () => { made++; clock += 6 * 60000; left -= 95; return {ok: true, more: left > 0}; };
+  assert.equal(await narrateFeatures({queue, run: slow, now: () => clock, budget: 20 * 60000, log}), false);
+  assert.equal(made, 4);
+  assert.match(errors.at(-1), /next publisher run continues/);
+  // A finished pair (release, revision) is not run again; a failed job fails the step.
+  assert.equal(await narrateFeatures({queue: async () => ({id: 'a'.repeat(64), pending: false}), run: async () => assert.fail(), log}), true);
+  assert.equal(await narrateFeatures({queue, run: async () => ({ok: false}), log}), false);
 });
 
 function github({runs, steps}) {
@@ -200,12 +281,44 @@ test('workflows record feature narration before the queue and before the fronten
 });
 
 test('features play recorded clips only: no device voice and no text-only mode', () => {
-  for (const file of ['dist/cutaways.js', 'dist/passport-moment.js']) {
-    const source = read(file);
-    assert.doesNotMatch(source, /speechSynthesis|SpeechSynthesisUtterance|speakInstead/, file);
-    assert.match(source, /no recorded narration for /, file + ' reports a missing clip');
+  const files = ['dist/feature-voice.js', 'dist/cutaways.js', 'dist/passport.js', 'dist/passport-moment.js', 'dist/quiz.js', 'dist/scale.js',
+    'dist/reading-ui.js', 'dist/reading-games.js', 'dist/reading-lesson.js', 'dist/reading-books.js'];
+  for (const file of files) {
+    assert.doesNotMatch(read(file), /speechSynthesis|SpeechSynthesisUtterance|speakInstead|new Audio\(c\.audio/, file);
   }
+  for (const file of ['dist/feature-voice.js', 'dist/passport-moment.js', 'dist/reading-ui.js']) {
+    assert.match(read(file), /no recorded narration for /, file + ' reports a missing clip');
+  }
+  assert.match(read('dist/quiz.js'), /console\.error\('Wonder Atlas: no recorded narration for '\+track\)/);
   const publisher = read('scripts/atlas-actions-publish.mjs');
-  assert.match(publisher, /featureLines\(\{passportStore,taxonomy:sources\.taxonomy,data:sources\.data\}\)/);
+  assert.match(publisher, /featureLines\(\{passportStore,taxonomy:sources\.taxonomy,sections:sources\.sections,data:sources\.data\}\)/);
   assert.match(publisher, /throw new Error\('Feature narration is incomplete\.'\)/);
+  assert.ok(read('dist/index.html').indexOf('<script src="feature-voice.js">') < read('dist/index.html').indexOf('<script src="reading-ui.js">'));
+});
+
+test('every line the features play by id is a recorded feature line', () => {
+  const lines = voice.LINES, used = new Set();
+  const grab = (file, pattern) => { for (const m of read(file).matchAll(pattern)) used.add(m[1]); };
+  grab('dist/quiz.js', /quizClip\('([a-z0-9-]+)'\)/g);
+  grab('dist/quiz.js', /'(qz-(?:yes|no))'/g);
+  grab('dist/cutaways.js', /'(cutaway-ui-[a-z-]+)'/g);
+  grab('dist/scale.js', /'(scale-ui-[a-z-]+)'/g);
+  grab('dist/passport.js', /'(passport-page(?:-empty)?)'/g);
+  grab('dist/passport-store.js', /'(passport-(?:have|hub-stories))'/g);
+  grab('dist/reading-ui.js', /play\('(reading-[a-z-]+)'\)/g);
+  for (const kind of ['shelf', 'quiz', 'story']) used.add('passport-todo-' + kind);
+  for (const id of used) assert.ok(Object.hasOwn(lines, id), id + ' has words to record');
+  // Learn to Read says its instructions by prompt id ('reading-<id>').
+  const prompts = new Set();
+  for (const file of ['dist/reading-ui.js', 'dist/reading-games.js', 'dist/reading-lesson.js', 'dist/reading-books.js']) {
+    for (const m of read(file).matchAll(/(?:\bsay\(|\.prompt\(|\['p', )'([a-z0-9-]+)'/g)) prompts.add(m[1]);
+  }
+  const books = read('dist/reading-books.js');
+  for (const m of books.slice(books.indexOf('MODE_PROMPT')).matchAll(/'(books-[a-z-]+)'/g)) prompts.add(m[1]);
+  assert.ok(prompts.size > 30);
+  for (const id of [...prompts].filter(id => !id.endsWith('-'))) assert.ok(Object.hasOwn(lines, 'reading-' + id), 'reading-' + id + ' has words to record');
+  // New lines are short enough for a five-year-old to follow.
+  for (const [id, text] of Object.entries(lines)) {
+    if (!id.startsWith('reading-')) assert.ok(text.split(/\s+/).length <= 18, id);
+  }
 });

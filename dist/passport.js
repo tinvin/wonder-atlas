@@ -3,7 +3,10 @@
    One passport page per hub, in taxonomy order, each with a grid of stamp slots. Collected stamps
    are in colour; the others are soft outlines that say what to do next. Every slot is one large
    link to its shelf, quiz or story. Nothing here is ever shown as missing, locked or failed, and
-   nothing counts down. Plain ES5 for Safari 15; the markup builders are pure for the tests. */
+   nothing counts down. Children who cannot read yet hear everything: the page speaks its intro (or
+   the hub's name) when it opens, and every page and stamp has a big speaker button that says its name
+   and whether it is collected or what to do for it, with recorded clips only (dist/feature-voice.js).
+   Plain ES5 for Safari 15; the markup builders are pure for the tests. */
 (function (global) {
   'use strict';
 
@@ -60,6 +63,12 @@
     return '<span class="' + className + '"' + attrs + '>' + inner + '</span>';
   }
 
+  // A big speaker button. data names what it says: data-hear (a stamp id), data-hear-hub, data-hear-page.
+  function hearHtml(attr, value, label) {
+    return '<button type="button" class="passport-hear" ' + attr + '="' + escape(value) + '" aria-label="' + escape(label) + '">' +
+      '<span aria-hidden="true">🔊</span></button>';
+  }
+
   function countLine(stamps) {
     var earned = 0;
     for (var i = 0; i < stamps.length; i++) if (stamps[i].earned) earned++;
@@ -73,8 +82,11 @@
     return '<section class="passport-page" id="' + anchor + '" aria-labelledby="' + anchor + '-title">' +
       '<div class="passport-page-head"><span class="passport-kicker">Page ' + number + '</span>' +
       '<h3 class="passport-page-title" id="' + anchor + '-title" tabindex="-1">' + escape(page.title) + '</h3>' +
+      hearHtml('data-hear-hub', page.hub, 'Hear this page’s name') +
       '<p class="passport-page-count">' + countLine(stamps) + '</p></div>' +
-      '<ul class="passport-stamps">' + stamps.map(function (s) { return '<li>' + stampHtml(s) + '</li>'; }).join('') + '</ul>' +
+      '<ul class="passport-stamps">' + stamps.map(function (s) {
+        return '<li>' + stampHtml(s) + hearHtml('data-hear', s.id, 'Hear about ' + stampTitle(s)) + '</li>';
+      }).join('') + '</ul>' +
       '</section>';
   }
 
@@ -83,6 +95,7 @@
     var pages = (Array.isArray(book) ? book : []).filter(function (p) { return p && p.hub && p.stamps && p.stamps.length; });
     var head = '<div class="passport-head"><span class="passport-kicker">Wonder Passport</span>' +
       '<h2 id="passport-title" tabindex="-1">My Passport</h2>' +
+      hearHtml('data-hear-page', pages.length ? 'passport-page' : 'passport-page-empty', 'Hear about your passport') +
       '<p class="passport-lead">Listen to a whole shelf, play every quiz level, or hear a story to the end, and a stamp appears here. Stamps stay in your passport for good.</p></div>';
     if (!pages.length) {
       return head + '<p class="passport-empty">Your passport is ready. Stamps will appear here as you listen, play and explore.</p>';
@@ -115,7 +128,30 @@
     return '';
   }
 
-  var api = { focusKey: focusKey, hubAnchor: hubAnchor, dayLabel: dayLabel, stampTitle: stampTitle, stampHtml: stampHtml, hubPageHtml: hubPageHtml, pageHtml: pageHtml, parseRoute: parseRoute };
+  // The page's opening line: the intro, or the hub's name when it opens at a hub.
+  function openingTracks(book, hub) {
+    if (hub) return [passportStore() && passportStore().hubTrack ? passportStore().hubTrack(hub) : null];
+    var pages = (Array.isArray(book) ? book : []).filter(function (p) { return p && p.hub && p.stamps && p.stamps.length; });
+    return [pages.length ? 'passport-page' : 'passport-page-empty'];
+  }
+  // What a speaker button says, from the page as drawn (book) and the button's data attributes.
+  function hearTracks(book, data) {
+    var store = passportStore();
+    if (data.page) return [data.page];
+    if (data.hub) return [store && store.hubTrack ? store.hubTrack(data.hub) : null];
+    var pages = Array.isArray(book) ? book : [];
+    for (var i = 0; i < pages.length; i++) {
+      var stamps = (pages[i] && pages[i].stamps) || [];
+      for (var k = 0; k < stamps.length; k++) if (stamps[k].id === data.stamp) return store && store.stampTracks ? store.stampTracks(stamps[k]) : [];
+    }
+    return [];
+  }
+  function passportStore() {
+    if (typeof module !== 'undefined' && module.exports) return require('./passport-store.js');
+    return global.WonderPassport;
+  }
+
+  var api = { openingTracks: openingTracks, hearTracks: hearTracks, focusKey: focusKey, hubAnchor: hubAnchor, dayLabel: dayLabel, stampTitle: stampTitle, stampHtml: stampHtml, hubPageHtml: hubPageHtml, pageHtml: pageHtml, parseRoute: parseRoute };
   if (typeof module !== 'undefined' && module.exports) { module.exports = api; return; }
 
   var doc = global.document;
@@ -130,17 +166,32 @@
     try { if (passport.awardDue) passport.awardDue(); } catch (e) {}
     try { return passport.book(); } catch (e) { return []; }
   }
+  var drawn = [];
   function render() {
     rendering = true;
-    try { host.innerHTML = pageHtml(book()); } finally { rendering = false; }
+    drawn = book();
+    try { host.innerHTML = pageHtml(drawn); } finally { rendering = false; }
   }
+  function speak(tracks) { if (global.FeatureVoice) global.FeatureVoice.play(tracks); }
+  host.addEventListener('click', function (event) {
+    var button = event.target.closest ? event.target.closest('.passport-hear') : null;
+    if (!button) return;
+    speak(hearTracks(drawn, { stamp: button.getAttribute('data-hear'), hub: button.getAttribute('data-hear-hub'), page: button.getAttribute('data-hear-page') }));
+  });
 
   // Called by the atlas router on every route change, with the current location hash.
   function route(hash) {
+    var was = current.open;
     current = parseRoute(hash);
     host.hidden = !current.open;
-    if (!current.open) { host.innerHTML = ''; return; }
+    if (!current.open) {
+      host.innerHTML = '';
+      if (was && global.FeatureVoice) global.FeatureVoice.stop();
+      return;
+    }
     render();
+    // Opening the page (a tap on My Passport or a page name) says what it is.
+    speak(openingTracks(drawn, current.hub));
     var target = current.hub ? doc.getElementById(hubAnchor(current.hub) + '-title') : null;
     if (target) {
       target.scrollIntoView({ block: 'start' });

@@ -1,7 +1,10 @@
 /* Scale explorer UI. Needs scale-core.js and its data, scale-data.js. Plain ES2017 for Safari 15.
    A large log-scale slider, a ruler of powers of ten, and tap navigation (smaller / bigger / ÷10 / ×10 / any checkpoint).
    Pictures are fixed-size symbols on purpose; real size is shown only by numbers and by position on the ruler.
-   Narration uses the checkpoint's recorded clip when it has an `audio` path, else the device's speech voice.
+   Narration plays recorded clips only (dist/feature-voice.js): 'scale-<id>' for each checkpoint, recorded by the
+   publisher from the checkpoint's name and words, and the page's own lines. The page says what it is when it opens
+   and every move says where it landed. There is no device voice: a missing clip is a release error, reported in the
+   console.
    Progress is a small versioned object in localStorage; storage errors fall back to memory. */
 (function () {
   'use strict';
@@ -27,36 +30,22 @@
     return String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   };
 
-  // Narration: never competes with story or quiz audio.
-  var clip = null;
-  function stopSpeech() {
-    try { window.speechSynthesis && window.speechSynthesis.cancel(); } catch (e) {}
-    if (clip) { clip.pause(); clip = null; }
+  // Narration: recorded clips through the shared narrator (FeatureVoice), so it never plays over a story or card.
+  var voice = window.FeatureVoice;
+  function say() {
+    if (voice) voice.play(Array.prototype.slice.call(arguments));
+    else if (window.console) console.error('Wonder Atlas: no recorded narration for ' + arguments[0]);
   }
-  function speak(c) {
-    stopSpeech();
-    var other = document.getElementById('narrator');
-    if (other && !other.paused) other.pause();
-    if (c.audio) {
-      clip = new Audio(c.audio);
-      var p = clip.play();
-      if (p && p.catch) p.catch(function () {});
-      return true;
-    }
-    var synth = window.speechSynthesis;
-    if (!synth || typeof SpeechSynthesisUtterance === 'undefined') return false;
-    try {
-      var u = new SpeechSynthesisUtterance(c.say);
-      u.lang = 'en-US'; u.rate = 0.9;
-      synth.speak(u);
-      return true;
-    } catch (e) { return false; }
-  }
+  function quiet() { if (voice) voice.stop(); }
+  function clipOf(c) { return voice ? voice.scaleClip(c) : 'scale-' + c.id; }
+  // The measurement review (ScaleCore.review, from the data) says when a person checked the facts.
+  var checked = core.reviewedText ? core.reviewedText(core.review) : '';
 
   function build() {
     var max = core.SLIDER_MAX;
     host.innerHTML =
       '<div class="scale-head"><h2 id="scale-title" tabindex="-1">Scale Explorer</h2>' +
+      '<button type="button" class="btn primary scale-hear" id="scale-intro" aria-label="Hear how to play"><span aria-hidden="true">🔊</span></button>' +
       '<p class="scale-lead">Slide from the smallest thing we can measure to the whole universe. Every step to the right is bigger.</p></div>' +
       '<div class="scale-card" id="scale-card" aria-live="off">' +
         '<div class="scale-icon" id="scale-icon" aria-hidden="true"></div>' +
@@ -80,13 +69,14 @@
       '<div class="scale-slider-wrap"><label class="sr" for="scale-slider">Size, from the smallest to the largest</label>' +
         '<input type="range" id="scale-slider" class="scale-slider" min="0" max="' + max + '" step="1" value="0">' +
         '<div class="scale-slider-ends" aria-hidden="true"><span>Smallest</span><span>Biggest</span></div></div>' +
-      '<div class="scale-tools"><button type="button" class="btn primary scale-listen" id="scale-listen"><span aria-hidden="true">▶</span> Listen</button>' +
+      '<div class="scale-tools"><button type="button" class="btn primary scale-listen" id="scale-listen"><span aria-hidden="true">🔊</span> Listen</button>' +
         '<button type="button" class="btn" id="scale-person-go">🧍 Back to me</button></div>' +
-      '<details class="scale-source"><summary>About this measurement</summary><p id="scale-note"></p><p id="scale-source"></p><p id="scale-say"></p></details>' +
+      '<details class="scale-source"><summary>About this measurement</summary><p id="scale-note"></p><p id="scale-source"></p><p id="scale-say"></p>' +
+        (checked ? '<p class="scale-checked">' + escape(checked) + '</p>' : '') + '</details>' +
       '<h3 class="scale-list-title" id="scale-list-title">All the checkpoints, smallest to biggest</h3>' +
       '<ol class="scale-list" id="scale-list" aria-labelledby="scale-list-title"></ol>' +
       '<div id="scale-status" class="sr" role="status"></div>';
-    ['card','icon','measure','name','size','alt','prev','person','ruler','ticks','marks','here','slider','listen','note','source','say','list','status',
+    ['intro','card','icon','measure','name','size','alt','prev','person','ruler','ticks','marks','here','slider','listen','note','source','say','list','status',
      'smaller','bigger','down10','up10','person-go'].forEach(function (id) { nodes[id] = document.getElementById('scale-' + id); });
     nodes.list.innerHTML = cps.map(function (c, i) {
       return '<li><button type="button" class="scale-item" data-i="' + i + '"><span class="scale-item-icon" aria-hidden="true">' + c.icon + '</span>' +
@@ -95,26 +85,31 @@
     }).join('');
 
     nodes.slider.addEventListener('input', function () { setLog(core.sliderToLog(Number(nodes.slider.value)), false); });
+    // Only a finger or mouse release snaps to a close checkpoint. Arrow keys (and VoiceOver swipes) also
+    // fire 'change' after every small step, and snapping those back would trap them on a checkpoint.
+    var dragging = false;
+    nodes.slider.addEventListener('pointerdown', function () { dragging = true; });
     nodes.slider.addEventListener('change', function () {
-      // On release, settle on a checkpoint when the thumb is close to one.
-      var i = core.nearest(log);
-      if (Math.abs(core.logOf(cps[i].meters) - log) <= 0.25) setLog(core.logOf(cps[i].meters), true);
+      var i = core.nearest(log), snap = dragging;
+      dragging = false;
+      if (snap && Math.abs(core.logOf(cps[i].meters) - log) <= 0.25) setLog(core.logOf(cps[i].meters), true, true);
+      else setLog(log, true, snap);
     });
-    nodes.smaller.addEventListener('click', function () { setLog(core.logOf(cps[core.neighbour(log, -1)].meters), true); });
-    nodes.bigger.addEventListener('click', function () { setLog(core.logOf(cps[core.neighbour(log, 1)].meters), true); });
-    nodes.down10.addEventListener('click', function () { setLog(log - 1, true); });
-    nodes.up10.addEventListener('click', function () { setLog(log + 1, true); });
-    nodes['person-go'].addEventListener('click', function () { setLog(core.logOf(core.PERSON), true); });
-    nodes.listen.addEventListener('click', function () {
-      if (!speak(cps[current])) nodes.status.textContent = 'Narration is not available on this device. Open “About this measurement” to read it.';
-    });
+    // Every tap says where it landed: the checkpoint's own clip, or 'ten times bigger/smaller' between them.
+    nodes.smaller.addEventListener('click', function () { setLog(core.logOf(cps[core.neighbour(log, -1)].meters), true, true); });
+    nodes.bigger.addEventListener('click', function () { setLog(core.logOf(cps[core.neighbour(log, 1)].meters), true, true); });
+    nodes.down10.addEventListener('click', function () { setLog(log - 1, true, 'scale-ui-smaller'); });
+    nodes.up10.addEventListener('click', function () { setLog(log + 1, true, 'scale-ui-bigger'); });
+    nodes['person-go'].addEventListener('click', function () { setLog(core.logOf(core.PERSON), true, true); });
+    nodes.listen.addEventListener('click', function () { say(clipOf(cps[current])); });
+    nodes.intro.addEventListener('click', function () { say('scale-ui-intro'); });
     nodes.list.addEventListener('click', function (event) {
       var b = event.target.closest('.scale-item');
-      if (b) setLog(core.logOf(cps[Number(b.getAttribute('data-i'))].meters), true);
+      if (b) setLog(core.logOf(cps[Number(b.getAttribute('data-i'))].meters), true, true);
     });
     nodes.marks.addEventListener('click', function (event) {
       var b = event.target.closest('.scale-mark');
-      if (b) setLog(core.logOf(cps[Number(b.getAttribute('data-i'))].meters), true);
+      if (b) setLog(core.logOf(cps[Number(b.getAttribute('data-i'))].meters), true, true);
     });
     built = true;
   }
@@ -164,7 +159,9 @@
   }
 
   // Move to a position on the log scale. `settle` is true for taps and releases, which count as visiting.
-  function setLog(next, settle) {
+  // `speak` (a tap): true says the checkpoint landed on, or the line between checkpoints; a clip id is
+  // said when the move lands between checkpoints.
+  function setLog(next, settle, speak) {
     log = core.clampLog(next);
     var i = core.nearest(log), changed = i !== current;
     current = i;
@@ -174,6 +171,8 @@
     var exact = Math.abs(core.logOf(cps[i].meters) - log) < 0.03;
     var where = exact ? cps[i].name : Math.abs(core.logOf(cps[i].meters) - log) <= 0.5 ? 'near ' + cps[i].name : between();
     nodes.here.textContent = 'You are looking at ' + here + (where ? ' — ' + where : '');
+    if (changed) quiet();
+    if (speak) say(exact ? clipOf(cps[i]) : typeof speak === 'string' ? speak : 'scale-ui-between');
     nodes.slider.setAttribute('aria-valuetext', here + (where ? ', ' + where : ''));
     if (changed || settle) renderCard();
     nodes.measure.textContent = (exact ? '' : 'Closest checkpoint · ') + cps[i].measure;
@@ -193,10 +192,14 @@
 
   // Called by the atlas router on every route change.
   function route(open) {
+    var was = !host.hidden;
     host.hidden = !open;
-    if (!open) { stopSpeech(); return; }
+    // Leaving the explorer stops its narration (and only then: the router calls this on every route change).
+    if (!open) { if (was) quiet(); return; }
     if (!built) build();
     setLog(progress.log, false);
+    // Opening the explorer (a tap on its link) says how to play.
+    say('scale-ui-intro');
     window.scrollTo(0, 0);
     nodes.card.parentNode.querySelector('#scale-title').focus({ preventScroll: true });
   }

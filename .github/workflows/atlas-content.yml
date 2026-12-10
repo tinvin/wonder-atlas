@@ -36,9 +36,10 @@ jobs:
           node-version: 22
       - name: Install media tools
         run: sudo apt-get update -qq && sudo apt-get install -qq -y ffmpeg python3-venv libseccomp2 unzip
-      # Every run first records any missing or changed feature clip (passport, cutaways, how-it-works,
-      # Scale Explorer) for the active release and this revision, and fails unless every feature line
-      # has a clip. The frontend deploy waits for this step.
+      # Every run first records any missing or changed feature clip (passport, quiz, cutaways,
+      # how-it-works, Scale Explorer, Learn to Read instructions) for the active release and this
+      # revision, and fails unless every feature line has a clip (a large backlog continues in the
+      # next run). The frontend deploy waits for this step.
       - name: Record feature narration
         env:
           ATLAS_KOKORO_DIR: ${{ runner.temp }}/atlas-kokoro

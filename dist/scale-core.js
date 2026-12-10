@@ -13,10 +13,26 @@
 
   // Filled by scale-data.js through use(); the helpers below read this same array.
   var checkpoints = [];
-  function use(list) {
+  // Human fact check of every measurement against its source, passed in with the data:
+  // { status: 'pending' } until a person approves it with { status: 'approved', by, at: 'YYYY-MM-DD' }.
+  var review = { status: 'pending' };
+  function use(list, checked) {
     checkpoints.length = 0;
     (list || []).forEach(function (c) { checkpoints.push(c); });
+    review = checked || { status: 'pending' };
+    root.ScaleCore.review = review;
     return checkpoints;
+  }
+  function reviewProblems(r) {
+    if (!r || (r.status !== 'pending' && r.status !== 'approved')) return ['review.status must be pending or approved'];
+    if (r.status !== 'approved') return [];
+    var out = [];
+    if (!r.by || !String(r.by).trim()) out.push('review.by is required once approved');
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(String(r.at || ''))) out.push('review.at must be a YYYY-MM-DD date once approved');
+    return out;
+  }
+  function reviewedText(r) {
+    return r && r.status === 'approved' && !reviewProblems(r).length ? 'Measurements checked ' + r.at + '.' : '';
   }
 
   // The slider covers a little more than the smallest and largest checkpoint.
@@ -145,6 +161,7 @@
     LOG_MIN: LOG_MIN, LOG_MAX: LOG_MAX, STEPS_PER_DECADE: STEPS_PER_DECADE, SLIDER_MAX: SLIDER_MAX, WINDOW_DECADES: WINDOW_DECADES,
     checkpoints: checkpoints, units: units, logOf: logOf, sliderToLog: sliderToLog, logToSlider: logToSlider, clampLog: clampLog,
     formatLength: formatLength, sizeText: sizeText, times: times, power: power, versusPrevious: versusPrevious, versusPerson: versusPerson,
-    nearest: nearest, neighbour: neighbour, freshProgress: freshProgress, migrate: migrate, use: use
+    nearest: nearest, neighbour: neighbour, freshProgress: freshProgress, migrate: migrate, use: use,
+    review: review, reviewProblems: reviewProblems, reviewedText: reviewedText
   };
 })(typeof window !== 'undefined' ? window : globalThis);

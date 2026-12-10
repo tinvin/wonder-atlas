@@ -2,7 +2,7 @@ import {execFileSync} from 'node:child_process';
 import {copyFile, mkdir, mkdtemp, readFile, rm, writeFile} from 'node:fs/promises';
 import {readFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
-import {basename, dirname, join} from 'node:path';
+import {basename, dirname, join, resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {createHash} from 'node:crypto';
 import {publishContent} from './atlas-publish-content.mjs';
@@ -12,7 +12,7 @@ import {commandDetail} from './publish-diagnostics.mjs';
 import {readPack, readStory} from './sources.mjs';
 import {cardSpeech, headingSpeech, sectionSpeech, recordingInput, speechHash, speechPlans, storySpeech} from './narration-text.mjs';
 import {storyFingerprint} from './story-review.mjs';
-import {absentAudio, featureLines, narrationPlan, readBinding as contentBinding, releaseSources, verifyRelease} from './feature-narration.mjs';
+import {absentAudio, featureLines, narrationIndex, narrationPlan, recordingName, releaseSources, verifyRelease} from './feature-narration.mjs';
 import {checkStory} from './check-stories.mjs';
 import {validProvenance} from '../worker/index.mjs';
 
@@ -230,15 +230,17 @@ async function prepareStory(request,folder,dist,file,taxonomy,review,report) {
 }
 
 // Feature narration (job kind 'narration', queued by the publisher itself for each release and code
-// revision): records every passport, cutaway, how-it-works and Scale Explorer line that has no clip in
-// the release, or whose words or voice changed, and adds it to atlasSupplementalNarration. Lines come
-// from dist/passport-store.js in this checkout and the explorer datasets in the release. Recordings are
-// reused by script hash from the published index and the narration cache. A release takes at most
-// limit media files, so a longer list is finished by the next job (more: true).
+// revision): records every line a child hears in the features (passport, quiz, cutaways and how-it-works,
+// Scale Explorer, Learn to Read instructions; scripts/feature-narration.mjs) that has no clip in the
+// release, or whose words or voice changed, and adds it to atlasSupplementalNarration, or to
+// atlasHeadingNarration / atlasSectionNarration for titles and quiz lines. Lines come from the browser
+// code in this checkout and the datasets in the release. Recordings are reused by script hash from the
+// published index and the narration cache. A release takes at most limit media files, so a longer list
+// is finished by the next job (more: true).
 async function prepareNarration(request,folder,dist,limit,report) {
   const sources = await releaseSources(request);
   const passportStore = await readFile(join(root,'dist/passport-store.js'),'utf8');
-  const lines = featureLines({passportStore,taxonomy:sources.taxonomy,data:sources.data});
+  const lines = featureLines({passportStore,taxonomy:sources.taxonomy,sections:sources.sections,data:sources.data});
   const plans = speechPlans(Object.values(lines));
   const {keep,record} = narrationPlan(lines,sources.index,plans);
   // An index entry whose audio is not in the release is recorded again under its current name.
@@ -246,27 +248,28 @@ async function prepareNarration(request,folder,dist,limit,report) {
   for (const [id,file] of Object.entries(keep)) {
     if (!absent.has(file)) continue;
     const text = lines[id], plan = plans.get(text), scriptHash = speechHash(plan);
-    record.push({id,text,plan,scriptHash,file:id+'-'+scriptHash.slice(0,12)+'.mp3'});
+    const kind = id.startsWith('heading:') ? 'headings' : id.startsWith('section:') ? 'sections' : 'supplemental';
+    record.push({id,kind,key:kind==='supplemental'?id:id.slice(8),text,plan,scriptHash,file:recordingName(id,scriptHash)});
   }
-  // Counts only: clip IDs can name private routes and must stay out of public logs.
+  // Counts only: clip IDs and labels can name private routes and must stay out of public logs.
   console.log('feature lines',Object.keys(lines).length,'to record',record.length);
   const batch = record.slice(0,limit);
-  const result = {lines,plans,index:sources.index,more:record.length>batch.length};
+  const result = {lines,plans,index:sources.index,more:record.length>batch.length,left:record.length-batch.length};
   if (!batch.length) return result;
   const texts = [...new Set(batch.map(clip=>clip.text))];
   await report('narration-cache');
   const files = await clips(request,folder,texts,new Set(texts),report);
-  const assets = [], supplemental = {};
-  for (const {id,text,file} of batch) {
+  const assets = [], supplemental = {}, narration = {headings:{},sections:{}};
+  for (const {kind,key,text,file} of batch) {
     const path = 'audio/'+file;
     if (!assets.some(asset=>asset.path===path)) {
       const bytes = await readFile(join(folder,files.get(text)));
       await writeAsset(dist,path,bytes);
       assets.push({path,sha256:hash(bytes)});
     }
-    supplemental[id] = file;
+    if (kind==='supplemental') supplemental[key] = file; else narration[kind][key] = file;
   }
-  return {...result,changes:[],assets,supplemental,
+  return {...result,changes:[],assets,supplemental,narration,
     provenance:{model:voice.model.replace(/\.onnx$/,'')+' '+voice.voice,generatedAt:new Date().toISOString()}};
 }
 
@@ -333,8 +336,8 @@ async function publishJob(id) {
       if (edits.supplemental) {
         await report('publish');
         release = (await publishContent(request,{kind:'narration',source:id,expected:active.id,changes:[],
-          assets:edits.assets,supplemental:edits.supplemental,provenance:{...edits.provenance,source:id}},dist)).release;
-        index = contentBinding(await (await request('browser-preview?path=/atlas-content.js')).text(),'atlasSupplementalNarration');
+          assets:edits.assets,supplemental:edits.supplemental,narration:edits.narration,provenance:{...edits.provenance,source:id}},dist)).release;
+        index = narrationIndex(await (await request('browser-preview?path=/atlas-content.js')).text());
       }
       if (!edits.more) {
         // The release this job leaves live must carry a clip for every feature line.
@@ -343,7 +346,7 @@ async function publishJob(id) {
       }
       await report('complete-job');
       await request('queue/'+id,{method:'POST',body:JSON.stringify({release}),headers:jsonHeaders});
-      console.log(id,release,edits.more ? 'more feature clips to record' : 'feature narration complete');
+      console.log(id,release,edits.more ? edits.left+' feature clips still to record' : 'feature narration complete');
       return {ok:true,more:edits.more};
     }
     const edits = job.kind==='quiz' ? readQuiz(job.source,active.id)
@@ -374,29 +377,39 @@ async function publishJob(id) {
 }
 
 // Queues (or finds) the feature narration job for the active release and this revision and runs it,
-// then the follow-up jobs while clips remain. Fails unless every feature line ends up recorded.
-async function narrateFeatures() {
-  for (let round=0; round<6; round++) {
-    const response = await actionsRequest()('queue',{method:'POST',body:JSON.stringify({kind:'narration'}),headers:jsonHeaders});
-    const {id,pending} = await response.json();
+// then the follow-up jobs (each publishes up to one release's worth of clips) while clips remain and the
+// run's time budget lasts. A large backlog (a new quiz bank, say) takes several publisher runs: each
+// scheduled run continues where the last stopped, and this step fails until every line has a clip, so
+// the frontend deploy gate waits for the whole backlog.
+export const narrationBudgetMs = () => Math.max(1,Number(process.env.ATLAS_NARRATION_MINUTES) || 20)*60*1000;
+export async function narrateFeatures({queue,run,now=Date.now,budget=narrationBudgetMs(),log=console}) {
+  const started = now();
+  for (let round=0; round<500; round++) {
+    const {id,pending} = await queue();
     if (!/^[a-f0-9]{64}$/.test(id ?? '')) throw new Error('Invalid queue response.');
     // A completed job for this release and revision already verified every clip.
     if (pending===false) {
-      console.log(id,'feature narration already complete');
-      return;
+      log.log(id,'feature narration already complete');
+      return true;
     }
-    const result = await publishJob(id);
-    if (!result.ok) return;
-    if (!result.more) return;
+    const result = await run(id);
+    if (!result.ok) return false;
+    if (!result.more) return true;
+    if (now()-started>=budget) {
+      log.error('Feature narration is not finished: the next publisher run continues it.');
+      return false;
+    }
   }
-  console.error('Feature narration did not finish.');
-  process.exitCode = 1;
+  log.error('Feature narration did not finish.');
+  return false;
 }
 
-try {
+if (process.argv[1] && resolve(process.argv[1])===fileURLToPath(import.meta.url)) try {
   if (process.argv[2]==='--narration') {
     if (process.argv.length>3) throw new Error('Invalid job ID.');
-    await narrateFeatures();
+    const done = await narrateFeatures({run:publishJob,queue:async ()=>(await actionsRequest()('queue',{method:'POST',
+      body:JSON.stringify({kind:'narration'}),headers:jsonHeaders})).json()});
+    if (!done) process.exitCode = 1;
   } else {
     const id = process.argv[2];
     if (id && !/^[a-f0-9]{64}$/.test(id)) throw new Error('Invalid job ID.');

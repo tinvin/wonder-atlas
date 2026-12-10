@@ -21,7 +21,14 @@ let quizRound = null;
 let quizMode = 'home';
 
 const shuffled = list => L.shuffle(list,Math.random);
-const quizLine = text => text && atlasHeadingNarration[text] ? 'heading:'+text : null;
+// Every spoken quiz line is a recorded clip (QUIZ.md, Voice): bank lines by text (atlasHeadingNarration),
+// the screens' own lines by id ('qz-…' in atlasSupplementalNarration, dist/feature-voice.js). The publisher's
+// feature narration records them all; a missing one is a release error, reported here, never another voice.
+const quizMissing = new Set();
+const quizNoClip = track => { if (!quizMissing.has(track)) { quizMissing.add(track); console.error('Wonder Atlas: no recorded narration for '+track); } return null; };
+const quizLine = text => !text ? null : atlasHeadingNarration[text] ? 'heading:'+text : quizNoClip('heading:'+text);
+const quizClip = id => window.FeatureVoice?.has(id) ? id : quizNoClip(id);
+const quizSection = route => route && Object.prototype.hasOwnProperty.call(atlasSectionNarration,route) ? 'section:'+route : route ? quizNoClip('section:'+route) : null;
 const quizUi = key => quizLine(bank.ui[key]);
 const quizCard = id => quizCards.get(id).item;
 const quizAnswer = q => q.type==='truefalse' ? (q.truth ? 'yes' : 'no') : q.answer ?? q.card;
@@ -285,6 +292,7 @@ function renderQuizEmpty() {
   quizBoard.className = 'qz-board'; quizBoard.removeAttribute('data-type');
   quizBoard.innerHTML = '<div class="qz-empty"><span aria-hidden="true">🦉📚</span></div>';
   for (const id of ['qz-check','quiz-next','qz-hint']) get(id).hidden = true;
+  quizSpeak([quizClip('qz-empty')]);
 }
 
 // ----- Answering -----
@@ -311,11 +319,12 @@ function quizTap(tile) {
   for (const other of quizBoard.querySelectorAll('.qz-tile')) other.setAttribute('aria-pressed',String(other===tile));
   get('qz-check').hidden = false;
   quizMascot.pose('listen',900);
-  if (id==='yes' || id==='no') quizSpeak([]); else quizSpeak([quizLine(quizCard(id).name)]);
+  if (id==='yes' || id==='no') quizSpeak([quizClip(id==='yes' ? 'qz-yes' : 'qz-no')]); else quizSpeak([quizLine(quizCard(id).name)]);
   if (round.mode==='lightning') checkQuizAnswer();
 }
 function quizBasketTap(index) {
   const round = quizRound;
+  if (round.q?.type==='sort') quizSpeak([quizLine(round.q.baskets[index]?.label)]);
   if (round.done || round.selected==null || round.q.type!=='sort') return;
   round.placed[round.selected] = index;
   round.selected = null;
@@ -533,7 +542,7 @@ async function renderQuizEnd() {
     '<div class="qz-end-actions"><button type="button" class="qz-round qz-again" data-quiz-again aria-label="Play again" title="Play again"><span aria-hidden="true">↻</span></button>'+
     '<a class="qz-round qz-small qz-home" href="#quiz" aria-label="Quiz home" title="Quiz home"><span aria-hidden="true">🏠</span></a></div></div>';
   quizSfx.play('win'); quizRewards.burst(round.stars>=possible*.8 ? 1.5 : 1); quizMascot.pose('dance',2500);
-  quizSpeak([quizUi('pipDone'),quizLine(bank.ui.done) ?? 'quiz-done']);
+  quizSpeak([quizUi('pipDone'),quizClip('qz-done')]);
   if (after>before) await quizRewards.levelUp(after);
   if (lightning && (round.scored ?? 0)<3) return;
   if (round.mode==='review' && !round.list.length) return;
@@ -627,6 +636,7 @@ function quizStickerBook() {
   quizScreen.innerHTML = '<div class="qz-dust-bar"><span aria-label="'+S.dust+' sparkle dust"><span aria-hidden="true">✨</span> <b>'+S.dust+'</b></span>'+
     '<button type="button" class="qz-round" data-buy aria-label="Buy a mystery sticker with 50 sparkle dust" title="Buy a mystery sticker"'+(S.dust>=L.DUST_PRICE && missing ? '' : ' disabled')+'><span aria-hidden="true">🛍️</span></button></div>'+
     (pages || '<div class="qz-empty"><span aria-hidden="true">📖</span></div>');
+  quizSpeak([quizClip('qz-stickers')]);
 }
 async function quizBuySticker() {
   const roots = atlasTaxonomy.roots.filter(root=>quizRewards.setFor(root).some(s=>!(S.stickers[s.key]>0)));
@@ -740,12 +750,16 @@ function quizStart(mode,filter='') {
   }
   get('qz-timer').hidden = true;
   if ((round.list && !round.list.length) || (!round.list && !round.pool.length)) { renderQuizEmpty(); return; }
-  if (mode==='daily') quizSpeak([quizUi('daily')],()=>playQuizQuestion());
-  renderQuizQuestion(mode!=='daily');
+  // Each game says what it is before its first question: the daily challenge, the mystery mix, a
+  // second try, or the name of the place being quizzed.
+  const lead = mode==='daily' ? quizUi('daily') : mode==='mix' ? quizClip('qz-mix') : mode==='review' ? quizClip('qz-review') :
+    mode==='section' ? quizSection(filter) : null;
+  if (lead) quizSpeak([lead],()=>playQuizQuestion());
+  renderQuizQuestion(!lead);
 }
 function openQuizRoute(part) {
   quizStop();
-  if (!part) { quizHome(); quizSpeak([quizUi('pipWelcome')]); return; }
+  if (!part) { quizHome(); quizSpeak([quizUi('pipWelcome'),quizClip('qz-home')]); return; }
   if (part==='stickers') { quizStickerBook(); return; }
   if (part==='showdown') { quizShowdownPick(); return; }
   if (part==='lightning' && L.levelFor(S.xp)<L.LIGHTNING_LEVEL) { quizHome(); return; }
@@ -768,6 +782,7 @@ quizBoard.addEventListener('keydown',event=>{
 });
 get('qz-subject').addEventListener('click',event=>{ if (event.target.closest('[data-quiz-clip]')) playQuizClip(); });
 quizScreen.addEventListener('click',event=>{
+  if (event.target.closest('.qz-mode.locked')) { quizSfx.play('tap'); quizSpeak([quizClip('qz-locked')]); return; }
   const again = event.target.closest('[data-quiz-again]');
   if (again && quizRound) { quizStart(quizRound.mode,quizRound.filter); return; }
   if (event.target.closest('[data-buy]')) { quizBuySticker(); return; }

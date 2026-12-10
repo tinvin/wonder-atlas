@@ -4,9 +4,10 @@
    Plain ES2017 for Safari 15. Hotspots are real buttons placed with percentages of the picture,
    so they stay on their part at any size; the same parts are also listed as buttons under the
    picture for screen readers, switch control and anyone who prefers a list.
-   Narration plays only the prerecorded clip from atlasSupplementalNarration (the publisher records a
-   clip for every line, and the frontend deploy waits for it). There is no device voice: a missing clip
-   is a release error, reported in the console, never replaced by another voice.
+   Narration plays only prerecorded clips (dist/feature-voice.js; the publisher records a clip for every
+   line, and the frontend deploy waits for it). Children who cannot read hear every screen: the hub and
+   each picture's intro play when they open, and every part, step, layer and button says what it did.
+   There is no device voice: a missing clip is a release error, reported in the console.
    How-it-works pictures (how-it-works-data.js) add a pull-apart view, numbered steps that light
    up their parts, and a reset button. */
 (function () {
@@ -31,33 +32,13 @@
   function all(selector) { return Array.prototype.slice.call(host.querySelectorAll(selector)); }
 
   // ---- narration ----
-  // Each say() plays the line's recorded clip through the shared narrator. A newer say() or quiet()
-  // replaces it (the old play() then rejects with AbortError, which is expected).
-  var turn = 0;
-  function say(clip) {
-    var mine = ++turn;
-    var file = core.clipFile(clip, typeof atlasSupplementalNarration === 'undefined' ? null : atlasSupplementalNarration);
-    if (player) player.pause();
-    if (!file) {
-      if (window.console) console.error('Wonder Atlas: no recorded narration for ' + clip);
-      return;
-    }
-    if (!player) return;
-    try {
-      player.src = file;
-      var started = player.play();
-      if (started && started.catch) started.catch(function (error) {
-        var name = error && error.name;
-        if (mine === turn && name !== 'AbortError' && name !== 'NotAllowedError' && window.console) {
-          console.error('Wonder Atlas: narration ' + clip + ' did not play');
-        }
-      });
-    } catch (e) {}
+  // say() plays recorded lines in turn through the shared narrator; a newer say() or quiet() replaces them.
+  var voice = window.FeatureVoice;
+  function say() {
+    if (voice) voice.play(Array.prototype.slice.call(arguments));
+    else if (window.console) console.error('Wonder Atlas: no recorded narration for ' + arguments[0]);
   }
-  function quiet() {
-    turn++;
-    if (player && !player.paused) player.pause();
-  }
+  function quiet() { if (voice) voice.stop(); }
 
   // ---- hub ----
   function tiles(list, labelledby) {
@@ -72,11 +53,15 @@
     var machines = core.pilots.filter(core.isMechanism);
     var cutaways = core.pilots.filter(function (p) { return !core.isMechanism(p); });
     host.innerHTML =
-      '<div class="cutaway-head"><h2 id="cutaways-title" class="cutaway-h" tabindex="-1">Cutaways</h2></div>' +
+      '<div class="cutaway-head"><h2 id="cutaways-title" class="cutaway-h" tabindex="-1">Cutaways</h2>' +
+      '<button type="button" class="btn primary cutaway-hear" id="cutaway-hub-listen" aria-label="Listen"><span aria-hidden="true">🔊</span></button></div>' +
       '<p class="cutaway-lead">Slice things open and look inside. Pick a picture to explore.</p>' +
       tiles(cutaways, 'cutaways-title') +
       (machines.length ? '<h3 class="cutaway-hub-title" id="cutaways-machines">How it works</h3>' +
         '<p class="cutaway-lead">Pull machines apart and follow their steps, one at a time.</p>' + tiles(machines, 'cutaways-machines') : '');
+    var hubLines = machines.length ? ['cutaway-ui-hub', 'cutaway-ui-machines'] : ['cutaway-ui-hub'];
+    el('#cutaway-hub-listen').addEventListener('click', function () { say.apply(null, hubLines); });
+    say.apply(null, hubLines);
     // Thumbnails show each picture as it first opens, e.g. the lock's pins drawn once, not in both positions.
     all('.cutaway-tile').forEach(function (tile) {
       var p = core.find(decodeURIComponent(tile.getAttribute('href').slice('#cutaways/'.length)));
@@ -134,7 +119,7 @@
       '<nav class="cutaway-crumbs" aria-label="Location"><a class="btn" href="#cutaways"><span aria-hidden="true">‹</span> All cutaways</a></nav>' +
       '<div class="cutaway-head"><div><span class="cutaway-kicker">' + escape(p.kicker) + '</span>' +
       '<h2 id="cutaways-title" class="cutaway-h" tabindex="-1">' + escape(p.title) + '</h2></div>' +
-      '<button type="button" class="btn primary" id="cutaway-listen">🔊 Listen</button></div>' +
+      '<button type="button" class="btn primary cutaway-hear" id="cutaway-listen" aria-label="Listen"><span aria-hidden="true">🔊</span></button></div>' +
       '<p class="cutaway-lead">' + escape(p.intro) + '</p>' +
       (toggles || tools ? '<div class="cutaway-layers" role="group" aria-label="Change the picture">' + toggles + tools + '</div>' : '') +
       '<div class="cutaway-body"><figure class="cutaway-stage">' +
@@ -158,6 +143,8 @@
     applyLayers();
     select(-1, false);
     wire();
+    // Opening a picture (a tap on its tile) says what it is and what to do.
+    say(core.introClip(p), mechanism ? 'cutaway-ui-steps' : 'cutaway-ui-dots');
   }
 
   // Puts every dot, leader and component where it belongs, put together or pulled apart.
@@ -222,7 +209,7 @@
   }
 
   function reset() {
-    quiet();
+    say('cutaway-ui-reset');
     layers = core.initialLayers(pilot);
     memory[pilot.id] = layers;
     apart = false;
@@ -309,9 +296,13 @@
         var id = b.getAttribute('data-layer');
         layers[id] = !layers[id];
         applyLayers();
+        var layer = (pilot.layers || []).filter(function (l) { return l.id === id; })[0];
+        if (layer && voice) say(voice.layerClip(pilot, layer));
       });
     });
-    el('#cutaway-listen').addEventListener('click', function () { say(core.introClip(pilot)); });
+    el('#cutaway-listen').addEventListener('click', function () {
+      say(core.introClip(pilot), core.isMechanism(pilot) ? 'cutaway-ui-steps' : 'cutaway-ui-dots');
+    });
     el('#cutaway-replay').addEventListener('click', function () {
       if (current >= 0) showStep(current, true); else if (selected >= 0) select(selected, true);
     });
@@ -326,7 +317,7 @@
       b.addEventListener('click', function () { showStep(Number(b.getAttribute('data-step')), true); });
     });
     var toggle = el('#cutaway-apart');
-    if (toggle) toggle.addEventListener('click', function () { apart = !apart; place(); });
+    if (toggle) toggle.addEventListener('click', function () { apart = !apart; place(); say(apart ? 'cutaway-ui-apart' : 'cutaway-ui-together'); });
     var again = el('#cutaway-reset');
     if (again) again.addEventListener('click', reset);
   }

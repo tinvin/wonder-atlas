@@ -102,3 +102,26 @@ test('the page wires the explorer into the router, navigation and the offline sh
   assert.match(readFileSync(new URL('../dist/quiz.js', import.meta.url), 'utf8'), /#scale-explorer/);
   assert.match(readFileSync(new URL('../dist/picture-shelves.js', import.meta.url), 'utf8'), /scale-explorer/);
 });
+
+test('the explorer speaks with recorded clips only, through the shared narrator', () => {
+  const source = readFileSync(new URL('../dist/scale.js', import.meta.url), 'utf8');
+  assert.doesNotMatch(source, /speechSynthesis|SpeechSynthesisUtterance|speakInstead|new Audio\(/);
+  assert.match(source, /var voice = window\.FeatureVoice;/);
+  // Opening says how to play; every tap says where it landed.
+  assert.match(source, /say\('scale-ui-intro'\);/);
+  assert.match(source, /if \(speak\) say\(exact \? clipOf\(cps\[i\]\) : typeof speak === 'string' \? speak : 'scale-ui-between'\);/);
+  assert.match(source, /setLog\(log \+ 1, true, 'scale-ui-bigger'\)/);
+  assert.match(source, /if \(!open\) \{ if \(was\) quiet\(\); return; \}/);
+  // Only a pointer release snaps the slider, so arrow keys can step away from a checkpoint.
+  assert.match(source, /addEventListener\('pointerdown', function \(\) \{ dragging = true; \}\)/);
+  assert.match(source, /if \(snap && Math\.abs\(core\.logOf\(cps\[i\]\.meters\) - log\) <= 0\.25\)/);
+});
+test('the measurement review gate needs a reviewer and date before it says the facts were checked', () => {
+  const c = sandbox.ScaleCore;
+  assert.deepEqual([...c.reviewProblems({status: 'pending'})], []);
+  assert.equal(c.reviewedText({status: 'pending'}), '');
+  assert.equal(c.reviewProblems({status: 'approved'}).length, 2);
+  assert.equal(c.reviewedText({status: 'approved', by: 'A. Reviewer'}), '');
+  assert.equal(c.reviewedText({status: 'approved', by: 'A. Reviewer', at: '2026-12-10'}), 'Measurements checked 2026-12-10.');
+  assert.equal(c.reviewProblems({status: 'done'}).length, 1);
+});

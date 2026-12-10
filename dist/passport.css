@@ -14,7 +14,11 @@
 .passport-page-title{font:700 clamp(1.6rem,4.5vw,2.3rem)/1.15 Georgia,serif;margin:0}
 .passport-page-count{margin:0;color:var(--dim)}
 .passport-stamps{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:14px}
-.passport-stamps li{display:flex}
+.passport-stamps li{display:flex;position:relative}
+/* Speaker buttons: the page, each page's name and each stamp say themselves with a tap (non-readers). */
+.passport-hear{display:inline-grid;place-items:center;width:56px;height:56px;padding:0;border:2px solid #20180d;border-radius:50%;background:#ffd183;color:#20180d;font-size:1.6rem;line-height:1;cursor:pointer;justify-self:start}
+.passport-hear:focus-visible{outline:3px solid #ffffff;outline-offset:3px}
+.passport-stamps .passport-hear{position:absolute;top:6px;right:6px;width:52px;height:52px;font-size:1.4rem}
 .passport-stamp{flex:1;display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px;min-height:196px;padding:16px 12px;border-radius:18px;color:var(--paper);text-decoration:none;border:2px solid transparent;--stamp:#ffd183;--stamp-ink:#20180d}
 a.passport-stamp:hover,a.passport-stamp:focus-visible{border-color:var(--gold);background:#ffffff0d}
 .passport-shelf{--stamp:#ffd183;--stamp-ink:#2a1c08}

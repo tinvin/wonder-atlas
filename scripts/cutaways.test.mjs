@@ -160,12 +160,18 @@ dataTest('the narration build records every cutaway line as a current clip', asy
 
 test('the viewer plays only recorded clips through the shared narrator, never the device voice', () => {
   const source = read('cutaways.js');
-  assert.match(source, /core\.clipFile\(clip, typeof atlasSupplementalNarration === 'undefined' \? null : atlasSupplementalNarration\)/);
-  assert.match(source, /function quiet\(\) \{\n    turn\+\+;/);
+  assert.match(source, /var voice = window\.FeatureVoice;/);
+  assert.match(source, /if \(voice\) voice\.play\(Array\.prototype\.slice\.call\(arguments\)\);/);
+  assert.match(source, /function quiet\(\) \{ if \(voice\) voice\.stop\(\); \}/);
   // A missing clip is a release error (the publisher and the frontend deploy gate prevent it), not a cue
   // for another voice or a text-only mode.
   assert.doesNotMatch(source, /speechSynthesis|SpeechSynthesisUtterance|speakInstead/);
-  assert.match(source, /console\.error\('Wonder Atlas: no recorded narration for ' \+ clip\)/);
+  // Every screen speaks: the hub, each picture's intro when it opens, layers, pull apart and reset.
+  assert.match(source, /say\.apply\(null, hubLines\);/);
+  assert.match(source, /say\(core\.introClip\(p\), mechanism \? 'cutaway-ui-steps' : 'cutaway-ui-dots'\);/);
+  assert.match(source, /say\(voice\.layerClip\(pilot, layer\)\)/);
+  assert.match(source, /say\(apart \? 'cutaway-ui-apart' : 'cutaway-ui-together'\)/);
+  assert.match(source, /say\('cutaway-ui-reset'\)/);
 });
 
 // ---- How it works: exploded diagrams and numbered sequences ----

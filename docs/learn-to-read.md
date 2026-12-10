@@ -105,8 +105,12 @@ connected and natural.
 `compile` ships phoneme and blend clips only when approved, never ships rejected
 clips, and the publisher refuses reading data that lists an unauditioned phoneme or
 blend. The app never synthesises isolated sounds: the Sound Explorer offers
-**The sound** only when an approved `ph:` clip exists, and words and sentences fall
-back to browser speech.
+**The sound** only when an approved `ph:` clip exists. There is no browser speech
+at all: a word or sentence without a clip stays silent and is reported in the console.
+Instructions (`p:<id>`) are feature lines: their words are `reading-<id>` in
+`dist/feature-voice.js`, and the publisher records them with the other features
+(docs/atlas-storage.md, Feature narration); a `p:` clip in the reading data is
+used only when no feature clip exists.
 
 `node scripts/reading.mjs audio` lists the pilot's audition worklist: every
 phoneme its lesson files teach, every key, practice and tricky word, and a blend for

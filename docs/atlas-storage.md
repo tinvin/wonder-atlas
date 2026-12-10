@@ -199,17 +199,30 @@ revisions, not routine frontend pushes. Content releases remain independent.
 
 ## Feature narration
 
-Features that speak short lines (Wonder Passport stamps, cutaways, how-it-works
-machines, Scale Explorer checkpoints) play only recorded clips listed in
-`atlasSupplementalNarration` in `atlas-content.js`. They never fall back to the
-device voice or to text only, so every line needs a clip in the live release.
+The audience cannot read yet, so every line a child needs in the features
+(Wonder Passport, Quiz, Cutaways and How it works, Scale Explorer, Learn to Read
+instructions) is spoken, and only with recorded clips. Features never fall back
+to the device voice or to text only, so every line needs a clip in the live
+release. The browser plays a line by its track id through `dist/feature-voice.js`
+(or `playTrack`), looked up in `atlas-content.js`:
+
+| Track id | Map | New recordings | Lines |
+| --- | --- | --- | --- |
+| `<clip id>` (`passport-`, `cutaway-`, `scale-`, `qz-`, `reading-`) | `atlasSupplementalNarration` | `<clip id>-<script hash>.mp3` | screens' own lines (`FeatureVoice.LINES`), stamp moments, cutaway parts, steps and layers, scale checkpoints |
+| `heading:<label>` | `atlasHeadingNarration` | `heading-<script hash>.mp3` | card, shelf and story titles; quiz bank questions, hints, answers' reasons, basket names, mascot and versus lines |
+| `section:<route>` | `atlasSectionNarration` | `section-<script hash>.mp3` | hub and section titles (passport pages, quiz starts) |
 
 - **Lines.** `scripts/feature-narration.mjs` reads them from the same code and
-  data the browser runs: `stampNarration` in `dist/passport-store.js` with the
-  release's `atlasTaxonomy`, `CutawayCore.narration()` from the release's
-  `cutaway-data.js` and `how-it-works-data.js`, and `ScaleCore.narration()`
-  from `scale-data.js` when the dataset has it. Clip IDs start with `passport-`,
-  `cutaway-` or `scale-`; files are `<clip id>-<script hash>.mp3`.
+  data the browser runs: `FeatureVoice.LINES` in `dist/feature-voice.js`,
+  `stampNarration` in `dist/passport-store.js` with the release's
+  `atlasTaxonomy`, the titles in `atlasContentSections` and `stories-data.js`,
+  every spoken line of `quiz-bank.js`, `CutawayCore.narration()` plus layer
+  labels from `cutaway-data.js` and `how-it-works-data.js`, and each Scale
+  Explorer checkpoint's name and words from `scale-data.js`. A supplemental clip
+  is current when its file name carries the line's script hash; a heading or
+  section clip counts when the label has one (the card pipeline records titles
+  too). Learn to Read's isolated sounds, words and sentences are reading data with
+  their own audition gate (docs/learn-to-read.md), not feature lines.
 - **Recording.** Every run of the publisher workflow starts with *Record feature
   narration* (`node scripts/atlas-actions-publish.mjs --narration`). It asks the
   Worker to queue a `narration` job for the active release and the workflow's
@@ -218,9 +231,12 @@ device voice or to text only, so every line needs a clip in the live release.
   missing or changed line with the Kokoro voice, `narration-voice.json` and
   the private pronunciation dictionary. A clip whose script hash matches the
   published index, or the R2 narration cache, is reused. The job publishes the
-  audio and the updated index as one release (up to 95 clips; a longer list is
-  finished by follow-up jobs in the same step) and fails unless every line has
-  a clip whose audio is in the release.
+  audio and the updated narration maps as one release (up to 95 clips) and
+  queues a follow-up job for the next release while clips remain. The step
+  keeps going for up to 20 minutes (`ATLAS_NARRATION_MINUTES`); a larger backlog,
+  such as a new quiz bank, fails the step and the next scheduled run continues
+  it, so the frontend deploy gate waits until every line has a clip whose audio
+  is in the release.
 - **Triggers.** Frontend pushes: the frontend deploy requests a publisher run
   and waits for its narration step before the new shell goes live
   (`scripts/await-feature-narration.mjs`). Data changes: publishing an explorer

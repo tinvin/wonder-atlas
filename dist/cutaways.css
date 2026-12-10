@@ -70,3 +70,5 @@
   .cutaway-leaders line,.cutaway-leaders circle{transition:none}
 }
 @media(forced-colors:active){.cutaway-stage.is-stepping .cutaway-frame [data-cutaway-part]:not(.is-lit){opacity:.45}}
+/* Big round speaker buttons: every screen can be heard again with one tap. */
+.cutaway-hear{min-width:56px;min-height:56px;padding:0 14px;border-radius:28px;font-size:1.5rem;line-height:1}

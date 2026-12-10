@@ -153,25 +153,48 @@ function mergeNarration(source, narration, scope) {
   return source;
 }
 
-// Feature narration ({kind:'narration', supplemental:{clipId: file}}) sets recorded clips in
-// atlasSupplementalNarration and changes nothing else. Only feature clip IDs are accepted; entries for
+// Feature narration ({kind:'narration', supplemental:{clipId: file}, narration?:{headings:{label: file},
+// sections:{route: file}}}) sets recorded clips in atlasSupplementalNarration, atlasHeadingNarration and
+// atlasSectionNarration and changes nothing else. Only feature clip IDs are accepted in the supplemental
+// map, and heading and section clips only under the names the feature recorder gives them; entries for
 // other clips are kept as they are.
-const featureClipId = /^(?:passport|cutaway|scale)-[a-z0-9]+(?:-[a-z0-9]+)*$/;
-function mergeSupplemental(source, {changes = [], supplemental, structure, narration, sections}) {
-  if (!Array.isArray(changes) || changes.length || structure !== undefined || narration !== undefined || sections !== undefined) {
+const featureClipId = /^(?:passport|cutaway|scale|qz|reading)-[a-z0-9]+(?:-[a-z0-9]+)*$/;
+const featureTitleFile = {headings: /^heading-[a-f0-9]{12}\.mp3$/, sections: /^section-[a-f0-9]{12}\.mp3$/};
+const spokenLabel = label => label.trim() === label && label.length > 0 && label.length <= 300 && !/[\u0000-\u001f]/.test(label);
+function mergeSupplemental(source, {changes = [], supplemental = {}, structure, narration = {}, sections}) {
+  if (!Array.isArray(changes) || changes.length || structure !== undefined || sections !== undefined) {
     throw new Error('Feature narration changes only recorded clips.');
   }
-  const entries = supplemental && typeof supplemental === 'object' && !Array.isArray(supplemental) ? Object.entries(supplemental) : [];
-  if (!entries.length || entries.length > maxBrowserChanges) {
+  const plain = value => value && typeof value === 'object' && !Array.isArray(value);
+  if (!plain(supplemental) || !plain(narration) || Object.keys(narration).some(key => !Object.hasOwn(narrationMaps, key)) ||
+      Object.values(narration).some(entries => !plain(entries))) throw new Error('Feature narration changes only recorded clips.');
+  const entries = Object.entries(supplemental);
+  const total = entries.length + Object.values(narration).reduce((n, map) => n + Object.keys(map).length, 0);
+  if (!total || total > maxBrowserChanges) {
     throw new Error('Supply between 1 and ' + maxBrowserChanges + ' feature clips.');
   }
-  const binding = dataBinding(source, 'const atlasSupplementalNarration', 'object');
-  for (const [id, file] of entries) {
-    if (!featureClipId.test(id)) throw new Error('Not a feature clip: ' + id);
-    if (typeof file !== 'string' || !clipFile.test(file)) throw new Error('Invalid narration clip for ' + id);
-    binding.items[id] = file;
+  if (entries.length) {
+    const binding = dataBinding(source, 'const atlasSupplementalNarration', 'object');
+    for (const [id, file] of entries) {
+      if (!featureClipId.test(id)) throw new Error('Not a feature clip: ' + id);
+      if (typeof file !== 'string' || !clipFile.test(file)) throw new Error('Invalid narration clip for ' + id);
+      binding.items[id] = file;
+    }
+    source = binding.format();
   }
-  return binding.format();
+  for (const [kind, name] of Object.entries(narrationMaps)) {
+    const map = Object.entries(narration[kind] ?? {});
+    if (!map.length) continue;
+    for (const [key, file] of map) {
+      if (kind === 'headings' ? !spokenLabel(key) : !itemId.test(key)) throw new Error('Invalid ' + kind + ' narration key: ' + key);
+      if (typeof file !== 'string' || !featureTitleFile[kind].test(file)) throw new Error('Invalid narration clip for ' + key);
+    }
+    const binding = dataBinding(source, name, 'object');
+    for (const [key, file] of map) binding.items[key] = file;
+    // The compiler writes heading labels in sorted order; keep it, so a later full build matches.
+    source = binding.format(kind === 'headings' ? Object.fromEntries(Object.entries(binding.items).sort(byKey)) : binding.items);
+  }
+  return source;
 }
 
 // Spoken titles for the selected cards and shelves, and intros for new sections, from a local build.

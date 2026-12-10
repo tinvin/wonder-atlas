@@ -153,3 +153,32 @@ test('a redraw while the passport is open finds the focused stamp or page link a
   // The redraw on a new stamp restores focus with it.
   assert.match(read('passport.js'), /var key = active && host\.contains\(active\) && active !== host \? focusKey\(active\) : '';\s+render\(\);\s+if \(key\) again = host\.querySelector\(key\);/);
 });
+
+test('children who cannot read hear the page, each page name and each stamp with recorded lines', () => {
+  const voice = require('../dist/feature-voice.js');
+  const shelf = { id: 'shelf:section-kites/Paper kites', kind: 'shelf', title: 'Paper kites', route: 'section-kites', earned: true };
+  const quiz = { id: 'quiz:section-reef', kind: 'quiz', title: 'Reef', route: 'section-reef', earned: false };
+  const story = { id: 'story:moon-walk', kind: 'story', title: 'Moon Walk', route: null, earned: false };
+  assert.deepEqual(passport.stampTracks(shelf), ['heading:Paper kites', 'passport-have']);
+  assert.deepEqual(passport.stampTracks(quiz), ['section:section-reef', 'passport-todo-quiz']);
+  assert.deepEqual(passport.stampTracks(story), ['heading:Moon Walk', 'passport-todo-story']);
+  assert.deepEqual(passport.stampTracks({ ...shelf, retired: true }), ['passport-have']);
+  assert.equal(passport.hubTrack('hub-sky'), 'section:hub-sky');
+  assert.equal(passport.hubTrack('stories'), 'passport-hub-stories');
+  const book = [{ hub: 'hub-sky', title: 'Sky', stamps: [shelf] }];
+  assert.deepEqual(page.openingTracks(book, ''), ['passport-page']);
+  assert.deepEqual(page.openingTracks([], ''), ['passport-page-empty']);
+  assert.deepEqual(page.openingTracks(book, 'hub-sky'), ['section:hub-sky']);
+  assert.deepEqual(page.hearTracks(book, { stamp: shelf.id }), ['heading:Paper kites', 'passport-have']);
+  assert.deepEqual(page.hearTracks(book, { hub: 'stories' }), ['passport-hub-stories']);
+  // Every speaker button is in the markup, and every id it says has words to record.
+  const html = page.pageHtml(book);
+  assert.match(html, /data-hear-page="passport-page"/);
+  assert.match(html, /data-hear-hub="hub-sky"/);
+  assert.match(html, /data-hear="shelf:section-kites\/Paper kites" aria-label="Hear about Paper kites"/);
+  for (const id of ['passport-page', 'passport-page-empty', 'passport-have', 'passport-hub-stories', 'passport-todo-shelf', 'passport-todo-quiz', 'passport-todo-story']) {
+    assert.ok(voice.LINES[id], id);
+  }
+  assert.doesNotMatch(read('passport.js'), /speechSynthesis/);
+  assert.match(read('passport.js'), /speak\(openingTracks\(drawn, current\.hub\)\);/);
+});

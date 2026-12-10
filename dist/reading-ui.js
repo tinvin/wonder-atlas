@@ -4,9 +4,10 @@
 
    Routes: #learn-to-read                hub
            #learn-to-read/<plugin>[/<param>]   a plugin view (back button returns to the hub)
-   Audio:  whole-word and sentence clips from dist/audio/reading/ (data.audio), falling back to browser
-           speech for words and sentences only. Isolated phoneme sounds are never synthesised: they play only
-           from recordings approved in audition (audio.sound), and are not offered otherwise. */
+   Audio:  recorded clips only, never the device voice. Instructions are feature clips ('reading-<id>', recorded by the
+           publisher from FeatureVoice.LINES); whole words and sentences are reading clips from dist/audio/reading/
+           (data.audio). Isolated phoneme sounds play only from recordings approved in audition (audio.sound), and are
+           not offered otherwise. A missing clip is a release error, reported in the console. */
 (function () {
   'use strict';
   var data = window.ReadingData, E = window.ReadingEngine;
@@ -17,9 +18,15 @@
     window.WonderReading = {
       route: function (open) {
         host.hidden = !open;
-        if (!open) return;
-        host.innerHTML = '<div class="reading-head"><p class="reading-h reading-h2" id="reading-title" tabindex="-1" role="heading" aria-level="2">Learn to Read</p></div>' +
+        var voice = window.FeatureVoice;
+        if (!open) { if (voice && voice.playing() === 'reading-on-the-way') voice.stop(); return; }
+        host.innerHTML = '<div class="reading-head"><p class="reading-h reading-h2" id="reading-title" tabindex="-1" role="heading" aria-level="2">Learn to Read</p>' +
+          '<button type="button" class="btn icon-button" id="reading-hub-listen" aria-label="Listen" title="Listen"><span aria-hidden="true">🔊</span></button></div>' +
           '<p class="reading-where" role="status">Reading missions are on the way. Check back soon!</p>';
+        if (voice) {
+          host.querySelector('#reading-hub-listen').addEventListener('click', function () { voice.play('reading-on-the-way'); });
+          voice.play('reading-on-the-way');
+        }
         window.scrollTo(0, 0);
       }
     };
@@ -62,13 +69,19 @@
   function narratorBusy() { var n = document.getElementById('narrator'); return n && !n.paused && !n.ended; }
   function stop() {
     try { clip.pause(); } catch (e) {}
-    try { if (window.speechSynthesis) speechSynthesis.cancel(); } catch (e) {}
     if (speaking) { var s = speaking; speaking = null; s(); }
   }
   function textId(text) { return 's:' + E.hash(String(text).trim()).toString(36); }
   function audioFor(id) { return data.audio && data.audio[id]; }
-  // Plays a clip id ('w:cat', 's:…', 'p:prompt-id') or speaks the fallback text. Resolves when finished.
-  function play(id, fallback, opts) {
+  // An instruction ('p:<id>') plays its feature clip ('reading-<id>'), else a prompt clip in the reading data.
+  function fileFor(id) {
+    var voice = window.FeatureVoice;
+    if (id.indexOf('p:') === 0 && voice) { var file = voice.fileFor('reading-' + id.slice(2)); if (file) return file; }
+    return audioFor(id);
+  }
+  function missing(id) { if (window.console) console.error('Wonder Atlas: no recorded narration for ' + id); }
+  // Plays a clip id ('w:cat', 's:…', 'p:prompt-id'). Resolves true when it played to the end.
+  function play(id, opts) {
     opts = opts || {};
     if (narratorBusy()) return Promise.resolve(false);
     stop();
@@ -76,36 +89,21 @@
       var done = function (ok) { if (speaking === finish) speaking = null; resolve(ok); };
       var finish = function () { done(false); };
       speaking = finish;
-      var file = audioFor(id);
-      if (file) {
-        clip.onended = function () { done(true); };
-        clip.onerror = function () { speakText(fallback, opts).then(done); };
-        clip.src = file;
-        clip.playbackRate = opts.rate || 1;
-        var p = clip.play();
-        if (p && p.catch) p.catch(function () { speakText(fallback, opts).then(done); });
-      } else speakText(fallback, opts).then(done);
-    });
-  }
-  function speakText(text, opts) {
-    return new Promise(function (resolve) {
-      var synth = window.speechSynthesis;
-      if (!text || !synth || typeof SpeechSynthesisUtterance === 'undefined') return resolve(false);
-      try {
-        var u = new SpeechSynthesisUtterance(text);
-        u.lang = 'en-US'; u.rate = (opts && opts.rate) || 0.85;
-        if (opts && opts.onboundary) u.onboundary = opts.onboundary;
-        u.onend = function () { resolve(true); }; u.onerror = function () { resolve(false); };
-        synth.speak(u);
-        setTimeout(function () { resolve(false); }, 4000 + String(text).length * 120);
-      } catch (e) { resolve(false); }
+      var file = fileFor(id);
+      if (!file) { missing(id); done(false); return; }
+      clip.onended = function () { done(true); };
+      clip.onerror = function () { if (window.console) console.error('Wonder Atlas: narration ' + id + ' did not play'); done(false); };
+      clip.src = file;
+      clip.playbackRate = opts.rate || 1;
+      var p = clip.play();
+      if (p && p.catch) p.catch(function () { done(false); });
     });
   }
   var audio = {
-    word: function (w) { w = String(w).toLowerCase(); return play('w:' + w, w); },
-    text: function (t, opts) { return play(textId(t), t, opts); },
-    prompt: function (id, text) { return play('p:' + id, text); },
-    has: function (id) { return !!audioFor(id); },
+    word: function (w) { w = String(w).toLowerCase(); return play('w:' + w); },
+    text: function (t, opts) { return play(textId(t), opts); },
+    prompt: function (id) { return play('p:' + id); },
+    has: function (id) { return !!fileFor(id); },
     textId: textId, stop: stop,
     reviewed: function (id) { return !!(data.audioReviewed && data.audioReviewed[id]); },
     // Isolated sounds play only from auditioned recordings ('ph:<phone>'); there is no speech fallback, so a
@@ -116,7 +114,7 @@
     sound: function (phones) {
       if (!audio.hasSound(phones)) return Promise.resolve(false);
       return phones.reduce(function (pr, ph) {
-        return pr.then(function (ok) { return ok === false ? false : play('ph:' + ph, '', {}); });
+        return pr.then(function (ok) { return ok === false ? false : play('ph:' + ph, {}); });
       }, Promise.resolve(true));
     }
   };
@@ -204,7 +202,8 @@
       (storageMessage || !storageOk ? '<p class="reading-warn" role="alert">' + esc(storageMessage || 'Progress is not being saved on this device.') + '</p>' : '') +
       '<p class="reading-sr" aria-live="polite" id="reading-live"></p>';
     live = $('#reading-live');
-    on($('#reading-hub-listen'), 'click', function () { audio.prompt('hub', 'Learn to read. Tap the big button to start your reading mission.'); });
+    on($('#reading-hub-listen'), 'click', function () { audio.prompt('hub'); });
+    audio.prompt('hub');
     on($('#reading-continue'), 'click', function () {
       if (!ready.length) return;
       if (!inLesson && next && progress.current !== next && progress.completed[lesson(progress.current).id]) { progress.current = next; save(); }

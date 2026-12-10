@@ -480,13 +480,30 @@ function stampLine(stamps,taxonomy,files){
  return kindLine.file?kindLine:hubLine;
 }
 
+// What the passport page says for a stamp, as track ids (dist/feature-voice.js): its name (the shelf or
+// story title clip, or the quiz section's title clip), then whether it is collected or what to do for it.
+function stampTracks(stamp){
+ if(!isPlain(stamp))return [];
+ var kind=STAMP_TEXT[stamp.kind]?stamp.kind:null,tracks=[];
+ if(!kind)return [];
+ if(!stamp.retired){
+  if(kind==='quiz'&&isId(stamp.route))tracks.push('section:'+stamp.route);
+  else if(kind!=='quiz'&&isId(stamp.title))tracks.push('heading:'+stamp.title);
+ }
+ tracks.push(stamp.earned?'passport-have':'passport-todo-'+kind);
+ return tracks;
+}
+// A passport page's name: the hub's section title clip, or the 'Stories' page line.
+function hubTrack(hub){return hub===STORIES_HUB?'passport-hub-stories':isId(hub)?'section:'+hub:null;}
+
 var api={KEY:KEY,VERSION:VERSION,HEARD_FRACTION:HEARD_FRACTION,fresh:fresh,normalize:normalize,merge:merge,createStore:createStore,
  createListenMeter:createListenMeter,shelfId:shelfId,shelfProgress:shelfProgress,
  quizLevelsOffered:quizLevelsOffered,quizRoundLevels:quizRoundLevels,quizProgress:quizProgress,
  STORY_TAIL:STORY_TAIL,createEndingGuard:createEndingGuard,
  STAMP_KINDS:STAMP_KINDS,STORIES_HUB:STORIES_HUB,stampId:stampId,hubOf:hubOf,storyHub:storyHub,
  stampDefinitions:stampDefinitions,stampMet:stampMet,stampsDue:stampsDue,awardStamps:awardStamps,passportBook:passportBook,
- hubTitle:hubTitle,stampSpeech:stampSpeech,stampNarration:stampNarration,stampLine:stampLine,MANY_CLIP:MANY_CLIP};
+ hubTitle:hubTitle,stampSpeech:stampSpeech,stampNarration:stampNarration,stampLine:stampLine,MANY_CLIP:MANY_CLIP,
+ stampTracks:stampTracks,hubTrack:hubTrack};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;
 else{
  var storage=null;

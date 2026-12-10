@@ -9,34 +9,7 @@
   if (!app || !G) return;
   var E = app.engine, cur = app.cur, esc = app.esc;
 
-  var P = G.prompts;
-  var LP = {
-    'lesson-start': 'Let’s start your reading mission!',
-    'lesson-back': 'Welcome back! Let’s keep going.',
-    'step-review': 'First, some words you know.',
-    'step-warmup': 'Sound games for your ears. Listen closely.',
-    'step-teach': 'Time to learn something new.',
-    'step-blend': 'Now slide and read some words.',
-    'step-lab': 'Welcome to the word lab. Change one sound to make a new word.',
-    'step-spell': 'Now you are the speller.',
-    'step-text': 'Let’s read some sentences.',
-    'step-book': 'There is a little book that goes with this mission.',
-    'step-check': 'Last part: brand new words and alien words.',
-    'step-retry': 'Let’s try a few of those again.',
-    'step-go': 'Tap Start when you are ready.',
-    'step-optional': 'You can skip this one if you like.',
-    'book-ready': 'You can read this book now, or later from My Books.',
-    'lesson-done': 'Mission complete! You did great reading today. Time for a break.',
-    'no-content': 'This mission is still being made. You can play word games or read a book.',
-    'daily-intro': 'Here is today’s mission. It takes about five minutes.',
-    'daily-done': 'You are done for today! Great reading.',
-    'games-pick': 'Pick a word game.',
-    'games-done': 'Great playing! Play again or pick another game.',
-    'games-locked': 'Finish your first reading mission to unlock word games.',
-    'sounds-pick': 'Tap a sound to explore it.',
-    'sounds-none': 'Start your first reading mission to meet your first sounds.'
-  };
-  Object.keys(LP).forEach(function (k) { P[k] = LP[k]; });
+  // Spoken instructions are feature clips 'reading-<id>' (dist/feature-voice.js).
   function say(id) { return G.talk([['p', id]]); }
 
   // ---------- content helpers ----------
@@ -507,5 +480,5 @@
     leave: function () { token++; G.hush(); app.setActive(false); }
   });
 
-  window.ReadingLesson = { runLesson: runLesson, buildSteps: buildSteps, buildReview: buildReview, prompts: LP };
+  window.ReadingLesson = { runLesson: runLesson, buildSteps: buildSteps, buildReview: buildReview, prompts: G.prompts };
 })();
