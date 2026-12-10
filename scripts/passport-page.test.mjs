@@ -143,3 +143,13 @@ test('page script and styles stay within Safari 15', () => {
   assert.doesNotMatch(css, /:has\(|container-type|@container|aspect-ratio|@layer|color-mix|\binset:/);
   assert.match(css, /prefers-reduced-motion:no-preference/);
 });
+
+test('a redraw while the passport is open finds the focused stamp or page link again', () => {
+  const el = attrs => ({ id: attrs.id || '', getAttribute: name => attrs[name] ?? null });
+  assert.equal(page.focusKey(el({ 'data-stamp': 'shelf:section-kites/Tails "2"', href: '#section-kites' })), '[data-stamp="shelf:section-kites/Tails \\"2\\""]');
+  assert.equal(page.focusKey(el({ id: 'passport-hub-hub-sky-title' })), '[id="passport-hub-hub-sky-title"]');
+  assert.equal(page.focusKey(el({ href: '#passport/hub-sky' })), '.passport-contents a[href="#passport/hub-sky"]');
+  assert.equal(page.focusKey(el({})), '');
+  // The redraw on a new stamp restores focus with it.
+  assert.match(read('passport.js'), /var key = active && host\.contains\(active\) && active !== host \? focusKey\(active\) : '';\s+render\(\);\s+if \(key\) again = host\.querySelector\(key\);/);
+});

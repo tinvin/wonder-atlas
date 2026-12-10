@@ -23,8 +23,8 @@ a.passport-stamp:hover,a.passport-stamp:focus-visible{border-color:var(--gold);b
 .passport-seal{display:flex;align-items:center;justify-content:center;width:96px;height:96px;border-radius:50%;flex:none}
 .passport-seal-icon{font-size:2.4rem;line-height:1}
 .is-earned .passport-seal{background:radial-gradient(circle at 35% 30%,#ffffff55,transparent 55%),var(--stamp);color:var(--stamp-ink);border:4px double var(--stamp-ink);box-shadow:0 0 0 4px var(--stamp),0 8px 22px #0006;transform:rotate(-8deg)}
-.is-open .passport-seal{border:3px dashed #ffffff4d;background:#ffffff08}
-.is-open .passport-seal-icon{opacity:.45}
+.is-open .passport-seal{border:3px dashed #ffffff8c;background:#ffffff08}
+.is-open .passport-seal-icon{opacity:.6}
 .passport-stamp-text{display:grid;gap:3px}
 .passport-stamp-title{font-weight:800;font-size:1.08rem;line-height:1.25}
 .passport-stamp-kind{color:var(--dim);font-size:.85rem}
@@ -32,12 +32,15 @@ a.passport-stamp:hover,a.passport-stamp:focus-visible{border-color:var(--gold);b
 .is-earned .passport-stamp-note{color:var(--gold)}
 .is-open .passport-stamp-note{color:#e0e7ef}
 @media(max-width:540px){.passport-stamps{grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px}.passport-seal{width:80px;height:80px}.passport-stamp{min-height:180px}}
-@media(prefers-reduced-motion:no-preference){a.passport-stamp{transition:background-color .15s,border-color .15s}}
+@media(prefers-reduced-motion:no-preference){a.passport-stamp{transition:background-color .15s,border-color .15s}#passport{animation:passport-open .3s ease-out}
+@keyframes passport-open{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}}
+/* Windows/iPadOS high-contrast modes drop backgrounds: keep the seals and focus visible. */
+@media(forced-colors:active){.passport-seal{border:3px solid CanvasText}.is-open .passport-seal{border-style:dashed}.passport-moment-card{border-color:CanvasText}}
 /* Stamp moment (passport-moment.js): a small card, never a dialog. Opacity and transform only. */
 .passport-moment{position:fixed;left:0;right:0;bottom:max(16px,env(safe-area-inset-bottom));z-index:10050;display:flex;justify-content:center;padding:0 12px;pointer-events:none}
 .passport-moment-slot{width:min(520px,100%)}
 .passport-moment-card{pointer-events:auto;display:grid;grid-template-columns:auto 1fr;align-items:center;gap:6px 16px;padding:14px 16px;border:2px solid #4a3c2a;border-radius:20px;background:linear-gradient(160deg,#20304a,#16202f);color:var(--paper);box-shadow:0 14px 40px #000a}
-.passport-moment-seal{width:84px;height:84px;grid-row:span 2}
+.passport-moment-seal{position:relative;width:84px;height:84px;grid-row:span 2}
 .passport-moment-text{display:grid;gap:2px;min-width:0}
 .passport-moment p{margin:0}
 .passport-moment .passport-moment-name{color:var(--paper);font:700 1.3rem/1.2 Georgia,serif;overflow-wrap:anywhere}
@@ -50,6 +53,8 @@ a.passport-stamp:hover,a.passport-stamp:focus-visible{border-color:var(--gold);b
 @media(prefers-reduced-motion:no-preference){
 .passport-moment-card{animation:passport-arrive .35s ease-out both}
 .passport-moment-seal{animation:passport-press .55s .2s cubic-bezier(.2,.9,.3,1.2) both}
+.passport-moment-seal::after{content:"";position:absolute;top:-18px;right:-18px;bottom:-18px;left:-18px;border-radius:50%;pointer-events:none;background:radial-gradient(circle at 50% 4%,var(--gold) 3px,transparent 4px),radial-gradient(circle at 96% 50%,var(--gold) 3px,transparent 4px),radial-gradient(circle at 50% 96%,var(--gold) 3px,transparent 4px),radial-gradient(circle at 4% 50%,var(--gold) 3px,transparent 4px),radial-gradient(circle at 84% 16%,#fff 2px,transparent 3px),radial-gradient(circle at 16% 84%,#fff 2px,transparent 3px);opacity:0;animation:passport-sparkle .9s .6s ease-out both}
+@keyframes passport-sparkle{0%{opacity:0;transform:scale(.6)}40%{opacity:1}100%{opacity:0;transform:scale(1.25) rotate(20deg)}}
 @keyframes passport-arrive{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:translateY(0)}}
 @keyframes passport-press{0%{opacity:0;transform:scale(1.7) rotate(-24deg)}60%{opacity:1;transform:scale(.94) rotate(-6deg)}100%{opacity:1;transform:scale(1) rotate(-8deg)}}
 }

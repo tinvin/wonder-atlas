@@ -105,7 +105,17 @@
     return { open: false, hub: '' };
   }
 
-  var api = { hubAnchor: hubAnchor, dayLabel: dayLabel, stampTitle: stampTitle, stampHtml: stampHtml, hubPageHtml: hubPageHtml, pageHtml: pageHtml, parseRoute: parseRoute };
+  // A selector that finds the same control again after the page is redrawn ('' when there is none).
+  function focusKey(el) {
+    var attr = function (name) { return el.getAttribute ? el.getAttribute(name) : null; };
+    var css = function (v) { return String(v).replace(/["\\]/g, '\\$&'); };
+    if (attr('data-stamp')) return '[data-stamp="' + css(attr('data-stamp')) + '"]';
+    if (el.id) return '[id="' + css(el.id) + '"]';
+    if (attr('href')) return '.passport-contents a[href="' + css(attr('href')) + '"]';
+    return '';
+  }
+
+  var api = { focusKey: focusKey, hubAnchor: hubAnchor, dayLabel: dayLabel, stampTitle: stampTitle, stampHtml: stampHtml, hubPageHtml: hubPageHtml, pageHtml: pageHtml, parseRoute: parseRoute };
   if (typeof module !== 'undefined' && module.exports) { module.exports = api; return; }
 
   var doc = global.document;
@@ -143,10 +153,14 @@
   }
 
   // A stamp earned while the passport is open (for example in another tab) appears straight away.
+  // Focus stays on the same stamp or page link, so VoiceOver and keyboard users keep their place.
   global.addEventListener('wonder-passport:stamp', function () {
     if (!current.open || rendering) return;
-    var y = global.pageYOffset;
+    var y = global.pageYOffset, active = doc.activeElement, again = null;
+    var key = active && host.contains(active) && active !== host ? focusKey(active) : '';
     render();
+    if (key) again = host.querySelector(key);
+    if (again) again.focus({ preventScroll: true });
     global.scrollTo(0, y);
   });
 

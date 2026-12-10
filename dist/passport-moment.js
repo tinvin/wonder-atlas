@@ -8,6 +8,11 @@
    came straight from a tap (finishing a quiz round), and then only after the Atlas's own speech
    for that tap has finished; otherwise the card's 🔊 button plays it. It stops when another
    Atlas recording starts and when the page is hidden.
+   VoiceOver hears each moment once, as a polite status message (never an alert). The message goes
+   to a status element that stays put in the open dialog, full-screen player or page, because a
+   live region that has just been moved or added is often not read. Closing the card from inside it
+   puts focus back where it was, and a new stamp joining an open card keeps focus on its button.
+   Under reduced motion the CSS drops the press and sparkle; the stamp simply appears.
    Plain ES5 for Safari 15; the markup builder is pure for the tests. */
 (function (global) {
   'use strict';
@@ -45,11 +50,19 @@
       '<div class="passport-moment-actions">' +
       (line && line.file ? '<button type="button" class="btn primary" data-moment-listen>🔊 Hear it</button>' : '') +
       '<a class="btn" href="' + escape(passportHref(list)) + '" data-moment-open>📔 My Passport</a>' +
-      '<button type="button" class="btn passport-moment-close" data-moment-close aria-label="Close">✕</button>' +
+      '<button type="button" class="btn passport-moment-close" data-moment-close aria-label="Close stamp card">✕</button>' +
       '</div></div>';
   }
 
-  var api = { momentHtml: momentHtml, passportHref: passportHref, LISTED: LISTED };
+  // What VoiceOver says for the stamps shown together: the same words the card shows.
+  function announcement(stamps, line) {
+    var list = Array.isArray(stamps) ? stamps.filter(Boolean) : [];
+    if (!list.length) return '';
+    var lead = list.length > 1 ? list.length + ' new stamps. ' : 'New stamp: ' + (list[0].title || '') + '. ';
+    return lead + (line && line.text || '');
+  }
+
+  var api = { momentHtml: momentHtml, passportHref: passportHref, announcement: announcement, LISTED: LISTED };
   if (typeof module !== 'undefined' && module.exports) { module.exports = api; return; }
 
   var doc = global.document;
@@ -64,12 +77,55 @@
   box.setAttribute('aria-labelledby', 'passport-moment-title');
   var card = doc.createElement('div');
   card.className = 'passport-moment-slot';
-  var status = doc.createElement('p');
-  status.className = 'sr';
-  status.setAttribute('role', 'status');
   box.appendChild(card);
-  box.appendChild(status);
   doc.body.appendChild(box);
+
+  // One polite status element per place the card can appear, created early and never moved.
+  var announcers = [];
+  function announcer(target, make) {
+    announcers = announcers.filter(function (el) { return el.parentNode; });
+    for (var i = 0; i < announcers.length; i++) if (announcers[i].parentNode === target) return { el: announcers[i], fresh: false };
+    if (!make) return null;
+    var el = doc.createElement('p');
+    el.className = 'sr passport-announcer';
+    el.setAttribute('role', 'status');
+    el.setAttribute('aria-live', 'polite');
+    target.appendChild(el);
+    announcers.push(el);
+    return { el: el, fresh: true };
+  }
+  announcer(doc.body, true);
+  Array.prototype.forEach.call(doc.querySelectorAll('dialog'), function (dialog) { announcer(dialog, true); });
+  var spoken = 0;
+  function announce(words) {
+    var target = host(), slot = announcer(target, false) || announcer(target, true), turn = ++spoken;
+    announcers.forEach(function (el) { el.textContent = ''; });
+    // A status element VoiceOver has only just met needs a moment before its text changes.
+    setTimeout(function () { if (turn === spoken) slot.el.textContent = words; }, slot.fresh ? 600 : 100);
+  }
+  function silence() {
+    spoken++;
+    announcers.forEach(function (el) { el.textContent = ''; });
+  }
+
+  // ---- focus ----
+  var returnTo = null;
+  function inside(node) {
+    for (; node; node = node.parentNode) if (node === box) return true;
+    return false;
+  }
+  function focusIsInside() { return inside(doc.activeElement); }
+  function usable(el) {
+    if (!el || !el.focus || el.isConnected === false) return false;
+    return !(el.closest && el.closest('[hidden],dialog:not([open])'));
+  }
+  // Where focus goes when the card closes under it: back where it was, or into the open dialog.
+  function giveFocusBack() {
+    var target = usable(returnTo) ? returnTo : null;
+    var where = host();
+    if (!target && where !== doc.body && where.querySelector) target = where.querySelector('[autofocus],button,[href],[tabindex]:not([tabindex="-1"])');
+    if (target) try { target.focus({ preventScroll: true }); } catch (e) {}
+  }
 
   // Its own player, outside the card so moving the card never interrupts it.
   var audio = doc.createElement('audio');
@@ -150,24 +206,34 @@
   }
 
   // ---- card ----
-  function hide() {
+  var CONTROLS = ['data-moment-listen', 'data-moment-open', 'data-moment-close'];
+  function hide(restore) {
+    var hadFocus = restore && !box.hidden && focusIsInside();
     stop();
     shown = [];
     line = null;
     box.hidden = true;
     card.innerHTML = '';
-    status.textContent = '';
+    silence();
+    if (hadFocus) giveFocusBack();
   }
   function show(stamp, fromTap) {
     if (box.hidden) { shown = []; stop(); }
     shown.push(stamp);
     line = passport.stampLine(shown, taxonomy(), recordings());
+    // Redrawing the card must not drop focus from the button a child (or VoiceOver) is on.
+    var focused = null, active = doc.activeElement;
+    if (focusIsInside() && active.hasAttribute) {
+      for (var i = 0; i < CONTROLS.length; i++) if (active.hasAttribute(CONTROLS[i])) focused = CONTROLS[i];
+    }
     place();
     card.innerHTML = momentHtml(shown, line);
     box.hidden = false;
-    var words = (shown.length > 1 ? shown.length + ' new stamps. ' : 'New stamp: ' + (stamp.title || '') + '. ') + (line ? line.text : '');
-    status.textContent = '';
-    setTimeout(function () { status.textContent = words; }, 60);
+    if (focused && card.querySelector) {
+      var again = card.querySelector('[' + focused + ']') || card.querySelector('[data-moment-close]');
+      if (again) try { again.focus({ preventScroll: true }); } catch (e) {}
+    }
+    announce(announcement(shown, line));
     // A line already waiting simply becomes the new one (play() cues whatever line is current).
     if (fromTap && line && line.file) playAfterTap();
   }
@@ -176,7 +242,7 @@
     var target = event.target.closest ? event.target.closest('[data-moment-listen],[data-moment-close],[data-moment-open]') : null;
     if (!target) return;
     if (target.hasAttribute('data-moment-listen')) play();
-    else if (target.hasAttribute('data-moment-close')) hide();
+    else if (target.hasAttribute('data-moment-close')) hide(true);
     else stop();
   });
 
@@ -189,8 +255,14 @@
     }, true);
   });
   doc.addEventListener('keydown', function (event) {
-    if (!box.hidden && (event.key === 'Escape' || event.key === 'Esc')) hide();
+    if (box.hidden || (event.key !== 'Escape' && event.key !== 'Esc')) return;
+    // Escape on the card closes just the card, not the picture reader it sits in.
+    if (focusIsInside() && event.preventDefault) event.preventDefault();
+    hide(true);
   });
+  doc.addEventListener('focusin', function (event) {
+    if (event.target && !inside(event.target)) returnTo = event.target;
+  }, true);
   // Another Atlas recording starting stops this one; one finishing lets a waiting line play.
   doc.addEventListener('play', function (event) {
     if (event.target !== audio && !audio.paused) try { audio.pause(); } catch (e) {}
@@ -202,7 +274,7 @@
   doc.addEventListener('visibilitychange', function () { if (doc.hidden) stop(); });
   global.addEventListener('pagehide', stop);
   global.addEventListener('resize', function () { if (!box.hidden) place(); });
-  global.addEventListener('hashchange', hide);
+  global.addEventListener('hashchange', function () { hide(false); });
   global.addEventListener('wonder-passport:stamp', function (event) {
     var stamp = event && event.detail && event.detail.stamp;
     if (stamp) show(stamp, inGesture);

@@ -81,7 +81,7 @@ test('the card names the stamp, shows the spoken line and offers large controls'
   assert.ok(text(html).includes(line.text), 'the spoken line is visible');
   assert.match(html, /<button type="button" class="btn primary" data-moment-listen>🔊 Hear it<\/button>/);
   assert.match(html, /href="#passport\/hub-sky" data-moment-open>/);
-  assert.match(html, /data-moment-close aria-label="Close">✕<\/button>/);
+  assert.match(html, /data-moment-close aria-label="Close stamp card">✕<\/button>/);
   // Nothing recorded: no listen button, the words remain.
   const silent = moment.momentHtml([shelf], passport.stampLine([shelf], taxonomy, null));
   assert.doesNotMatch(silent, /data-moment-listen/);
@@ -101,7 +101,7 @@ test('several stamps at once share one card, list a few names and open the whole
 
 // A small stand-in for the browser: enough DOM for passport-moment.js to run, plus media elements
 // whose play() and pause() are recorded.
-function fakeBrowser() {
+function fakeBrowser({ dialog = false } = {}) {
   const listeners = {};
   const on = (target) => (type, fn) => { (listeners[target + type] ||= []).push(fn); };
   const timers = [];
@@ -109,7 +109,8 @@ function fakeBrowser() {
   const log = [];
   function element(tag) {
     const el = {
-      tagName: tag.toUpperCase(), children: [], style: {}, attributes: {}, hidden: false, parentNode: null, innerHTML: '', textContent: '', paused: true, ended: false, src: '',
+      tagName: tag.toUpperCase(), children: [], style: {}, attributes: {}, hidden: false, parentNode: null, innerHTML: '', textContent: '', paused: true, ended: false, src: '', open: false,
+      focus() { document.activeElement = this; },
       setAttribute(k, v) { this.attributes[k] = String(v); }, getAttribute(k) { return k === 'src' ? this.src || null : this.attributes[k] ?? null; },
       hasAttribute(k) { return k in this.attributes; },
       appendChild(child) { if (child.parentNode) child.parentNode.children.splice(child.parentNode.children.indexOf(child), 1); child.parentNode = this; this.children.push(child); return child; },
@@ -124,10 +125,12 @@ function fakeBrowser() {
     return el;
   }
   const body = element('body');
+  const dialogs = dialog ? [body.appendChild(element('dialog'))] : [];
   const document = {
-    body, hidden: false, fullscreenElement: null,
+    body, hidden: false, fullscreenElement: null, activeElement: body,
     createElement: element,
-    querySelectorAll: selector => selector === 'audio,video' ? media.filter(m => m.parentNode) : [],
+    querySelectorAll: selector => selector === 'audio,video' ? media.filter(m => m.parentNode)
+      : selector === 'dialog' ? dialogs : selector === 'dialog[open]' ? dialogs.filter(d => d.open) : [],
     addEventListener: on('doc:'),
   };
   const window = {
@@ -150,7 +153,9 @@ function fakeBrowser() {
   body.appendChild(narrator);
   const box = body.children.find(c => c.id === 'passport-moment');
   const own = body.children.find(c => c.id === 'passport-narrator');
-  return { window, document, fire, runTimers, timers, log, narrator, box, own };
+  const said = () => [body, ...dialogs].flatMap(host => host.children)
+    .filter(c => c.className === 'sr passport-announcer' && c.textContent).map(c => c.textContent);
+  return { window, document, fire, runTimers, timers, log, narrator, box, own, body, dialogs, said, element };
 }
 
 test('a stamp that does not come from a tap shows its card silently', () => {
@@ -160,7 +165,8 @@ test('a stamp that does not come from a tap shows its card silently', () => {
   assert.equal(b.box.hidden, false);
   assert.deepEqual(b.log, [], 'nothing plays without a tap');
   // The status message is the text equivalent.
-  assert.match(b.box.children[1].textContent, /New stamp: Tails\. A new stamp for your passport!/);
+  assert.equal(b.said().length, 1);
+  assert.match(b.said()[0], /^New stamp: Tails\. A new stamp for your passport!/);
 });
 
 test('a stamp from a tap plays its recorded line after the Atlas finishes speaking', () => {
@@ -236,4 +242,180 @@ test('the moment is wired into the page, the narration build and Safari 15', () 
   const motion = css.slice(css.indexOf('@media(prefers-reduced-motion:no-preference){\n.passport-moment'));
   assert.ok(motion.length > 0 && /@keyframes passport-press/.test(motion), 'the stamp press only runs when motion is welcome');
   assert.doesNotMatch(css.slice(0, css.indexOf('@media(prefers-reduced-motion:no-preference){\n.passport-moment')), /passport-moment[^{]*\{[^}]*animation/);
+});
+
+test('VoiceOver hears each moment once, politely, from a status element that is never moved', () => {
+  const b = fakeBrowser({ dialog: true });
+  const [reader] = b.dialogs;
+  const status = host => host.children.filter(c => c.className === 'sr passport-announcer');
+  // Created up front, one in the page and one in each dialog, outside the card that moves.
+  assert.equal(status(b.body).length, 1);
+  assert.equal(status(reader).length, 1);
+  for (const el of [...status(b.body), ...status(reader)]) {
+    assert.equal(el.attributes.role, 'status');
+    assert.equal(el.attributes['aria-live'], 'polite');
+  }
+  assert.equal(b.box.attributes.role, 'region');
+  assert.equal(b.box.attributes['aria-labelledby'], 'passport-moment-title');
+  // With the picture reader open the card goes inside it and the reader's own status speaks.
+  reader.open = true;
+  const before = status(reader)[0];
+  b.window.dispatch('wonder-passport:stamp', { stamp: shelf });
+  b.runTimers();
+  assert.equal(b.box.parentNode, reader);
+  assert.equal(status(reader)[0], before, 'the status element was not replaced or moved');
+  assert.match(status(reader)[0].textContent, /^New stamp: Tails\./);
+  assert.equal(status(b.body)[0].textContent, '');
+  // A second stamp joins the card and is announced once, as a whole.
+  b.window.dispatch('wonder-passport:stamp', { stamp: quiz });
+  b.runTimers();
+  assert.deepEqual(b.said(), ['2 new stamps. ' + passport.stampLine([shelf, quiz], taxonomy, {}).text]);
+  assert.equal(moment.announcement([shelf, quiz], passport.stampLine([shelf, quiz], taxonomy, {})), b.said()[0]);
+  // Closing clears it, so nothing stale is read later.
+  b.window.dispatch('hashchange');
+  assert.deepEqual(b.said(), []);
+  // Stamps are never shouted: no alerts or assertive regions anywhere in the passport.
+  for (const file of ['dist/passport.js', 'dist/passport-moment.js', 'dist/passport-store.js']) {
+    assert.doesNotMatch(read(file), /role.{0,4}alert|assertive/, file);
+  }
+});
+
+test('closing the card from inside it puts focus back where it was; Escape there keeps the reader open', () => {
+  const b = fakeBrowser({ dialog: true });
+  const [reader] = b.dialogs;
+  reader.open = true;
+  const next = reader.appendChild(b.element('button'));
+  b.fire('focusin', { target: next });
+  next.focus();
+  b.window.dispatch('wonder-passport:stamp', { stamp: shelf });
+  // Focus outside the card: Escape closes the card and lets the reader handle Escape as usual.
+  let prevented = false;
+  b.fire('keydown', { key: 'Escape', preventDefault() { prevented = true; } });
+  assert.equal(b.box.hidden, true);
+  assert.equal(prevented, false);
+  // Focus on the card's close button: closing returns focus to the reader's button.
+  b.window.dispatch('wonder-passport:stamp', { stamp: quiz });
+  const close = b.box.children[0].appendChild(b.element('button'));
+  b.fire('focusin', { target: close });
+  close.focus();
+  b.box.listeners.click[0]({ target: { closest: () => ({ hasAttribute: k => k === 'data-moment-close' }) } });
+  assert.equal(b.box.hidden, true);
+  assert.equal(b.document.activeElement, next);
+  // Escape from inside the card closes only the card.
+  b.window.dispatch('wonder-passport:stamp', { stamp: story });
+  b.box.children[0].appendChild(close);
+  close.focus();
+  prevented = false;
+  b.fire('keydown', { key: 'Escape', preventDefault() { prevented = true; } });
+  assert.equal(b.box.hidden, true);
+  assert.equal(prevented, true, 'the reader stays open');
+  assert.equal(b.document.activeElement, next);
+});
+
+// ---- motion and contrast (the same checks as the story player: reduced motion, no flashing,
+// readable text, visible focus) ----
+
+// Top-level CSS blocks as [prelude, body] pairs, with nested @media bodies kept whole.
+function blocks(css) {
+  const out = [];
+  let depth = 0, start = 0, open = 0;
+  css = css.replace(/\/\*[\s\S]*?\*\//g, '');
+  for (let i = 0; i < css.length; i++) {
+    if (css[i] === '{') { if (depth++ === 0) open = i; }
+    else if (css[i] === '}' && --depth === 0) { out.push([css.slice(start, open).trim(), css.slice(open + 1, i)]); start = i + 1; }
+  }
+  return out;
+}
+const passportCss = read('dist/passport.css');
+
+test('passport motion is opacity and transform only, runs once, and only when motion is welcome', () => {
+  const welcome = '@media(prefers-reduced-motion:no-preference)';
+  let animations = 0;
+  for (const [prelude, body] of blocks(passportCss)) {
+    if (prelude === welcome) {
+      for (const [name, frames] of blocks(body)) {
+        if (name.startsWith('@keyframes')) {
+          for (const [, step] of blocks(frames)) {
+            for (const decl of step.split(';').filter(d => d.trim())) assert.match(decl.trim(), /^(opacity|transform):/, name + ' ' + decl);
+          }
+          continue;
+        }
+        const animation = /(?:^|;)\s*animation:([^;]+)/.exec(frames);
+        if (animation) {
+          animations++;
+          const value = animation[1].replace(/cubic-bezier\([^)]*\)/g, 'ease');
+          assert.doesNotMatch(value, /infinite|alternate|\b[2-9]\b(?!\.)/, 'one run only: ' + value);
+          const duration = parseFloat(/(\d*\.?\d+)s/.exec(value)[1]);
+          assert.ok(duration >= 0.25 && duration <= 1, 'gentle, not rapid: ' + value);
+        }
+        const transition = /transition:([^;]+)/.exec(frames);
+        if (transition) assert.doesNotMatch(transition[1], /\ball\b|transform|width|height|top|left/, 'colour transitions only');
+      }
+    } else {
+      assert.doesNotMatch(prelude + body, /animation|@keyframes|transition/, 'motion outside the no-preference block: ' + prelude);
+    }
+  }
+  assert.ok(animations >= 4, 'card arrival, stamp press, sparkle and page opening');
+  // The page-wide reduce rule in index.html also stops any animation, and the moment never waits for one.
+  assert.match(read('dist/index.html'), /@media\(prefers-reduced-motion:reduce\)\{\*,\*::before,\*::after\{animation:none!important;transition:none!important/);
+  assert.doesNotMatch(read('dist/passport-moment.js') + read('dist/passport.js'), /animationend|transitionend/);
+  // The card's final state is the plain stamp: with no animation it is fully visible and pressed.
+  assert.doesNotMatch(passportCss.slice(0, passportCss.indexOf(welcome)), /opacity:0/);
+});
+
+// WCAG relative luminance and contrast for #rgb, #rrggbb and #rrggbbaa (composited over a background).
+function rgb(hex, over) {
+  hex = hex.replace('#', '');
+  if (hex.length === 3) hex = [...hex].map(c => c + c).join('');
+  const c = [0, 2, 4].map(i => parseInt(hex.slice(i, i + 2), 16));
+  const a = hex.length === 8 ? parseInt(hex.slice(6), 16) / 255 : 1;
+  return a === 1 ? c : c.map((v, i) => Math.round(v * a + over[i] * (1 - a)));
+}
+function luminance(c) {
+  return c.map(v => v / 255).map(v => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4))
+    .reduce((sum, v, i) => sum + v * [0.2126, 0.7152, 0.0722][i], 0);
+}
+function contrast(fg, bg) {
+  const back = rgb(bg), [a, b] = [luminance(rgb(fg, back)), luminance(back)].sort((x, y) => y - x);
+  return (a + 0.05) / (b + 0.05);
+}
+
+test('passport text and focus rings are readable against their backgrounds', () => {
+  const html = read('dist/index.html');
+  const vars = Object.fromEntries([...html.matchAll(/--(paper|dim|gold|ink):(#[0-9a-f]+)/g)].map(m => [m[1], m[2]]));
+  const value = v => v.replace(/var\(--(\w+)\)/, (_, n) => vars[n]);
+  const rule = selector => {
+    const at = passportCss.indexOf(selector + '{');
+    assert.ok(at >= 0, selector);
+    return passportCss.slice(at + selector.length + 1, passportCss.indexOf('}', at));
+  };
+  const prop = (selector, name) => value(new RegExp('(?:^|;)' + name + ':([^;]+)').exec(rule(selector))[1].trim());
+  const page = '#20304a', pageDark = '#16202f', outer = prop('#passport', 'background');
+  const checks = [
+    ['page lead', prop('.passport-lead,.passport-empty', 'color'), outer, 4.5],
+    ['kicker', prop('.passport-kicker', 'color'), pageDark, 4.5],
+    ['stamp title', vars.paper, pageDark, 4.5],
+    ['stamp kind', prop('.passport-stamp-kind', 'color'), page, 4.5],
+    ['collected note', prop('.is-earned .passport-stamp-note', 'color'), page, 4.5],
+    ['to-do note', prop('.is-open .passport-stamp-note', 'color'), page, 4.5],
+    ['moment line', prop('.passport-moment .passport-moment-line', 'color'), page, 4.5],
+    ['listen button', '#20180d', vars.gold, 4.5],
+    ['open seal outline', /dashed (#[0-9a-f]+)/.exec(rule('.is-open .passport-seal'))[1], page, 3],
+    ['focus ring', /button:focus-visible,a:focus-visible\{outline:3px solid (#[0-9a-f]+)/.exec(html)[1], page, 3],
+    ['focus border', vars.gold, page, 3],
+  ];
+  for (const kind of ['shelf', 'quiz', 'story']) {
+    const r = rule('.passport-' + kind);
+    checks.push([kind + ' seal', /--stamp-ink:(#[0-9a-f]+)/.exec(r)[1], /--stamp:(#[0-9a-f]+)/.exec(r)[1], 4.5]);
+  }
+  for (const [name, fg, bg, min] of checks) {
+    assert.ok(contrast(fg, bg) >= min, `${name}: ${fg} on ${bg} is ${contrast(fg, bg).toFixed(2)}, needs ${min}`);
+  }
+  // Every passport control keeps a visible focus style; programmatic focus targets are headings only.
+  assert.match(passportCss, /a\.passport-stamp:hover,a\.passport-stamp:focus-visible\{border-color:var\(--gold\)/);
+  assert.doesNotMatch(passportCss.replace('.passport-head h2:focus,.passport-page-title:focus{outline:none}', ''), /outline:\s*(none|0)/);
+  // Large touch targets.
+  assert.match(rule('.passport-moment-actions .btn'), /min-height:48px/);
+  assert.match(rule('.passport-moment-close'), /min-width:48px/);
+  assert.match(rule('.passport-contents .btn'), /min-height:48px/);
 });
