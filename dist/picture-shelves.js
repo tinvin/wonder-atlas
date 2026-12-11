@@ -165,6 +165,7 @@ destinations.push(['cutaways','Cutaways','<span class="nav-quiz-symbol" aria-hid
 destinations.push(['learn-to-read','Learn to Read','<span class="nav-quiz-symbol" aria-hidden="true">📖</span>']);
 destinations.push(['scale-explorer','Scale Explorer','<span class="nav-quiz-symbol" aria-hidden="true">🔭</span>']);
 destinations.push(['quiz','Quiz Arcade','<span class="nav-quiz-symbol" aria-hidden="true">🧩</span>']);
+destinations.push(['voyage','Voyage','<span class="nav-quiz-symbol" aria-hidden="true">🌴</span>']);
 destinations.push(['passport','My Passport','<span class="nav-quiz-symbol" aria-hidden="true">📔</span>']);
 atlasDestinations.innerHTML = destinations.map(([id,label,art])=>
   '<a class="atlas-destination" href="#'+id+'">'+art+'<span>'+esc(label)+'</span></a>'

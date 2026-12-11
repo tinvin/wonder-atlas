@@ -889,8 +889,9 @@ function showAtlasView() {
   const readingOpen = route==='#learn-to-read' || route.startsWith('#learn-to-read/');
   const scaleOpen = route==='#scale-explorer';
   const cutawayOpen = route==='#cutaways' || route.indexOf('#cutaways/')===0;
+  const voyageOpen = route==='#voyage';
   const passportOpen = route==='#passport' || route.indexOf('#passport/')===0;
-  const home = !quizOpen && !shelfWorld && !exhibitOpen && !storyOpen && !readingOpen && !scaleOpen && !cutawayOpen && !passportOpen;
+  const home = !quizOpen && !shelfWorld && !exhibitOpen && !storyOpen && !readingOpen && !scaleOpen && !cutawayOpen && !voyageOpen && !passportOpen;
   if (pictureReader.open) pictureReader.close();
   quizIntroTrack = '';
   audioPlayer.pause();
@@ -905,7 +906,8 @@ function showAtlasView() {
   window.WonderScale?.route(scaleOpen);
   window.WonderCutaways?.route(route);
   window.WonderPassportPage?.route?.(route);
-  const active = passportOpen ? '#passport' : scaleOpen ? '#scale-explorer' : cutawayOpen ? '#cutaways' : readingOpen ? '#learn-to-read' : storyOpen ? '#stories' : quizOpen ? '#quiz' : special ? '#'+shelfRoute(special[0]) : route;
+  window.WonderVoyage?.route(voyageOpen);
+  const active = voyageOpen ? '#voyage' : passportOpen ? '#passport' : scaleOpen ? '#scale-explorer' : cutawayOpen ? '#cutaways' : readingOpen ? '#learn-to-read' : storyOpen ? '#stories' : quizOpen ? '#quiz' : special ? '#'+shelfRoute(special[0]) : route;
   const root = routeTrail(active.slice(1))[0];
   markAtlasDestination(root ? '#'+root : active);
   quizStop();
