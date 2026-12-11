@@ -39,3 +39,21 @@ test('inchesToGrow and summarize', () => {
   const items = [{ rule: {} }, { rule: { minHeightCm: 200 } }, { rule: { unconfirmed: 'x' } }];
   assert.deepEqual(core.summarize(items, 5, 45), { yes: 1, no: 1, check: 1 });
 });
+
+test('trip guide: every photo is referenced, credited and served over https', () => {
+  const trip = createRequire(import.meta.url)('../dist/voyage-trip.js');
+  const ids = new Set(Object.keys(trip.photos));
+  const used = new Set([trip.hero]);
+  for (const chapter of trip.chapters) {
+    for (const id of chapter.photos) { assert.ok(ids.has(id), 'wall photo ' + id); used.add(id); }
+    for (const thing of chapter.things) {
+      if (thing.photo) { assert.ok(ids.has(thing.photo), 'card photo ' + thing.photo); used.add(thing.photo); }
+      assert.ok(thing.src && /^https:\/\//.test(thing.src), 'source for ' + thing.name);
+    }
+  }
+  for (const [id, p] of Object.entries(trip.photos)) {
+    assert.ok(used.has(id), 'unused photo ' + id);
+    for (const key of ['file', 'big', 'page']) assert.match(p[key], /^https:\/\//, id + '.' + key);
+    assert.ok(p.caption && p.alt && /Wikimedia Commons$/.test(p.credit), 'caption, alt and credit for ' + id);
+  }
+});

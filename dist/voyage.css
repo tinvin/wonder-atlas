@@ -1,47 +1,66 @@
-/* Voyage tab. Big touch targets, no motion beyond hover. */
-#voyage{margin-top:0;padding:clamp(14px,4vw,30px);background:#182638;border:1px solid var(--line);border-radius:var(--radius);display:grid;gap:22px}
+/* Voyage tab: a picture-first trip guide. Big photos, big badges, 44px+ touch targets. */
+#voyage{margin-top:0;padding:clamp(10px,3vw,26px);background:#14324a;border:1px solid var(--line);border-radius:var(--radius);display:grid;gap:26px}
 #voyage[hidden]{display:none}
 #voyage h2,#voyage h3,#voyage h4{margin:0}
 .voy-badge{display:inline-block;background:var(--gold);color:#20180d;font-weight:750;font-size:.78rem;letter-spacing:.1em;text-transform:uppercase;padding:3px 10px;border-radius:99px}
-.voy-hero{position:relative;overflow:hidden;border-radius:18px;min-height:230px;background:#0d1929;display:grid;align-items:end}
-.voy-hero img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.75}
-.voy-hero-text{position:relative;padding:clamp(16px,4vw,32px);background:linear-gradient(transparent,#0b1320ee 70%)}
-.voy-hero h2{font:700 clamp(2rem,6vw,3.4rem)/1.1 Georgia,serif}
-.voy-lead{color:var(--dim);font-size:1.05rem;margin:6px 0 0;max-width:62ch}
-.voy-section>h3{font:700 clamp(1.4rem,4vw,2rem)/1.2 Georgia,serif;margin-bottom:6px}
-.voy-section>p{color:var(--dim);margin:0 0 12px;max-width:70ch}
-.voy-gallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px;list-style:none;margin:0;padding:0}
-.voy-gallery figure{margin:0;border-radius:14px;overflow:hidden;background:#0d1929;border:1px solid var(--line);height:100%;display:grid;grid-template-rows:auto 1fr}
-.voy-gallery a.voy-pic{display:block;aspect-ratio:4/3;background:#101729}
-.voy-gallery img{width:100%;height:100%;object-fit:cover;display:block}
-.voy-gallery figcaption{padding:8px 10px;font-size:.85rem;color:var(--paper)}
-.voy-gallery figcaption small{display:block;color:var(--dim);font-size:.72rem;margin-top:3px;overflow-wrap:anywhere}
-.voy-gallery figcaption small a{color:inherit}
-.voy-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;list-style:none;margin:0;padding:0}
-.voy-card{background:#0d1929;border:1px solid var(--line);border-radius:16px;padding:14px 16px;display:grid;gap:6px;align-content:start}
-.voy-card .voy-icon{font-size:2rem;line-height:1}
-.voy-card h4{font-size:1.1rem}
-.voy-card p{margin:0;font-size:.92rem;color:var(--dim)}
-.voy-tags{display:flex;flex-wrap:wrap;gap:5px}
-.voy-tag{font-size:.74rem;border:1px solid var(--line);border-radius:99px;padding:2px 9px;color:var(--paper)}
-.voy-tag.included{background:#1f4d3c;border-color:#2e7a5e}
-.voy-tag.extra{background:#4d3c1f;border-color:#7a5e2e}
-.voy-checker{background:#0d1929;border:1px solid var(--line);border-radius:18px;padding:clamp(14px,3vw,24px);display:grid;gap:14px}
-.voy-fields{display:flex;flex-wrap:wrap;gap:14px;align-items:end}
+.voy-hero{position:relative;overflow:hidden;border-radius:22px;min-height:clamp(320px,52vw,520px);background:#0d1929;display:grid;align-items:end}
+.voy-hero>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.voy-hero-text{position:relative;padding:clamp(16px,4vw,34px);background:linear-gradient(transparent,#071422e8 45%);display:grid;gap:10px}
+.voy-hero h2{font:800 clamp(2.2rem,7vw,4rem)/1.05 Georgia,serif;text-shadow:0 3px 18px #000a}
+.voy-lead{color:#dfe9f3;font-size:clamp(1.05rem,2.6vw,1.3rem);margin:0;max-width:60ch}
+.voy-me{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.voy-me-chip{background:#ffffff1c;border:1px solid #ffffff40;border-radius:99px;padding:8px 16px;font-weight:750;font-size:1.05rem}
+.voy-size summary{cursor:pointer;min-height:44px;display:inline-flex;align-items:center;padding:0 14px;border-radius:99px;border:1px solid var(--line);background:#ffffff10}
+.voy-fields{display:flex;flex-wrap:wrap;gap:12px;margin-top:10px}
 .voy-fields label{display:grid;gap:4px;font-weight:650}
-.voy-fields input{min-height:48px;width:8.5em;font:inherit;font-size:1.2rem;padding:6px 12px;border-radius:12px;border:1px solid var(--line);background:#ffffff10;color:var(--paper)}
-.voy-fields .voy-cm{color:var(--dim);padding-bottom:12px}
+.voy-fields input{min-height:48px;width:7.5em;font:inherit;font-size:1.2rem;padding:6px 12px;border-radius:12px;border:1px solid var(--line);background:#0b1726;color:var(--paper)}
 .voy-count{display:flex;flex-wrap:wrap;gap:8px}
-.voy-count span{padding:5px 12px;border-radius:99px;font-weight:700;font-size:.9rem}
-.voy-count .c-yes{background:#1f4d3c}.voy-count .c-no{background:#5a2a2a}.voy-count .c-check{background:#4d3c1f}
-.voy-results{list-style:none;margin:0;padding:0;display:grid;gap:8px}
-.voy-result{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;align-items:start;padding:10px 12px;border-radius:14px;border:1px solid var(--line);background:#ffffff08}
-.voy-result .voy-mark{font-size:1.6rem;line-height:1.2}
-.voy-result h4{font-size:1.02rem}
-.voy-result p{margin:2px 0 0;font-size:.88rem;color:var(--dim)}
-.voy-result a{color:var(--gold);font-size:.82rem}
-.voy-result[data-status=yes]{border-color:#2e7a5e}.voy-result[data-status=no]{border-color:#8a4545}.voy-result[data-status=check]{border-color:#7a5e2e}
-.voy-note{font-size:.85rem;color:var(--dim);margin:0;max-width:80ch}
-.voy-sources{font-size:.82rem;color:var(--dim);columns:2 280px;margin:0;padding-left:1.1em}
-.voy-sources a{color:inherit}
-.voy-src{color:var(--gold);font-size:.82rem}
+.voy-count span{padding:6px 13px;border-radius:99px;font-weight:750;font-size:.95rem}
+.c-yes{background:#1d6b4c}.c-no{background:#7a3b3b}.c-check{background:#7a5c22}
+.voy-jump{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 8px;scrollbar-width:thin;position:sticky;top:0;z-index:2;background:#14324af2;margin:0 -4px}
+.voy-jump a{flex:none;display:grid;justify-items:center;gap:2px;min-width:86px;padding:10px 12px;border-radius:16px;border:1px solid var(--line);background:#0d2235;color:var(--paper);text-decoration:none;font-weight:700;font-size:.85rem}
+.voy-jump a span{font-size:1.8rem;line-height:1}
+.voy-jump a:hover{background:#18405f}
+.voy-chapter{display:grid;gap:12px;scroll-margin-top:96px}
+.voy-chapter>h3{font:800 clamp(1.7rem,5vw,2.6rem)/1.1 Georgia,serif}
+.voy-kid{margin:0;font-size:clamp(1.05rem,2.6vw,1.25rem);color:#dfe9f3;max-width:62ch}
+.voy-wall{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(230px,46%),1fr));grid-auto-flow:dense;gap:10px}
+.voy-photo.is-big{grid-column:span 2;grid-row:span 2}
+.voy-photo figure{margin:0;position:relative;height:100%;border-radius:16px;overflow:hidden;background:#0d1929}
+.voy-pic,.voy-card-pic{display:block;width:100%;height:100%;padding:0;border:0;background:none;cursor:zoom-in}
+.voy-photo .voy-pic{aspect-ratio:4/3}
+.voy-photo.is-big .voy-pic{aspect-ratio:auto;min-height:100%}
+.voy-pic img,.voy-card-pic img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .25s}
+.voy-pic:hover img,.voy-card-pic:hover img{transform:scale(1.04)}
+.voy-photo figcaption{position:absolute;left:0;right:0;bottom:0;padding:22px 12px 9px;background:linear-gradient(transparent,#000c);font-weight:700;font-size:.95rem;pointer-events:none}
+.voy-cards{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(270px,100%),1fr));gap:12px}
+.voy-card{background:#0d2235;border:2px solid var(--line);border-radius:18px;overflow:hidden;display:grid;grid-template-rows:auto 1fr}
+.voy-card[data-status=yes]{border-color:#2f9a6d}.voy-card[data-status=no]{border-color:#a45555}.voy-card[data-status=check]{border-color:#a5802f}
+.voy-card-pic{aspect-ratio:16/10;overflow:hidden}
+.voy-card-icon{display:grid;place-items:center;aspect-ratio:16/7;font-size:3.6rem;background:radial-gradient(circle,#1f4a6e,#0d2235)}
+.voy-card-body{padding:12px 14px 14px;display:grid;gap:6px;align-content:start}
+.voy-card h4{font-size:1.2rem}
+.voy-card p{margin:0;font-size:.97rem;color:#c9d6e3}
+.voy-where{font-size:.8rem!important;text-transform:uppercase;letter-spacing:.08em;color:var(--gold)!important;font-weight:750}
+.voy-extra{color:#ffb4a0}
+.voy-badge-dj{font-weight:800;font-size:1.08rem!important;color:#fff!important;border-radius:12px;padding:8px 12px;margin-top:4px!important}
+.voy-badge-dj.yes{background:#1d6b4c}.voy-badge-dj.no{background:#7a3b3b}.voy-badge-dj.check{background:#7a5c22}
+.voy-why summary{cursor:pointer;color:var(--dim);font-size:.85rem;min-height:32px;display:flex;align-items:center}
+.voy-why p{font-size:.85rem!important}
+.voy-why a{color:var(--gold)}
+.voy-more{margin:0}
+.voy-look{display:inline-flex;align-items:center;min-height:44px;color:var(--gold);font-weight:700;font-size:.92rem}
+.voy-parents{background:#0d2235;border:1px solid var(--line);border-radius:18px;padding:clamp(14px,3vw,24px)}
+.voy-parents h4{margin-top:8px!important}
+.voy-notes{margin:0;padding-left:1.2em;color:#c9d6e3;display:grid;gap:6px;max-width:80ch}
+.voy-sources,.voy-credits{font-size:.82rem;color:var(--dim);columns:2 280px;margin:0;padding-left:1.1em}
+.voy-sources a,.voy-credits a{color:inherit}
+.voy-viewer{max-width:min(1100px,96vw);max-height:94vh;padding:12px;border:0;border-radius:18px;background:#071422;color:var(--paper)}
+.voy-viewer::backdrop{background:#000c}
+.voy-viewer img{display:block;max-width:100%;max-height:76vh;margin:0 auto;border-radius:10px}
+.voy-viewer p{margin:8px 4px 0;font-size:1.1rem;font-weight:700}
+.voy-viewer .voy-viewer-credit{font-size:.8rem;font-weight:400}.voy-viewer-credit a{color:var(--dim)}
+.voy-viewer form{display:flex;justify-content:flex-end;margin-bottom:8px}
+@media (max-width:520px){.voy-photo.is-big{grid-row:span 1}}
+@media (prefers-reduced-motion:reduce){.voy-pic img,.voy-card-pic img{transition:none}}
+#voyage-title:focus{outline:none}
