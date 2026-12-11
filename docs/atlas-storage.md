@@ -144,6 +144,20 @@ Store the extracted pronunciation array in the restricted catalog record
 `publisher-pronunciation`, under `data.entries`. Local narration and auditions
 can load a copy through `ATLAS_PRONUNCIATION_FILE`.
 
+To scan all narration for words the voice may mispronounce, export an authoring
+tree (with `dist/index.html` copied in), then run
+`node scripts/pronunciation-lines.mjs <tree> > lines.json` and
+`python scripts/pronunciation-scan.py lines.json <out>` with the Kokoro venv
+(plus `pip install wordfreq`) and `ATLAS_PRONUNCIATION_FILE` set. The scanner
+drops common words and words the dictionary already covers, adds the phonemes
+espeak-ng will actually produce, and writes a few TSV batches. Give each batch to
+a cheap reviewer agent that reads the file itself and writes only flagged words,
+so the full list never passes through the orchestrator. Curate the flags, then add them to
+`publisher-pronunciation` with `approved` false; they take effect only after an
+audition (`npm run pronunciation:audition`) and approval. Avoid entries for
+words of one or two letters, or names whose parts are ordinary words: matching
+ignores case and treats a hyphen as a space.
+
 Build with `npm run build:shell`. Sites consumes the Worker and shell package
 from `dist/`. Set `ATLAS_APP_SHELL_ASSETS=1` on Sites after R2 parity passes.
 Keep the current deployment available for rollback.
