@@ -18,7 +18,7 @@ def main():
     output.mkdir(parents=True, exist_ok=True)
     jobs = []
     manifest = []
-    for i, entry in enumerate(ENTRIES):
+    for i, entry in enumerate(load_entries()):
         name = entry[0]
         if args.name and name.casefold() not in {n.casefold() for n in args.name}:
             continue
