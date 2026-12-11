@@ -202,6 +202,10 @@ test('cutaways: validation catches broken pilots and machines', () => {
   broken(() => { const s = pump.steps.pop(); return () => { pump.steps.push(s); }; }, 'needs at least three steps');
   broken(() => { const art = pump.art; pump.art = () => art().replace('data-cutaway-part="pipe"', 'data-x="pipe"'); return () => { pump.art = art; }; },
     'component has no artwork part');
+  broken(() => { teapot.hotspots[0].id = 'find-lid'; return () => { teapot.hotspots[0].id = 'lid'; }; }, 'kept for steps and the Find it! game');
+  broken(() => { teapot.hotspots[0].zoom = 12; return () => { delete teapot.hotspots[0].zoom; }; }, 'zoom must be');
+  broken(() => { teapot.hotspots[0].photo = {src: '../x.webp', alt: 'A lid', credit: 'Me'}; return () => { delete teapot.hotspots[0].photo; }; }, 'photo needs a media/ or https src');
+  broken(() => { teapot.hotspots[0].photo = {src: 'media/cutaways/lid.webp', alt: 'A lid'}; return () => { delete teapot.hotspots[0].photo; }; }, 'photo needs alt and credit');
   assert.deepEqual(plain(core.validate()), []);
 });
 
@@ -242,10 +246,38 @@ test('cutaways: steps light their parts and switch layers without losing the oth
   assert.equal(core.stepSpeech(pump, 2), 'Step 3. Pour. Water pours out.');
 });
 
-test('cutaways: narration has one clip per intro, part and step', () => {
+test('cutaways: a tapped part gets a close-up that stays inside the picture and follows it apart', () => {
+  const core = cutaways();
+  const teapot = core.find('teapot'), pump = core.find('pump');
+  const lid = core.closeUp(teapot, teapot.hotspots[0], false);
+  assert.deepEqual(plain(lid), {x: 0, y: 0, w: 400, h: 300, cx: 120, cy: 90, r: 300 * 0.42});
+  const steam = core.closeUp(teapot, teapot.hotspots[5], false);
+  assert.equal(steam.cx, 300); // centres on the leader target, not the dot
+  const closer = core.closeUp(teapot, {...teapot.hotspots[3], zoom: 5}, false);
+  assert.equal(closer.w, 240);
+  const handle = pump.hotspots[0];
+  assert.equal(core.closeUp(pump, handle, true).cy, core.closeUp(pump, handle, false).cy - 60);
+  const valid = {...teapot.hotspots[0], photo: {src: 'media/cutaways/lid.webp', alt: 'A lid', credit: 'A photographer, CC BY 4.0', url: 'https://example.org/lid'}};
+  const saved = teapot.hotspots[0];
+  teapot.hotspots[0] = valid;
+  try { assert.deepEqual(plain(core.validate()), []); } finally { teapot.hotspots[0] = saved; }
+});
+
+test('cutaways: Find it! asks for every part once, in a shuffled order', () => {
+  const core = cutaways();
+  let n = 0;
+  const order = plain(core.findOrder([0, 1, 2, 3, 4], () => (n++ % 3) / 3));
+  assert.deepEqual([...order].sort(), [0, 1, 2, 3, 4]);
+  assert.notDeepEqual(order, [0, 1, 2, 3, 4]);
+  assert.deepEqual(plain(core.findOrder([])), []);
+});
+
+test('cutaways: narration has one clip per intro, part, Find it! question and step', () => {
   const core = cutaways();
   const clips = core.narration();
-  assert.equal(Object.keys(clips).length, (1 + 7) + (1 + 6 + 3));
+  assert.equal(Object.keys(clips).length, (1 + 7 * 2) + (1 + 6 * 2 + 3));
+  assert.equal(clips['cutaway-teapot-find-spout'], 'Can you find the Spout?');
+  assert.equal(core.findClip(core.find('pump'), core.find('pump').hotspots[2]), 'cutaway-pump-find-valve');
   assert.equal(clips['cutaway-teapot'], 'Teapot. A teapot keeps tea hot.');
   assert.equal(clips['cutaway-pump-valve'], 'Valve. The valve lets water one way.');
   assert.equal(clips['cutaway-pump-step-lift'], 'Step 2. Lift. Water rises.');

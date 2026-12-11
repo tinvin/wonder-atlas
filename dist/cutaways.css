@@ -72,3 +72,49 @@
 @media(forced-colors:active){.cutaway-stage.is-stepping .cutaway-frame [data-cutaway-part]:not(.is-lit){opacity:.45}}
 /* Big round speaker buttons: every screen can be heard again with one tap. */
 .cutaway-hear{min-width:56px;min-height:56px;padding:0 14px;border-radius:28px;font-size:1.5rem;line-height:1}
+
+/* The tapped part: a spotlight on the picture, a zoomed close-up of the drawing and a real photo. */
+.cutaway-spotlight{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;opacity:0}
+.cutaway-spotlight path{fill:rgba(6,12,22,.55)}
+.cutaway-spotlight-ring{fill:none;stroke:#ffd183;stroke-width:6;stroke-dasharray:14 10}
+.cutaway-stage.is-spotlit .cutaway-spotlight{opacity:1}
+.cutaway-frame [data-cutaway-part].is-picked{filter:drop-shadow(0 0 10px #ffd183) drop-shadow(0 0 3px #fff8e9)}
+.cutaway-pictures{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(180px,1fr))}
+.cutaway-pictures[hidden]{display:none}
+.cutaway-closeup,.cutaway-photo{margin:0;display:grid;gap:6px}
+.cutaway-photo[hidden]{display:none}
+.cutaway-closeup figcaption,.cutaway-photo figcaption{color:var(--dim);font-size:.95rem}
+.cutaway-photo figcaption a{color:var(--paper)}
+.cutaway-closeup-art,.cutaway-photo-open{display:block;width:100%;padding:0;border:2px solid var(--gold);border-radius:14px;overflow:hidden;background:#0d1929;cursor:zoom-in;-webkit-tap-highlight-color:transparent}
+.cutaway-closeup-art.is-closer{cursor:zoom-out}
+.cutaway-closeup-art:focus-visible,.cutaway-photo-open:focus-visible{outline:4px solid #fff;outline-offset:3px}
+.cutaway-closeup-svg{display:block;width:100%;height:auto;aspect-ratio:4/3}
+.cutaway-closeup-mark{fill:none;stroke:#ffd183;stroke-width:4;stroke-dasharray:10 8}
+.cutaway-photo-open img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover}
+.cutaway-photo.is-big{grid-column:1/-1}
+.cutaway-photo.is-big .cutaway-photo-open{cursor:zoom-out}
+.cutaway-photo.is-big img{aspect-ratio:auto;object-fit:contain;max-height:70vh}
+@media(prefers-reduced-motion:no-preference){
+  .cutaway-spotlight{transition:opacity .35s}
+  .cutaway-spotlight path,.cutaway-spotlight-ring{transition:d .35s}
+  .cutaway-closeup-art.is-zooming svg{animation:cutaway-zoom .45s cubic-bezier(.2,.8,.3,1.2)}
+  .cutaway-closeup-svg{transition:none}
+  .cutaway-spotlight-ring{animation:cutaway-ring 8s linear infinite}
+}
+@keyframes cutaway-zoom{from{transform:scale(.45);opacity:0}}
+@keyframes cutaway-ring{to{stroke-dashoffset:-240}}
+
+/* Find it! */
+.cutaway-find[aria-pressed=true]{background:#254f43;border-color:#83d6a8}
+.cutaway-score{margin:0;font-weight:800;color:#83d6a8;font-size:1.1rem}
+.cutaway-score[hidden]{display:none}
+#cutaways.is-finding .cutaway-parts,#cutaways.is-finding #cutaway-parts-title{display:none}
+.cutaway-dot.is-found{background:#83d6a8}
+.cutaway-dot.is-found span::after{content:' ✓';font-size:.8em}
+.cutaway-dot.is-hint{background:#fff8e9;box-shadow:0 0 0 6px #83d6a8,0 4px 10px rgba(0,0,0,.35)}
+@media(prefers-reduced-motion:no-preference){
+  .cutaway-dot.is-wrong{animation:cutaway-shake .4s}
+  .cutaway-dot.is-hint{animation:cutaway-jump .7s ease-in-out infinite}
+}
+@keyframes cutaway-shake{25%{transform:translateX(-7px)}50%{transform:translateX(7px)}75%{transform:translateX(-4px)}}
+@keyframes cutaway-jump{50%{transform:translateY(-12px) scale(1.15)}}

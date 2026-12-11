@@ -43,6 +43,12 @@
     'cutaway-ui-apart': 'Pulled apart! Now you can see every part.',
     'cutaway-ui-together': 'Back together again.',
     'cutaway-ui-reset': 'Back to the start.',
+    'cutaway-ui-find': 'Find it! Listen, then tap the right number on the picture.',
+    'cutaway-ui-find-yes': 'You found it!',
+    'cutaway-ui-find-no': 'Not that one. Try again!',
+    'cutaway-ui-find-hint': 'Look for the dot that is jumping.',
+    'cutaway-ui-find-done': 'You found them all! Great looking.',
+    'cutaway-ui-find-stop': 'Okay, no more finding for now.',
 
     // Scale Explorer (dist/scale.js). Checkpoint lines come from its data.
     'scale-ui-intro': 'Tap the big picture to grow. Tap the small picture to shrink. How big can you go?',
