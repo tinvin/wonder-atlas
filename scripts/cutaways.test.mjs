@@ -85,7 +85,7 @@ dataTest('layer toggles hide and reveal their parts', () => {
 
 dataTest('narration covers every intro and part with unique clip ids', () => {
   const clips = core.narration();
-  const expected = core.pilots.reduce((n, p) => n + 1 + p.hotspots.length + (p.steps || []).length, 0);
+  const expected = core.pilots.reduce((n, p) => n + 1 + p.hotspots.length * 2 + (p.steps || []).length, 0);
   assert.equal(Object.keys(clips).length, expected);
   for (const [id, text] of Object.entries(clips)) {
     assert.match(id, /^cutaway-[a-z0-9-]+$/);

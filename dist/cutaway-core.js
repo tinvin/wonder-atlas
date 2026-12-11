@@ -8,10 +8,13 @@
    Pilot shape:
      id, title, kicker, intro (narrated), alt (text description of the whole picture),
      viewBox [w, h], layers [{id, label, on}], art(layerGroup) → SVG body markup,
-     hotspots [{id, label, x, y, tx?, ty?, layer?, detail}] where x and y place the dot as 0–1
+     hotspots [{id, label, x, y, tx?, ty?, layer?, detail, zoom?, photo?}] where x and y place the dot as 0–1
        fractions of the picture's width and height, tx and ty (optional) are the part a leader
        line points to when the part is too small for a dot, and layer (optional) names a layer
-       that must be showing ('outside' means the inside layer must be off),
+       that must be showing ('outside' means the inside layer must be off), zoom (optional, 1.5–6,
+       default 3) is how far the close-up magnifies the part when it is tapped, and photo (optional)
+       is a real picture of the part {src, alt, credit, url?}: src a release path (media/….webp) or an
+       https address, credit the photographer and licence, url the file's page,
      sources [{title, url}] for the facts, review {status, by?, at?},
      provenance {author, createdAt}.
    A layer value 'without-<id>' (for artwork groups and hotspots) shows only while layer <id> is off.
@@ -88,6 +91,9 @@
   function introClip(pilot) { return 'cutaway-' + pilot.id; }
   function hotspotClip(pilot, spot) { return 'cutaway-' + pilot.id + '-' + spot.id; }
   function stepClip(pilot, step) { return 'cutaway-' + pilot.id + '-step-' + step.id; }
+  // The Find it! game asks for each part by name.
+  function findClip(pilot, spot) { return 'cutaway-' + pilot.id + '-find-' + spot.id; }
+  function findSpeech(spot) { return 'Can you find the ' + spot.label.replace(/[.!?]+$/, '') + '?'; }
   function stepSpeech(pilot, i) {
     var st = pilot.steps[i];
     return 'Step ' + (i + 1) + '. ' + st.title + '. ' + st.text;
@@ -107,11 +113,16 @@
     var clips = {};
     pilots.forEach(function (p) {
       clips[introClip(p)] = p.title + '. ' + p.intro;
-      p.hotspots.forEach(function (h) { clips[hotspotClip(p, h)] = h.label + '. ' + h.detail; });
+      p.hotspots.forEach(function (h) {
+        clips[hotspotClip(p, h)] = h.label + '. ' + h.detail;
+        clips[findClip(p, h)] = findSpeech(h);
+      });
       (p.steps || []).forEach(function (st, i) { clips[stepClip(p, st)] = stepSpeech(p, i); });
     });
     return clips;
   }
+
+  var photoSource = /^(?:media\/[a-z0-9][a-z0-9\/_.-]*\.(?:webp|jpe?g|png|avif)|https:\/\/\S+)$/;
 
   // Returns a list of problems; empty when every pilot is well formed.
   function validate() {
@@ -150,7 +161,14 @@
         if ((h.tx !== undefined || h.ty !== undefined) && !(h.tx >= 0 && h.tx <= 1 && h.ty >= 0 && h.ty <= 1)) errors.push(at + ': leader target must be within 0–1');
         if (h.layer && !layers[layerBase(h.layer)] && h.layer !== 'outside') errors.push(at + ': unknown layer ' + h.layer);
         if (h.layer === 'outside' && !(p.layers || []).some(function (l) { return l.id === 'inside'; })) errors.push(at + ': outside needs an inside layer');
-        if (/^step-/.test(h.id)) errors.push(at + ': ids starting with step- are kept for steps');
+        if (/^(?:step|find)-/.test(h.id)) errors.push(at + ': ids starting with step- or find- are kept for steps and the Find it! game');
+        if (h.zoom !== undefined && !(h.zoom >= 1.5 && h.zoom <= 6)) errors.push(at + ': zoom must be within 1.5–6');
+        if (h.photo !== undefined) {
+          var ph = h.photo || {};
+          if (!photoSource.test(String(ph.src)) || /\.\.|["<>\s]/.test(String(ph.src))) errors.push(at + ': photo needs a media/ or https src');
+          if (!ph.alt || !ph.credit) errors.push(at + ': photo needs alt and credit');
+          if (ph.url !== undefined && !/^https:\/\/[^\s"<>]+$/.test(String(ph.url))) errors.push(at + ': bad photo url');
+        }
         if (p.kind === 'mechanism') {
           if (art.indexOf('data-cutaway-part="' + h.id + '"') < 0) errors.push(at + ': component has no artwork part');
           if (h.shift !== undefined && !(Array.isArray(h.shift) && h.shift.length === 2 && isFinite(h.shift[0]) && isFinite(h.shift[1]))) errors.push(at + ': bad shift');
@@ -210,6 +228,25 @@
     if (spot.tx !== undefined) { at.tx = spot.tx + dx; at.ty = spot.ty + dy; }
     return at;
   }
+  // The close-up of a part: the window of the picture (picture units) it shows, kept inside the
+  // picture, and the point it centres on. zoom is how many times bigger than the whole picture.
+  function closeUp(pilot, spot, apart) {
+    var vb = pilot.viewBox, at = spotAt(pilot, spot, apart);
+    var zoom = spot.zoom || 3;
+    var w = vb[0] / zoom, h = vb[1] / zoom;
+    var cx = (at.tx !== undefined ? at.tx : at.x) * vb[0], cy = (at.ty !== undefined ? at.ty : at.y) * vb[1];
+    var x = Math.min(Math.max(cx - w / 2, 0), vb[0] - w), y = Math.min(Math.max(cy - h / 2, 0), vb[1] - h);
+    return { x: x, y: y, w: w, h: h, cx: cx, cy: cy, r: Math.min(w, h) * 0.42 };
+  }
+  // A Find it! round: the parts to ask for, in a shuffled order. random() is Math.random by default.
+  function findOrder(indexes, random) {
+    var out = indexes.slice(), rnd = random || Math.random;
+    for (var i = out.length - 1; i > 0; i--) {
+      var j = Math.floor(rnd() * (i + 1)), t = out[i];
+      out[i] = out[j]; out[j] = t;
+    }
+    return out;
+  }
   function canPullApart(pilot) {
     return pilot.kind === 'mechanism' && pilot.hotspots.some(function (h) { return Boolean(h.shift); });
   }
@@ -249,6 +286,10 @@
     introClip: introClip,
     hotspotClip: hotspotClip,
     stepClip: stepClip,
+    findClip: findClip,
+    findSpeech: findSpeech,
+    closeUp: closeUp,
+    findOrder: findOrder,
     stepSpeech: stepSpeech,
     validate: validate,
     visible: visible,
