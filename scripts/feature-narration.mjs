@@ -1,5 +1,5 @@
 // Feature narration: every line a child hears in the features (Wonder Passport, Quiz, Cutaways and How it
-// works, Scale Explorer, Learn to Read instructions). The audience cannot read yet, so every instruction is
+// works, Scale Explorer, Learn to Read instructions, Voyage). The audience cannot read yet, so every instruction is
 // spoken, and only with clips recorded in the Atlas voice. The words come from the same browser code and
 // data the child sees: dist/feature-voice.js and dist/passport-store.js from the code checkout, and the
 // datasets from the live browser release (they are private R2 assets, not Git files).
@@ -26,8 +26,11 @@ import {readQuizBank} from './atlas-quiz.mjs';
 
 // Datasets in the browser release that carry spoken lines. All are optional: a release without one
 // simply has no lines for it.
-export const featureDataScripts = ['cutaway-data.js', 'how-it-works-data.js', 'scale-data.js', 'quiz-bank.js', 'stories-data.js'];
-export const featureClip = /^(?:passport|cutaway|scale|qz|reading)-[a-z0-9]+(?:-[a-z0-9]+)*$/;
+export const featureDataScripts = ['cutaway-data.js', 'how-it-works-data.js', 'scale-data.js', 'quiz-bank.js', 'stories-data.js', 'voyage-data.js'];
+// Datasets added after the Worker's publisher allowlist was set: until a Worker that lists them is
+// deployed, the publisher is refused them, and their lines wait for the next run instead of failing it.
+export const newerDataScripts = new Set(['voyage-data.js']);
+export const featureClip = /^(?:passport|cutaway|scale|qz|reading|voyage)-[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const routeId = /^[a-z0-9][a-z0-9-]{0,95}$/;
 const clipName = /^[a-z0-9][a-z0-9_-]*\.mp3$/;
 // A spoken label: one line of plain text, as atlasHeadingNarration keys it.
@@ -128,6 +131,15 @@ export function featureLines({passportStore, taxonomy, sections = [], data = {}}
     if (!Array.isArray(context.ScaleCore?.checkpoints)) throw new Error('scale-data.js has no ScaleCore.checkpoints.');
     addLines(lines, voice.scaleLines(context.ScaleCore.checkpoints), 'Scale Explorer');
   }
+  if (data['voyage-data.js']) {
+    const context = sandbox('voyage-core.js');
+    runInNewContext(data['voyage-data.js'], context);
+    // Each place, country and year says its name (VoyageCore.narration()).
+    if (!context.VoyageCore?.trip) throw new Error('voyage-data.js has no VoyageCore.use(trip).');
+    const problems = context.VoyageCore.problems(context.VoyageCore.trip);
+    if (problems.length) throw new Error('voyage-data.js: ' + problems[0]);
+    addLines(lines, context.VoyageCore.narration(), 'Voyage');
+  }
   return lines;
 }
 
@@ -177,7 +189,13 @@ export async function releaseSources(request) {
   const content = await bundle.text();
   const data = {};
   for (const file of featureDataScripts) {
-    const response = await preview(file);
+    let response;
+    try {
+      response = await preview(file);
+    } catch (error) {
+      if (!newerDataScripts.has(file) || !/\b403\b/.test(error.message)) throw error;
+      response = null;
+    }
     data[file] = response ? await response.text() : null;
   }
   return {content, data, taxonomy: readBinding(content, 'atlasTaxonomy'), sections: readBinding(content, 'atlasContentSections'),

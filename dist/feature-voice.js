@@ -1,5 +1,5 @@
 /* Feature voice: the recorded Atlas voice for every child-facing feature (Wonder Passport, Quiz,
-   Cutaways and How it works, Scale Explorer, Learn to Read). The audience cannot read yet, so every
+   Cutaways and How it works, Scale Explorer, Learn to Read, Voyage). The audience cannot read yet, so every
    instruction a child needs is spoken, and only ever with clips the publisher recorded in the Kokoro
    voice (scripts/feature-narration.mjs, job kind 'narration'). There is no device voice and no
    text-only mode: a line without a clip is a release error, reported in the console.
@@ -55,6 +55,14 @@
     'scale-ui-bigger': 'Ten times bigger!',
     'scale-ui-smaller': 'Ten times smaller!',
     'scale-ui-between': 'Keep going to find the next thing.',
+
+    // Voyage travel passport (dist/voyage.js). Place, flag and year lines come from its private data
+    // (VoyageCore.narration()).
+    'voyage-intro': 'This is your travel passport! Every picture is a place you have been. Tap one to see it!',
+    'voyage-map': 'Here is the whole world. Every flag is a country you have visited. Tap a flag!',
+    'voyage-again': 'You went here more than one time!',
+    'voyage-unsure': 'Did we go here? Ask a grown-up!',
+    'voyage-empty': 'Your trips are on the way.',
 
     // Learn to Read instructions (reading-ui.js, reading-games.js, reading-lesson.js, reading-books.js),
     // played as 'reading-<prompt id>'. Isolated sounds, words and sentences are reading data with their

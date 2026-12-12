@@ -1,0 +1,60 @@
+/* Voyage (voyage.js): a picture passport. Big touch targets, pictures first; grid and flex gap only. */
+#voyage{padding:clamp(12px,4vw,28px);background:linear-gradient(170deg,#1d3a4f,#14263a);border:1px solid var(--line);border-radius:var(--radius);display:grid;gap:22px}
+#voyage[hidden]{display:none}
+.voyage-cover{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:16px 18px;border-radius:22px;background:repeating-linear-gradient(135deg,#7a2433 0 18px,#6a1f2c 18px 36px);border:3px solid #e8c27a;box-shadow:inset 0 0 0 4px #00000022}
+.voyage-cover h2{flex:1;min-width:10ch;margin:0;font:700 clamp(1.8rem,6vw,2.8rem)/1.1 Georgia,serif;color:#f6dc9f}
+.voyage-cover h2:focus,#voyage-place-title:focus{outline:none}
+.voyage-plane{font-size:clamp(2.6rem,9vw,4rem);line-height:1;animation:voyage-fly 3s ease-in-out infinite alternate}
+@keyframes voyage-fly{from{transform:translate(0,4px) rotate(-6deg)}to{transform:translate(8px,-4px) rotate(4deg)}}
+.voyage-hear{display:inline-grid;place-items:center;width:60px;height:60px;padding:0;border:3px solid #20180d;border-radius:50%;background:#ffd183;color:#20180d;font-size:1.7rem;line-height:1;cursor:pointer;flex:none}
+.voyage-hear.is-big{width:76px;height:76px;font-size:2.2rem}
+.voyage-hear:focus-visible,.voyage-flag:focus-visible,.voyage-pin:focus-visible,.voyage-stamp:focus-visible,.voyage-arrow:focus-visible,.voyage-close:focus-visible{outline:4px solid #fff;outline-offset:3px}
+.voyage-empty{display:flex;align-items:center;gap:16px;font-size:4rem;margin:0}
+.voyage-flags{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:12px;justify-content:center}
+.voyage-flag{width:84px;height:84px;border-radius:22px;border:3px solid #ffffff40;background:#ffffff14;font-size:3.1rem;line-height:1;cursor:pointer;display:grid;place-items:center;padding:0;transition:transform .15s}
+.voyage-flag[aria-pressed=true]{background:#ffd183;border-color:#fff;transform:scale(1.1)}
+.voyage-map{margin:0;display:grid;gap:4px}
+.voyage-map-picture{position:relative;border-radius:20px;overflow:hidden;border:3px solid #e8c27a;background:#0d2236}
+.voyage-map-picture img{display:block;width:100%;height:auto;aspect-ratio:2/1;object-fit:cover}
+.voyage-pin{position:absolute;transform:translate(-50%,-100%);width:48px;height:48px;padding:0;border:3px solid #fff;border-radius:50% 50% 50% 0;rotate:-45deg;background:#ffffffe6;box-shadow:0 4px 10px #0008;cursor:pointer;display:grid;place-items:center}
+.voyage-pin span{rotate:45deg;font-size:1.6rem;line-height:1}
+.voyage-pin[aria-pressed=true]{background:#ffd183;z-index:2;scale:1.25}
+.voyage-hear.is-map{position:absolute;right:10px;bottom:10px}
+.voyage-credit{color:var(--dim);font-size:.72rem;overflow-wrap:anywhere}
+.voyage-book{display:grid;gap:22px}
+.voyage-year{border:3px dashed #e8c27a88;border-radius:24px;padding:clamp(12px,3vw,22px);background:#f4ead433}
+.voyage-year-head{display:flex;align-items:center;gap:14px;margin-bottom:12px}
+.voyage-year-head h3{margin:0;font:800 clamp(2.4rem,8vw,3.4rem)/1 Georgia,serif;color:#f6dc9f}
+.voyage-stamps{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:18px}
+.voyage-stamps li{display:flex;justify-content:center}
+.voyage-stamp{display:grid;justify-items:center;gap:8px;text-decoration:none;color:var(--paper);transform:rotate(var(--tilt,0deg));transition:transform .15s,opacity .2s}
+.voyage-stamp:hover{transform:rotate(0) scale(1.05)}
+.voyage-seal{position:relative;width:min(150px,38vw);aspect-ratio:1;border-radius:50%;padding:6px;border:4px dashed #e8c27a;background:#fff8e8;box-shadow:0 8px 20px #0007}
+.voyage-seal img{display:block;width:100%;height:100%;border-radius:50%;object-fit:cover}
+.voyage-seal-flag{position:absolute;left:-6px;bottom:-4px;font-size:2.4rem;line-height:1;filter:drop-shadow(0 2px 3px #0009)}
+.voyage-seal-again{position:absolute;right:-4px;top:-4px;width:40px;height:40px;border-radius:50%;background:#ffd183;color:#7a2433;font-size:1.5rem;display:grid;place-items:center;border:3px solid #fff}
+.voyage-seal-unsure{position:absolute;right:-4px;bottom:-4px;width:44px;height:44px;border-radius:50%;background:#9aa6b8;color:#fff;font:800 1.7rem/1 system-ui;display:grid;place-items:center;border:3px solid #fff}
+.is-unsure .voyage-seal{border-color:#9aa6b8;filter:saturate(.55)}
+.voyage-stamp-name{font-weight:700;font-size:.95rem;text-align:center;opacity:.85}
+.voyage-stamp.is-dim{opacity:.3}
+.voyage-stamp.is-lit .voyage-seal{border-style:solid;border-color:#ffd183;box-shadow:0 0 0 6px #ffd18388,0 8px 20px #0007}
+.voyage-postcard{display:grid;gap:14px}
+.voyage-postcard-bar{display:flex;align-items:center;gap:12px}
+.voyage-postcard-bar h2{flex:1;margin:0;font:700 clamp(1.6rem,5vw,2.6rem)/1.1 Georgia,serif;color:#f6dc9f}
+.voyage-close{display:grid;place-items:center;width:64px;height:64px;border-radius:50%;background:#ffffff1f;border:3px solid #ffffff66;color:#fff;font-size:1.8rem;text-decoration:none;flex:none}
+.voyage-postcard-stage{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:10px}
+.voyage-photos{border:10px solid #fff8e8;border-radius:14px;background:#fff8e8;box-shadow:0 12px 30px #000a;transform:rotate(-1deg)}
+.voyage-photo{margin:0}
+.voyage-photo[hidden]{display:none}
+.voyage-photo img{display:block;width:100%;max-height:68vh;object-fit:cover;border-radius:4px}
+.voyage-photo .voyage-credit{color:#5a5040;padding-top:4px}
+.voyage-arrow{display:grid;place-items:center;width:clamp(56px,11vw,84px);height:clamp(56px,11vw,84px);border-radius:50%;background:#ffd183;color:#20180d;border:3px solid #20180d;font-size:clamp(1.6rem,5vw,2.4rem);text-decoration:none}
+.voyage-dots{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+.voyage-dot{width:84px;height:84px;padding:0;border-radius:50%;overflow:hidden;border:4px solid #ffffff55;background:none;cursor:pointer}
+.voyage-dot img{width:100%;height:100%;object-fit:cover;display:block}
+.voyage-dot[aria-pressed=true]{border-color:#ffd183;box-shadow:0 0 0 4px #ffd18366}
+.voyage-years{display:flex;gap:10px;justify-content:center;margin:0}
+.voyage-year-badge{padding:6px 16px;border-radius:999px;background:#7a2433;color:#f6dc9f;font:800 1.4rem/1.2 Georgia,serif;border:3px dashed #e8c27a}
+.voyage-year-badge.is-unsure{background:#9aa6b8;color:#fff;border-color:#fff}
+@media (max-width:560px){.voyage-postcard-stage{grid-template-columns:1fr 1fr}.voyage-photos{grid-column:1/-1;grid-row:1}.voyage-arrow.is-prev{justify-self:start}.voyage-arrow.is-next{justify-self:end}.voyage-flag{width:70px;height:70px;font-size:2.6rem}.voyage-pin{width:36px;height:36px}.voyage-pin span{font-size:1.15rem}}
+@media (prefers-reduced-motion:reduce){.voyage-plane{animation:none}.voyage-stamp,.voyage-flag{transition:none}}
