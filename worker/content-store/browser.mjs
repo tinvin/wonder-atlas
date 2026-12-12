@@ -9,11 +9,11 @@ const catalogScripts = new Set([
   '/images.js', '/expansion-photos.js', '/expansion.js', '/astro-data.js', '/atlas-volume2.js',
   '/atlas-volume2-art.js', '/immune-data.js', '/immune-art.js', '/astro-photos.js', '/quiz-art.js',
   '/galaxy-map.js', '/atlas-content.js', '/quiz-bank.js', '/quiz-data.js', '/quiz-volume2.js', '/immune-quiz.js',
-  '/stories-data.js', '/reading-data.js', '/core-data.js', '/scale-data.js', '/cutaway-data.js'
+  '/stories-data.js', '/reading-data.js', '/core-data.js', '/scale-data.js', '/cutaway-data.js', '/voyage-data.js'
 ]);
 // Optional feature data may be absent during a rollback or first publication.
 // Keep the rest of the application and its offline cache working in that case.
-const optionalScripts = new Set(['/quiz-bank.js', '/scale-data.js', '/cutaway-data.js', '/how-it-works-data.js']);
+const optionalScripts = new Set(['/quiz-bank.js', '/scale-data.js', '/cutaway-data.js', '/how-it-works-data.js', '/voyage-data.js']);
 const suffixes = new Map([
   ['webp', 'image/webp'], ['avif', 'image/avif'], ['jpg', 'image/jpeg'], ['jpeg', 'image/jpeg'],
   ['png', 'image/png'], ['gif', 'image/gif'], ['mp3', 'audio/mpeg'], ['m4a', 'audio/mp4'],

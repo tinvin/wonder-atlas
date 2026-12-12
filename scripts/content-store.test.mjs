@@ -776,6 +776,7 @@ test('the queued publisher pins the replacement repo ID and keeps authoring data
   assert.notEqual((await call('browser-preview?path=%2Fcutaway-data.js&job='+narration.id)).status,403);
   assert.notEqual((await call('browser-preview?path=%2Fhow-it-works-data.js&job='+narration.id)).status,403);
   assert.notEqual((await call('browser-preview?path=%2Fscale-data.js&job='+narration.id)).status,403);
+  assert.notEqual((await call('browser-preview?path=%2Fvoyage-data.js&job='+narration.id)).status,403);
   assert.equal((await call('browser-release?job='+narration.id,{},{method:'POST',body:JSON.stringify({expected:active,
     changes:[{path:'/cutaway-data.js',record:'browser-'+'0'.repeat(64)}]})})).status,403);
   assert.equal((await call('queue/'+narration.id+'/progress',{},{method:'POST',body:JSON.stringify({stage:'verify-narration',status:'failed',reason:'narration_missing'})})).status,200);

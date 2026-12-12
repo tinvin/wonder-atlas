@@ -620,10 +620,10 @@ async function actionsPublisher(request,env,identity) {
   const pending= url.searchParams.get('job');
   require(hash.test(pending ?? '') && await storage.get(base+'pending/'+pending),'Publishing job is not pending.',403);
   const validRecord=resource==='records' && /^browser-[a-f0-9]{64}$/.test(id ?? '');
-  // Feature narration reads the explorer datasets; the publisher can never change them.
+  // Feature narration reads the explorer and Voyage datasets; the publisher can never change them.
   const permitted=(resource==='browser-release' && !id && ['GET','POST'].includes(method)) ||
     (resource==='browser-preview' && !id && method==='GET' &&
-      /^(?:\/(?:audio|media)\/|\/(?:atlas-content|stories-data|quiz-bank|reading-data|cutaway-data|how-it-works-data|scale-data)\.js$)/.test(url.searchParams.get('path') ?? '')) ||
+      /^(?:\/(?:audio|media)\/|\/(?:atlas-content|stories-data|quiz-bank|reading-data|cutaway-data|how-it-works-data|scale-data|voyage-data)\.js$)/.test(url.searchParams.get('path') ?? '')) ||
     (resource==='blobs' && hash.test(id ?? '') && !action && method==='PUT') ||
     (validRecord && (!action && ['GET','PUT'].includes(method) || action==='media' && method==='GET'));
   require(permitted,'Publisher operation is outside its scope.',403);

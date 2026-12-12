@@ -45,7 +45,10 @@ const bankItems = [
 const quizBank = '// Generated\nconst atlasQuizBank = ' + JSON.stringify({version: 2, items: bankItems, stats: {},
   versus: {size: ['Which one is bigger?', 'Which one is smaller?']}, ui: {pipRight1: 'Hoo! You got it!', boss: 'Boss question!'}}) + ';\n';
 const stories = 'window.WonderStoryData = ' + JSON.stringify([{id: 'night-walk', title: 'The Night Walk', scenes: []}], null, 2) + ';\n';
-const data = {'cutaway-data.js': cutaways, 'how-it-works-data.js': machines, 'scale-data.js': scale, 'quiz-bank.js': quizBank, 'stories-data.js': stories};
+const voyage = 'VoyageCore.use(' + JSON.stringify({traveller: 'Sam', countries: [{code: 'zz', flag: '🏳️', name: 'the land of hills', lat: 1, lon: 2}],
+  places: [{id: 'hill-town', name: 'Hill Town', country: 'zz', lat: 1, lon: 2, say: 'A town on a hill', photos: [{file: '/media/voyage/hill.webp', alt: 'A hill', credit: 'Invented'}]}],
+  visits: [{year: 2020, place: 'hill-town'}]}) + ');\n';
+const data = {'voyage-data.js': voyage, 'cutaway-data.js': cutaways, 'how-it-works-data.js': machines, 'scale-data.js': scale, 'quiz-bank.js': quizBank, 'stories-data.js': stories};
 
 test('every line a child hears in the features is a feature line', () => {
   const lines = featureLines({passportStore, taxonomy, sections, data});
@@ -71,6 +74,11 @@ test('every line a child hears in the features is a feature line', () => {
   assert.equal(lines['qz-home'], voice.LINES['qz-home']);
   // Learn to Read instructions (not its sounds, words or sentences, which have their own audition gate).
   assert.equal(lines['reading-hub'], voice.LINES['reading-hub']);
+  // Voyage places, countries and years, from the private trip.
+  assert.equal(lines['voyage-place-hill-town'], 'Hill Town. A town on a hill.');
+  assert.equal(lines['voyage-country-zz'], 'The land of hills!');
+  assert.equal(lines['voyage-year-2020'], '2020! One place.');
+  assert.equal(lines['voyage-intro'], voice.LINES['voyage-intro']);
   for (const id of Object.keys(lines)) assert.ok(trackKind(id), id);
   // Without datasets there are still the screens' and the passport's own lines.
   const bare = featureLines({passportStore, taxonomy});
@@ -85,6 +93,7 @@ test('feature lines must be well formed and unambiguous', () => {
   assert.throws(() => featureLines({passportStore, taxonomy, data: {'cutaway-data.js': clash}}), /Two features use the clip ID cutaway-ui/);
   assert.throws(() => featureLines({passportStore, taxonomy, data: {'how-it-works-data.js': machines}}), /needs cutaway-data/);
   assert.throws(() => featureLines({passportStore, taxonomy, data: {'scale-data.js': 'ScaleCore = null;'}}), /no ScaleCore\.checkpoints/);
+  assert.throws(() => featureLines({passportStore, taxonomy, data: {'voyage-data.js': voyage.replace("'hill-town'}]", "'nowhere'}]").replace('"place":"hill-town"', '"place":"nowhere"')}}), /voyage-data\.js: Visit to an unknown place/);
   assert.equal(trackKind('heading:'), null);
   assert.equal(trackKind('section:Not A Route'), null);
   assert.equal(trackKind('quiz-legacy'), null, 'the old quiz clips are not feature clips');
@@ -166,6 +175,17 @@ test('the release check reads the datasets from the release and finds every gap'
   assert.equal(sources.data['cutaway-data.js'], cutaways);
   assert.equal(sources.data['quiz-bank.js'], quizBank);
   assert.equal(sources.data['scale-data.js'], null);
+  // A Worker that does not list a newer dataset yet refuses it; its lines wait instead of failing the run.
+  const refusing = async (route, options) => {
+    if (route.includes('voyage-data')) throw new Error('Publishing API returned HTTP 403.');
+    return request(route, options);
+  };
+  assert.equal((await releaseSources(refusing)).data['voyage-data.js'], null);
+  const failing = async (route, options) => {
+    if (route.includes('scale-data')) throw new Error('Publishing API returned HTTP 403.');
+    return request(route, options);
+  };
+  await assert.rejects(releaseSources(failing), /403/);
   assert.deepEqual([...await absentAudio(request, Object.values(supplemental))], [name('cutaway-teapot-spout')]);
   assert.deepEqual(await verifyRelease(request, {...lines, 'scale-pebble': 'Pebble. Small.'}, sources.index, speechPlans([...Object.values(lines), 'Pebble. Small.'])), [
     'no recorded clip for scale-pebble', 'audio/' + name('cutaway-teapot-spout') + ' for cutaway-teapot-spout is not in the release']);
@@ -306,7 +326,7 @@ test('workflows record feature narration before the queue and before the fronten
 });
 
 test('features play recorded clips only: no device voice and no text-only mode', () => {
-  const files = ['dist/feature-voice.js', 'dist/cutaways.js', 'dist/passport.js', 'dist/passport-moment.js', 'dist/quiz.js', 'dist/scale.js',
+  const files = ['dist/feature-voice.js', 'dist/cutaways.js', 'dist/passport.js', 'dist/passport-moment.js', 'dist/quiz.js', 'dist/scale.js', 'dist/voyage.js', 'dist/voyage-core.js',
     'dist/reading-ui.js', 'dist/reading-games.js', 'dist/reading-lesson.js', 'dist/reading-books.js'];
   for (const file of files) {
     assert.doesNotMatch(read(file), /speechSynthesis|SpeechSynthesisUtterance|speakInstead|new Audio\(c\.audio/, file);
@@ -330,6 +350,7 @@ test('every line the features play by id is a recorded feature line', () => {
   grab('dist/scale.js', /'(scale-ui-[a-z-]+)'/g);
   grab('dist/passport.js', /'(passport-page(?:-empty)?)'/g);
   grab('dist/passport-store.js', /'(passport-(?:have|hub-stories))'/g);
+  grab('dist/voyage.js', /'(voyage-(?:intro|map|again|unsure|empty))'/g);
   grab('dist/reading-ui.js', /play\('(reading-[a-z-]+)'\)/g);
   for (const kind of ['shelf', 'quiz', 'story']) used.add('passport-todo-' + kind);
   for (const id of used) assert.ok(Object.hasOwn(lines, id), id + ' has words to record');

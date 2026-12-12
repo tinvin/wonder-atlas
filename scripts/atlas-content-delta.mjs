@@ -158,7 +158,7 @@ function mergeNarration(source, narration, scope) {
 // atlasSectionNarration and changes nothing else. Only feature clip IDs are accepted in the supplemental
 // map, and heading and section clips only under the names the feature recorder gives them; entries for
 // other clips are kept as they are.
-const featureClipId = /^(?:passport|cutaway|scale|qz|reading)-[a-z0-9]+(?:-[a-z0-9]+)*$/;
+const featureClipId = /^(?:passport|cutaway|scale|qz|reading|voyage)-[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const featureTitleFile = {headings: /^heading-[a-f0-9]{12}\.mp3$/, sections: /^section-[a-f0-9]{12}\.mp3$/};
 const spokenLabel = label => label.trim() === label && label.length > 0 && label.length <= 300 && !/[\u0000-\u001f]/.test(label);
 function mergeSupplemental(source, {changes = [], supplemental = {}, structure, narration = {}, sections}) {
