@@ -135,6 +135,27 @@ test('main reviews fetched flags, writes the review, clears only reviewed flags 
   }
 });
 
+test('--clear deletes one flag by key and calls nothing else', async () => {
+  const requests = [];
+  const fetchImpl = async (url, init = {}) => {
+    requests.push((init.method ?? 'GET') + ' ' + url);
+    return Response.json({deleted: true});
+  };
+  const env = {ATLAS_SITE_ORIGIN: 'https://atlas.test', ATLAS_CONTENT_TOKEN: 'tok'};
+  const log = console.log;
+  console.log = () => {};
+  try {
+    assert.equal(await main(['--clear', valid.key], env, fetchImpl), 0);
+    assert.equal(requests.length, 1);
+    assert.match(requests[0], /^DELETE https:\/\/atlas\.test\/api\/atlas-flags\?key=flags%2F2026-01-02%2F/);
+    await assert.rejects(main(['--clear', 'catalog/secret.json'], env, fetchImpl), /flag key/);
+    await assert.rejects(main(['--clear', valid.key, '--fetch'], env, fetchImpl), /no other options/);
+    await assert.rejects(main(['--clear', valid.key], {}, fetchImpl), /ATLAS_SITE_ORIGIN/);
+  } finally {
+    console.log = log;
+  }
+});
+
 test('a report on an item without a picture is reviewed from its text alone', async () => {
   const story = {kind: 'story', target: 'sample-story', position: 'Scene 2', clientId: device, reason: 'wrong-fact',
     title: 'Sample Story', text: 'Invented words.', key: 'flags/2026-01-02/' + device + '--story-0123456789abcdef.json'};

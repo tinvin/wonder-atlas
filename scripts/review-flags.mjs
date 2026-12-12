@@ -12,6 +12,7 @@
 //   npm run flags:review -- --fetch --media /private/tree/dist
 //   npm run flags:review -- --flags flags.json        # flags saved from GET /api/atlas-flags
 //   npm run flags:review -- --fetch --ack             # also delete each flag from the site once reviewed
+//   npm run flags:review -- --clear <flag-key>        # delete one flag, e.g. once its fix is published
 //
 // Reviews are written to flag-reviews/ (gitignored): they can quote readers' free-text notes.
 import {existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync} from 'node:fs';
@@ -176,7 +177,7 @@ export async function acknowledge(site, token, key, fetchImpl = fetch) {
 
 function parseArgs(argv) {
   const options = {flags: null, fetch: false, model: defaultModel, limit: Infinity, dryRun: false, force: false, ack: false,
-    out: 'flag-reviews', media: null};
+    out: 'flag-reviews', media: null, clear: null};
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
     const value = () => {
@@ -192,7 +193,13 @@ function parseArgs(argv) {
     else if (arg === '--dry-run') options.dryRun = true;
     else if (arg === '--force') options.force = true;
     else if (arg === '--ack') options.ack = true;
+    else if (arg === '--clear') options.clear = value();
     else throw new Error('Unknown option: ' + arg);
+  }
+  if (options.clear !== null) {
+    if (argv.length !== 2) throw new Error('--clear takes one flag key and no other options.');
+    if (!/^flags\/\d{4}-\d{2}-\d{2}\/[A-Za-z0-9._-]+\.json$/.test(options.clear)) throw new Error('--clear needs a flag key such as flags/<day>/<name>.json.');
+    return options;
   }
   if (!options.flags && !options.fetch) throw new Error('Give --flags <file> or --fetch.');
   if (options.ack && !options.fetch) throw new Error('--ack needs --fetch.');
@@ -207,6 +214,11 @@ function requiredEnv(env, name) {
 
 export async function main(argv = process.argv.slice(2), env = process.env, fetchImpl = fetch) {
   const options = parseArgs(argv);
+  if (options.clear !== null) {
+    await acknowledge(requiredEnv(env, 'ATLAS_SITE_ORIGIN'), requiredEnv(env, 'ATLAS_CONTENT_TOKEN'), options.clear, fetchImpl);
+    console.log('Cleared ' + options.clear + '.');
+    return 0;
+  }
   const site = options.fetch ? requiredEnv(env, 'ATLAS_SITE_ORIGIN') : null;
   const token = options.fetch ? requiredEnv(env, 'ATLAS_CONTENT_TOKEN') : null;
   const flags = options.flags
