@@ -6,6 +6,21 @@ in a private working directory; original text sources R2 does not hold, such as
 `reading/`, are versioned in Git. The [storage runbook](docs/atlas-storage.md) describes the prepared
 media delta.
 
+## Review and remove content
+
+`/cms` (behind the browser passcode) lists every live item, from cards, stories and quiz questions to
+scale stops, cutaways, Learn to Read lessons and books, and older catalog entries, in one table with
+search, type, hub, section, issue, model and date filters, sortable columns and CSV export. The
+Coverage tab counts items per hub and section and shows how many cards have a picture, narration, a
+fact and recorded provenance. Copy IDs or JSON from a selection to hand work to an agent.
+
+Cards and stories can be removed there with an editor key (a content API credential with `write` and
+`review`). The page calls `POST /api/atlas-content/cms/remove` with
+`{"expected":"<live release ID>","kind":"card"|"story","ids":[...],"reason":"optional"}`, which
+rewrites the live bundle and publishes it as a new release. A shelf left empty is dropped; emptying a
+section is refused (use a structure change). Each removal is logged privately in R2 with the full
+items; `GET /api/atlas-content/cms/removed` (or the Removed tab) returns them for restoring.
+
 ## Change the structure
 
 Packs may include hubs and add sections or shelves with their cards. A prepared

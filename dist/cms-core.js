@@ -1,0 +1,333 @@
+/* Content manager core: turns the live data bundles into one flat list of rows (one per card, story,
+   quiz question, scale stop, cutaway, lesson, book and older catalog entry) with coverage checks.
+   No DOM access; scripts/cms.test.mjs runs it in Node with neutral fixtures. Plain ES2017. */
+(function (root) {
+  'use strict';
+
+  var TYPES = [
+    {id: 'card', label: 'Card'}, {id: 'story', label: 'Story'}, {id: 'quiz', label: 'Quiz question'},
+    {id: 'scale', label: 'Scale stop'}, {id: 'cutaway', label: 'Cutaway'}, {id: 'mechanism', label: 'How it works'},
+    {id: 'lesson', label: 'Reading lesson'}, {id: 'book', label: 'Reading book'}, {id: 'legacy', label: 'Older entry'}
+  ];
+  var TYPE_ORDER = {};
+  TYPES.forEach(function (t, i) { TYPE_ORDER[t.id] = i; });
+  var DELETABLE = {card: true, story: true};
+  // Generated quiz prompts repeat by design ("Which is bigger?"), so only titled items are compared.
+  var DUPLICATE_CHECK = {card: true, story: true, legacy: true};
+  // Features with no section of their own are grouped under a named place.
+  var FEATURE_PLACES = {scale: ['feature-scale', 'Size explorer'], cutaway: ['feature-cutaways', 'Cutaways & machines'],
+    mechanism: ['feature-cutaways', 'Cutaways & machines'], lesson: ['feature-reading', 'Learn to Read'],
+    book: ['feature-reading', 'Learn to Read']};
+
+  function words(text) {
+    var t = typeof text === 'string' ? text.trim() : '';
+    return t ? t.split(/\s+/).length : 0;
+  }
+  function host(url) {
+    try { return new URL(url).hostname.replace(/^www\./, ''); } catch (e) { return ''; }
+  }
+  function asset(path) {
+    if (typeof path !== 'string' || !path) return '';
+    if (/^https?:\/\//.test(path)) return path;
+    return '/' + path.replace(/^\//, '');
+  }
+  function audio(file) {
+    if (typeof file !== 'string' || !file) return '';
+    return file.indexOf('/') >= 0 ? asset(file) : '/audio/' + file;
+  }
+
+  // Places: each section's hub (its top ancestor) and display titles.
+  function places(sections, taxonomy) {
+    taxonomy = taxonomy || {};
+    var parents = taxonomy.parents || {}, titles = taxonomy.titles || {};
+    var hubTitles = {};
+    (taxonomy.hubs || []).forEach(function (h) { hubTitles[h.id] = h.title; });
+    var sectionTitles = {}, sectionParents = {};
+    (sections || []).forEach(function (s) { sectionTitles[s.id] = s.title; sectionParents[s.id] = s.parent; });
+    function parentOf(id) { return parents[id] || sectionParents[id] || null; }
+    function hubOf(id) {
+      var seen = {}, current = id;
+      while (current && parentOf(current) && !seen[current]) { seen[current] = true; current = parentOf(current); }
+      return current || '';
+    }
+    function title(id) { return hubTitles[id] || titles[id] || sectionTitles[id] || id || ''; }
+    return {hubOf: hubOf, title: title};
+  }
+
+  function row(type, fields) {
+    var r = {
+      type: type, id: '', title: '', hub: '', hubTitle: '', section: '', sectionTitle: '', shelf: '',
+      text: '', fact: '', image: '', alt: '', credit: '', narration: '', source: '', host: '',
+      words: 0, updatedAt: '', model: '', detail: '', issues: [], deletable: Boolean(DELETABLE[type]), raw: null
+    };
+    var feature = FEATURE_PLACES[type];
+    if (feature) { r.hub = r.section = feature[0]; r.hubTitle = r.sectionTitle = feature[1]; }
+    for (var k in fields) if (Object.prototype.hasOwnProperty.call(fields, k) && fields[k] !== undefined) r[k] = fields[k];
+    r.host = host(r.source);
+    return r;
+  }
+
+  function place(p, section) {
+    var hub = p.hubOf(section);
+    return {section: section || '', sectionTitle: section ? p.title(section) : '', hub: hub, hubTitle: hub ? p.title(hub) : ''};
+  }
+  function assign(target, extra) { for (var k in extra) target[k] = extra[k]; return target; }
+
+  function cards(data, p, out) {
+    (data.sections || []).forEach(function (section) {
+      (section.shelves || []).forEach(function (shelf) {
+        (shelf.cards || []).forEach(function (card) {
+          var image = card.image || {};
+          var issues = [];
+          if (!image.file) issues.push('no image');
+          else {
+            if (!image.alt) issues.push('no alt text');
+            if (!image.credit) issues.push('no credit');
+          }
+          if (!card.narrationFile) issues.push('no narration');
+          if (!card.fact) issues.push('no fact');
+          if (!card.source) issues.push('no source');
+          if (words(card.description) < 8) issues.push('short text');
+          var prov = card.provenance || {};
+          out.push(row('card', assign({
+            id: card.id, title: card.title, shelf: shelf.title, text: card.description || '', fact: card.fact || '',
+            image: asset(image.file), alt: image.alt || '', credit: image.credit || '',
+            narration: audio(card.narrationFile), source: card.source || image.source || '',
+            words: words(card.description) + words(card.fact), updatedAt: card.updatedAt || prov.generatedAt || '',
+            model: prov.model || '', issues: issues, raw: card
+          }, place(p, section.id))));
+        });
+      });
+    });
+  }
+
+  function stories(data, p, out) {
+    (data.stories || []).forEach(function (story) {
+      var scenes = story.scenes || [];
+      var first = scenes[0] && scenes[0].image || {};
+      var text = scenes.map(function (s) { return s.text || ''; }).join(' ');
+      var bare = scenes.filter(function (s) { return !(s.image && s.image.file); }).length;
+      var issues = [];
+      if (!story.audio) issues.push('no narration');
+      if (bare) issues.push(bare === scenes.length ? 'no image' : 'scenes without pictures');
+      if (!(story.sources || []).length) issues.push('no source');
+      var section = (story.relatedWorlds || [])[0] || '';
+      var prov = story.provenance || {};
+      out.push(row('story', assign({
+        id: story.id, title: story.title, shelf: story.kind || '', text: story.subtitle || '',
+        image: asset(first.file), alt: first.alt || '', credit: first.credit || '', narration: audio(story.audio),
+        source: (story.sources || [])[0] && story.sources[0].url || '', words: words(text),
+        updatedAt: story.updatedAt || prov.generatedAt || '', model: prov.model || '',
+        detail: scenes.length + ' scenes' + (story.duration ? ' · ' + Math.round(story.duration / 60) + ' min' : ''),
+        issues: issues, raw: story
+      }, place(p, section))));
+    });
+  }
+
+  function quiz(data, p, out, cardIds) {
+    var bank = data.quiz || {};
+    (bank.items || []).forEach(function (q) {
+      var refs = [q.answer, q.card, q.left, q.right].concat(q.wrong || [], q.others || [], q.order || [],
+        (q.baskets || []).reduce(function (all, b) { return all.concat(b.cards || []); }, []))
+        .filter(function (id) { return typeof id === 'string' && id; });
+      var missing = refs.filter(function (id) { return !cardIds[id]; });
+      var issues = [];
+      if (missing.length) issues.push('missing cards');
+      if (!q.why) issues.push('no explanation');
+      out.push(row('quiz', assign({
+        id: q.id, title: q.ask || q.id, shelf: q.shelf || '', text: q.why || '', fact: q.hint || '',
+        words: words(q.ask) + words(q.why), detail: [q.type, q.level != null ? 'level ' + q.level : '', q.skill].filter(Boolean).join(' · '),
+        issues: issues, raw: assign({missingCards: missing}, q)
+      }, place(p, q.section))));
+    });
+  }
+
+  function scale(data, p, out) {
+    (data.scale || []).forEach(function (c) {
+      var issues = [];
+      if (!c.source) issues.push('no source');
+      if (!c.say) issues.push('no narration');
+      out.push(row('scale', {
+        id: c.id, title: c.name || c.id, text: c.say || '', fact: c.note || '', source: '',
+        detail: [c.measure, c.icon].filter(Boolean).join(' '), words: words(c.say), issues: issues, raw: c
+      }));
+    });
+  }
+
+  function pilots(data, p, out) {
+    (data.pilots || []).forEach(function (c) {
+      var type = c.kind === 'mechanism' ? 'mechanism' : 'cutaway';
+      var issues = [];
+      if (!(c.review && c.review.status === 'approved')) issues.push('not reviewed');
+      if (!(c.sources || []).length) issues.push('no source');
+      var parts = (c.hotspots || c.steps || c.parts || []).length;
+      var prov = c.provenance || {};
+      var first = (c.sources || [])[0];
+      out.push(row(type, {
+        id: c.id, title: c.title || c.id, shelf: c.kicker || '', text: c.intro || '', alt: c.alt || '',
+        source: first && (first.url || first) || '', words: words(c.intro), detail: parts ? parts + ' parts' : '',
+        updatedAt: prov.generatedAt || '', model: prov.model || '', issues: issues, raw: c
+      }));
+    });
+  }
+
+  function reading(data, p, out) {
+    var r = data.reading;
+    if (!r) return;
+    var plan = r.curriculum && r.curriculum.lessons || [];
+    var lessons = r.lessons || {};
+    plan.forEach(function (l) {
+      var body = lessons[l.id];
+      var issues = body ? [] : ['not written yet'];
+      out.push(row('lesson', {
+        id: l.id, title: l.title || l.id, shelf: 'Lesson ' + (l.n || ''), detail: (l.skills || []).length + ' skills',
+        words: body ? (body.sentences || []).reduce(function (n, s) { return n + words(typeof s === 'string' ? s : s.text); }, 0) : 0,
+        issues: issues, raw: assign({plan: l}, body ? {lesson: body} : {})
+      }));
+    });
+    (r.books || []).forEach(function (b) {
+      var pages = b.pages || [];
+      var bare = pages.filter(function (pg) { return !pg.art; }).length;
+      var issues = bare ? ['pages without pictures'] : [];
+      out.push(row('book', {
+        id: b.id, title: b.title || b.id, shelf: b.theme || '', credit: b.credit || '',
+        image: pages[0] && pages[0].art ? '/media/reading/' + pages[0].art : '', alt: pages[0] && pages[0].alt || '',
+        text: pages.map(function (pg) { return pg.text || ''; }).join(' '), detail: pages.length + ' pages · after lesson ' + (b.afterLesson || '?'),
+        words: pages.reduce(function (n, pg) { return n + words(pg.text); }, 0), issues: issues, raw: b
+      }));
+    });
+  }
+
+  function legacy(data, p, out) {
+    (data.legacy || []).forEach(function (world) {
+      var groups = world.groups || {};
+      Object.keys(groups).forEach(function (group) {
+        (groups[group] || []).forEach(function (e, i) {
+          var issues = [];
+          if (!e.fact) issues.push('no fact');
+          if (!e.link) issues.push('no source');
+          out.push(row('legacy', {
+            id: world.id + ':' + group + ':' + i, title: e.name || '', hub: world.id, hubTitle: world.name || world.id,
+            section: world.id, sectionTitle: world.name || world.id, shelf: group, text: e.description || '', fact: e.fact || '',
+            source: e.link || '', words: words(e.description) + words(e.fact), detail: e.icon || '', issues: issues, raw: e
+          }));
+        });
+      });
+    });
+  }
+
+  function duplicates(rows) {
+    var seen = {};
+    rows.forEach(function (r) {
+      if (!DUPLICATE_CHECK[r.type]) return;
+      var key = r.type + '\u0000' + String(r.title).trim().toLowerCase();
+      (seen[key] = seen[key] || []).push(r);
+    });
+    Object.keys(seen).forEach(function (key) {
+      if (seen[key].length > 1) seen[key].forEach(function (r) { r.issues.push('duplicate title'); });
+    });
+  }
+
+  // data: {sections, taxonomy, stories, quiz, scale, pilots, reading, legacy}; any may be absent.
+  function build(data) {
+    data = data || {};
+    var p = places(data.sections, data.taxonomy);
+    var out = [];
+    cards(data, p, out);
+    var cardIds = {};
+    out.forEach(function (r) { cardIds[r.id] = true; });
+    stories(data, p, out);
+    quiz(data, p, out, cardIds);
+    scale(data, p, out);
+    pilots(data, p, out);
+    reading(data, p, out);
+    legacy(data, p, out);
+    duplicates(out);
+    return out;
+  }
+
+  function haystack(r) {
+    return [r.id, r.title, r.text, r.fact, r.shelf, r.sectionTitle, r.hubTitle, r.credit, r.host, r.model, r.detail, r.alt]
+      .join('\n').toLowerCase();
+  }
+
+  // filter: {q, types:[...], hub, section, issue ('any'|'none'|name), model, since (ISO date)}
+  function filter(rows, f) {
+    f = f || {};
+    var q = (f.q || '').trim().toLowerCase();
+    var terms = q ? q.split(/\s+/) : [];
+    var types = f.types && f.types.length ? f.types : null;
+    return rows.filter(function (r) {
+      if (types && types.indexOf(r.type) < 0) return false;
+      if (f.hub && r.hub !== f.hub) return false;
+      if (f.section && r.section !== f.section) return false;
+      if (f.issue === 'any' && !r.issues.length) return false;
+      if (f.issue === 'none' && r.issues.length) return false;
+      if (f.issue && f.issue !== 'any' && f.issue !== 'none' && r.issues.indexOf(f.issue) < 0) return false;
+      if (f.model === '(none)' ? r.model : f.model && r.model !== f.model) return false;
+      if (f.since && !(r.updatedAt && r.updatedAt >= f.since)) return false;
+      if (terms.length) {
+        var text = r._hay || (r._hay = haystack(r));
+        for (var i = 0; i < terms.length; i++) if (text.indexOf(terms[i]) < 0) return false;
+      }
+      return true;
+    });
+  }
+
+  var NUMERIC = {words: true, issues: true, type: true};
+  function value(r, key) {
+    if (key === 'issues') return r.issues.length;
+    if (key === 'type') return TYPE_ORDER[r.type] != null ? TYPE_ORDER[r.type] : TYPES.length;
+    if (key === 'image') return r.image ? 1 : 0;
+    if (key === 'narration') return r.narration ? 1 : 0;
+    return r[key];
+  }
+  function sort(rows, key, dir) {
+    var sign = dir === 'desc' ? -1 : 1;
+    return rows.slice().sort(function (a, b) {
+      var x = value(a, key), y = value(b, key);
+      if (NUMERIC[key] || typeof x === 'number') return ((x || 0) - (y || 0)) * sign || cmp(a.id, b.id);
+      x = x == null ? '' : String(x); y = y == null ? '' : String(y);
+      if (!x && y) return 1;
+      if (x && !y) return -1;
+      return cmp(x.toLowerCase(), y.toLowerCase()) * sign || cmp(a.id, b.id);
+    });
+  }
+  function cmp(a, b) { return a < b ? -1 : a > b ? 1 : 0; }
+
+  // Coverage per hub and section: item counts by type, and how many cards have each kind of asset.
+  function coverage(rows) {
+    var groups = {};
+    rows.forEach(function (r) {
+      var key = (r.hub || '—') + '\u0000' + (r.section || '—');
+      var g = groups[key] || (groups[key] = {hub: r.hub, hubTitle: r.hubTitle || r.hub || '(no place)', section: r.section,
+        sectionTitle: r.sectionTitle || r.section || '(no section)', total: 0, types: {}, issues: 0,
+        cards: 0, image: 0, narration: 0, fact: 0, model: 0, latest: ''});
+      g.total++;
+      g.types[r.type] = (g.types[r.type] || 0) + 1;
+      if (r.issues.length) g.issues++;
+      if (r.type === 'card') {
+        g.cards++;
+        if (r.image) g.image++;
+        if (r.narration) g.narration++;
+        if (r.fact) g.fact++;
+        if (r.model) g.model++;
+      }
+      if (r.updatedAt > g.latest) g.latest = r.updatedAt;
+    });
+    return Object.keys(groups).map(function (k) { return groups[k]; }).sort(function (a, b) {
+      return cmp(a.hubTitle.toLowerCase(), b.hubTitle.toLowerCase()) || b.total - a.total;
+    });
+  }
+
+  function counts(rows, key) {
+    var out = {};
+    rows.forEach(function (r) {
+      var values = key === 'issues' ? r.issues : [r[key]];
+      values.forEach(function (v) { if (v) out[v] = (out[v] || 0) + 1; });
+    });
+    return out;
+  }
+
+  root.CmsCore = {TYPES: TYPES, build: build, filter: filter, sort: sort, coverage: coverage, counts: counts, words: words};
+})(typeof window !== 'undefined' ? window : globalThis);

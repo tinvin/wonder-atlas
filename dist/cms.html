@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Wonder Atlas · Content</title>
+<link rel="stylesheet" href="/cms.css">
+</head>
+<body>
+<header class="top">
+  <h1>Content</h1>
+  <nav class="tabs" role="tablist">
+    <button role="tab" data-tab="items" aria-selected="true">Items</button>
+    <button role="tab" data-tab="coverage">Coverage</button>
+    <button role="tab" data-tab="removed">Removed</button>
+  </nav>
+  <span id="release" class="muted"></span>
+  <button id="token-button" class="ghost" type="button">Editor key</button>
+</header>
+<p id="status" class="status" role="status">Loading the live content…</p>
+
+<section id="tab-items" class="tab">
+  <form id="filters" class="filters" autocomplete="off">
+    <input id="q" type="search" placeholder="Search titles, text, IDs, credits…" aria-label="Search">
+    <select id="hub" aria-label="Hub"><option value="">All hubs</option></select>
+    <select id="section" aria-label="Section"><option value="">All sections</option></select>
+    <select id="issue" aria-label="Issues"><option value="">Any state</option><option value="any">Has issues</option><option value="none">No issues</option></select>
+    <select id="model" aria-label="Authoring model"><option value="">Any model</option><option value="(none)">No model recorded</option></select>
+    <label class="since">Updated since <input id="since" type="date"></label>
+    <button id="reset" type="button" class="ghost">Reset</button>
+  </form>
+  <div id="types" class="chips" aria-label="Types"></div>
+  <div class="bulk">
+    <span id="count" class="muted"></span>
+    <span id="selected" class="muted"></span>
+    <button id="copy-ids" type="button" class="ghost" disabled>Copy IDs</button>
+    <button id="copy-json" type="button" class="ghost" disabled>Copy JSON</button>
+    <button id="export-csv" type="button" class="ghost">Export CSV</button>
+    <button id="remove" type="button" class="danger" disabled>Remove…</button>
+    <label class="pagesize">Rows <select id="pagesize"><option>50</option><option selected>100</option><option>250</option><option value="100000">All</option></select></label>
+  </div>
+  <div class="table-wrap">
+    <table id="table">
+      <thead><tr>
+        <th class="check"><input id="all" type="checkbox" aria-label="Select all shown"></th>
+        <th class="pic"></th>
+        <th data-sort="type">Type</th>
+        <th data-sort="title">Title</th>
+        <th data-sort="hubTitle">Hub</th>
+        <th data-sort="sectionTitle">Section</th>
+        <th data-sort="shelf">Shelf</th>
+        <th data-sort="narration" title="Narration">🔊</th>
+        <th data-sort="words">Words</th>
+        <th data-sort="host">Source</th>
+        <th data-sort="model">Model</th>
+        <th data-sort="updatedAt">Updated</th>
+        <th data-sort="issues">Issues</th>
+      </tr></thead>
+      <tbody></tbody>
+    </table>
+  </div>
+  <div id="pager" class="pager"></div>
+</section>
+
+<section id="tab-coverage" class="tab" hidden>
+  <div id="totals" class="totals"></div>
+  <div class="table-wrap"><table id="coverage"></table></div>
+</section>
+
+<section id="tab-removed" class="tab" hidden>
+  <p class="muted">Every removal is logged privately with the full items, so anything can be restored by republishing it.</p>
+  <div id="removals"></div>
+</section>
+
+<aside id="drawer" class="drawer" hidden aria-label="Item details">
+  <button id="close" type="button" class="ghost close" aria-label="Close">✕</button>
+  <div id="detail"></div>
+</aside>
+
+<dialog id="token-dialog">
+  <form method="dialog">
+    <h2>Editor key</h2>
+    <p>Viewing needs no key. Removing content needs a content API credential with the <b>write</b> and <b>review</b> scopes.</p>
+    <input id="token" type="password" placeholder="43-character key" autocomplete="off" spellcheck="false">
+    <label><input id="remember" type="checkbox"> Remember on this device</label>
+    <menu><button value="clear" class="ghost">Forget key</button><button value="save">Save</button></menu>
+  </form>
+</dialog>
+
+<dialog id="remove-dialog">
+  <form method="dialog">
+    <h2>Remove from the live app?</h2>
+    <p id="remove-summary"></p>
+    <ul id="remove-list"></ul>
+    <label>Reason (optional) <input id="reason" maxlength="500"></label>
+    <menu><button value="cancel" class="ghost">Cancel</button><button value="remove" class="danger">Remove</button></menu>
+  </form>
+</dialog>
+
+<script src="/cms-core.js"></script>
+<script src="/cms.js"></script>
+</body>
+</html>

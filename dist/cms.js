@@ -1,0 +1,429 @@
+/* Content manager page (cms.html): loads the live data bundles the app itself uses, lists every item
+   in one sortable, filterable table, shows coverage per hub and section, and removes cards and stories
+   through the content API. Viewing needs only the unlocked browser; removing needs an editor key. */
+(function () {
+  'use strict';
+  var C = window.CmsCore;
+  var DATA = ['/atlas-content.js', '/stories-data.js', '/quiz-bank.js', '/scale-core.js', '/scale-data.js',
+    '/cutaway-core.js', '/cutaway-data.js', '/how-it-works-data.js', '/reading-data.js', '/core-data.js'];
+  var TOKEN_KEY = 'atlas-cms-token';
+  var $ = function (id) { return document.getElementById(id); };
+  var state = {rows: [], shown: [], sort: 'type', dir: 'asc', page: 0, selected: {}, release: '', tab: 'items'};
+  var typeLabel = {};
+  C.TYPES.forEach(function (t) { typeLabel[t.id] = t.label; });
+
+  function esc(value) {
+    return String(value == null ? '' : value).replace(/[&<>"']/g, function (c) {
+      return {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c];
+    });
+  }
+  function status(text, error) {
+    var el = $('status');
+    el.textContent = text || '';
+    el.className = 'status' + (error ? ' error' : '');
+  }
+  function load(src) {
+    return new Promise(function (resolve) {
+      var s = document.createElement('script');
+      s.src = src;
+      s.onload = function () { resolve(true); };
+      s.onerror = function () { resolve(false); };
+      document.head.appendChild(s);
+    });
+  }
+  function global(name) {
+    try { return (0, eval)('typeof ' + name + ' === "undefined" ? undefined : ' + name); } catch (e) { return undefined; }
+  }
+
+  // ---------- editor key ----------
+  function token() { return sessionStorage.getItem(TOKEN_KEY) || localStorage.getItem(TOKEN_KEY) || ''; }
+  function askToken() {
+    return new Promise(function (resolve) {
+      var dialog = $('token-dialog');
+      $('token').value = '';
+      $('remember').checked = Boolean(localStorage.getItem(TOKEN_KEY));
+      dialog.onclose = function () {
+        if (dialog.returnValue === 'clear') {
+          sessionStorage.removeItem(TOKEN_KEY); localStorage.removeItem(TOKEN_KEY);
+        } else if (dialog.returnValue === 'save') {
+          var value = $('token').value.trim();
+          if (/^[A-Za-z0-9_-]{43}$/.test(value)) {
+            sessionStorage.removeItem(TOKEN_KEY); localStorage.removeItem(TOKEN_KEY);
+            ($('remember').checked ? localStorage : sessionStorage).setItem(TOKEN_KEY, value);
+          } else if (value) status('That key is not a 43-character content API key.', true);
+        }
+        tokenButton();
+        resolve(token());
+      };
+      dialog.showModal();
+    });
+  }
+  function tokenButton() { $('token-button').textContent = token() ? 'Editor key ✓' : 'Editor key'; }
+  function api(path, options) {
+    options = options || {};
+    var key = token();
+    var ready = key ? Promise.resolve(key) : askToken();
+    return ready.then(function (k) {
+      if (!k) throw new Error('An editor key is needed for this.');
+      var headers = {authorization: 'Bearer ' + k};
+      if (options.body) headers['content-type'] = 'application/json';
+      return fetch('/api/atlas-content/' + path, {method: options.method || 'GET', headers: headers, body: options.body});
+    }).then(function (response) {
+      return response.json().catch(function () { return {}; }).then(function (body) {
+        if (!response.ok) throw new Error((body && body.error) || ('Request failed with ' + response.status));
+        return body;
+      });
+    });
+  }
+
+  // ---------- URL state ----------
+  var FIELDS = ['q', 'hub', 'section', 'issue', 'model', 'since'];
+  function readHash() {
+    var p = new URLSearchParams(location.hash.slice(1));
+    FIELDS.forEach(function (f) { $(f).value = p.get(f) || ''; });
+    state.types = (p.get('types') || '').split(',').filter(Boolean);
+    if (p.get('sort')) { state.sort = p.get('sort'); state.dir = p.get('dir') === 'desc' ? 'desc' : 'asc'; }
+    state.tab = p.get('tab') || 'items';
+  }
+  function writeHash() {
+    var p = new URLSearchParams();
+    FIELDS.forEach(function (f) { if ($(f).value) p.set(f, $(f).value); });
+    if (state.types.length) p.set('types', state.types.join(','));
+    if (state.sort !== 'type' || state.dir !== 'asc') { p.set('sort', state.sort); p.set('dir', state.dir); }
+    if (state.tab !== 'items') p.set('tab', state.tab);
+    history.replaceState(null, '', p.toString() ? '#' + p.toString() : location.pathname);
+  }
+  function filters() {
+    var f = {types: state.types};
+    FIELDS.forEach(function (k) { f[k] = $(k).value; });
+    return f;
+  }
+
+  // ---------- items table ----------
+  function options(select, entries, keepFirst) {
+    var current = select.value;
+    while (select.options.length > keepFirst) select.remove(keepFirst);
+    entries.forEach(function (e) { select.add(new Option(e[1], e[0])); });
+    select.value = current;
+    if (select.value !== current) select.value = '';
+  }
+  function fillFilters() {
+    var hubs = {}, sections = {}, models = {};
+    state.rows.forEach(function (r) {
+      if (r.hub) hubs[r.hub] = r.hubTitle;
+      if (r.section && (!$('hub').value || r.hub === $('hub').value)) sections[r.section] = r.sectionTitle;
+      if (r.model) models[r.model] = r.model;
+    });
+    var byTitle = function (o) { return Object.keys(o).map(function (k) { return [k, o[k]]; })
+      .sort(function (a, b) { return a[1].localeCompare(b[1]); }); };
+    options($('hub'), byTitle(hubs), 1);
+    options($('section'), byTitle(sections), 1);
+    options($('model'), byTitle(models), 2);
+    var issues = C.counts(state.rows, 'issues');
+    options($('issue'), Object.keys(issues).sort().map(function (k) { return [k, k + ' (' + issues[k] + ')']; }), 3);
+  }
+  function chips() {
+    var f = filters();
+    f.types = [];
+    var base = C.filter(state.rows, f);
+    var n = C.counts(base, 'type');
+    $('types').innerHTML = C.TYPES.filter(function (t) { return n[t.id] || state.types.indexOf(t.id) >= 0; }).map(function (t) {
+      return '<button type="button" data-type="' + t.id + '" aria-pressed="' + (state.types.indexOf(t.id) >= 0) + '">' +
+        esc(t.label) + '<span class="n">' + (n[t.id] || 0) + '</span></button>';
+    }).join('');
+  }
+  function date(iso) { return iso ? iso.slice(0, 10) : ''; }
+  function render() {
+    state.shown = C.sort(C.filter(state.rows, filters()), state.sort, state.dir);
+    var size = Number($('pagesize').value);
+    var pages = Math.max(1, Math.ceil(state.shown.length / size));
+    state.page = Math.min(state.page, pages - 1);
+    var slice = state.shown.slice(state.page * size, (state.page + 1) * size);
+    $('table').tBodies[0].innerHTML = slice.map(function (r, i) {
+      var key = r.type + ':' + r.id;
+      return '<tr data-index="' + (state.page * size + i) + '"' + (state.selected[key] ? ' class="selected"' : '') + '>' +
+        '<td class="check"><input type="checkbox" aria-label="Select" ' + (state.selected[key] ? 'checked' : '') + '></td>' +
+        '<td class="pic">' + (r.image ? '<img loading="lazy" alt="" src="' + esc(r.image) + '">' : '<div class="none"></div>') + '</td>' +
+        '<td><span class="type">' + esc(typeLabel[r.type] || r.type) + '</span></td>' +
+        '<td class="title"><b>' + esc(r.title) + '</b><small>' + esc(r.id) + (r.detail ? ' · ' + esc(r.detail) : '') + '</small></td>' +
+        '<td class="place">' + esc(r.hubTitle) + '</td><td class="place">' + esc(r.sectionTitle) + '</td><td>' + esc(r.shelf) + '</td>' +
+        '<td>' + (r.narration ? '<span class="yes">●</span>' : '<span class="no">○</span>') + '</td>' +
+        '<td class="num">' + (r.words || '') + '</td><td>' + esc(r.host) + '</td><td>' + esc(r.model) + '</td>' +
+        '<td class="date">' + date(r.updatedAt) + '</td>' +
+        '<td>' + r.issues.map(function (x) { return '<span class="issue">' + esc(x) + '</span>'; }).join('') + '</td></tr>';
+    }).join('');
+    document.querySelectorAll('#table th[data-sort]').forEach(function (th) {
+      th.className = th.dataset.sort === state.sort ? 'sorted-' + state.dir : '';
+    });
+    $('count').textContent = state.shown.length + ' of ' + state.rows.length + ' items';
+    var pager = '';
+    if (pages > 1) {
+      pager = '<button type="button" data-page="' + (state.page - 1) + '"' + (state.page ? '' : ' disabled') + '>‹ Prev</button>' +
+        '<span class="muted">Page ' + (state.page + 1) + ' of ' + pages + '</span>' +
+        '<button type="button" data-page="' + (state.page + 1) + '"' + (state.page < pages - 1 ? '' : ' disabled') + '>Next ›</button>';
+    }
+    $('pager').innerHTML = pager;
+    $('all').checked = slice.length > 0 && slice.every(function (r) { return state.selected[r.type + ':' + r.id]; });
+    selection();
+    chips();
+    writeHash();
+  }
+  function selectedRows() {
+    return state.rows.filter(function (r) { return state.selected[r.type + ':' + r.id]; });
+  }
+  function selection() {
+    var rows = selectedRows();
+    $('selected').textContent = rows.length ? rows.length + ' selected' : '';
+    $('copy-ids').disabled = $('copy-json').disabled = !rows.length;
+    $('remove').disabled = !rows.some(function (r) { return r.deletable; });
+  }
+  function copy(text, what) {
+    navigator.clipboard.writeText(text).then(function () { status('Copied ' + what + '.'); },
+      function () { status('Copying was blocked by the browser.', true); });
+  }
+  function csv(rows) {
+    var cols = ['type', 'id', 'title', 'hubTitle', 'sectionTitle', 'shelf', 'words', 'narration', 'image', 'source', 'credit', 'model', 'updatedAt'];
+    var cell = function (v) { v = String(v == null ? '' : v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
+    return [cols.concat('issues').join(',')].concat(rows.map(function (r) {
+      return cols.map(function (c) { return cell(r[c]); }).concat(cell(r.issues.join('; '))).join(',');
+    })).join('\n');
+  }
+
+  // ---------- details ----------
+  function show(r) {
+    var dl = [['Type', typeLabel[r.type]], ['ID', r.id], ['Hub', r.hubTitle], ['Section', r.sectionTitle], ['Shelf', r.shelf],
+      ['Text', r.text], ['Fact', r.fact], ['Alt text', r.alt], ['Credit', r.credit], ['Words', r.words], ['Model', r.model],
+      ['Updated', r.updatedAt], ['Details', r.detail], ['Issues', r.issues.join(', ')]]
+      .filter(function (e) { return e[1] !== '' && e[1] != null; });
+    $('detail').innerHTML = '<h2>' + esc(r.title) + '</h2>' +
+      (r.image ? '<img alt="' + esc(r.alt) + '" src="' + esc(r.image) + '">' : '') +
+      (r.narration ? '<audio controls preload="none" src="' + esc(r.narration) + '"></audio>' : '') +
+      '<dl>' + dl.map(function (e) { return '<dt>' + esc(e[0]) + '</dt><dd>' + esc(e[1]) + '</dd>'; }).join('') +
+      (r.source ? '<dt>Source</dt><dd><a href="' + esc(r.source) + '" target="_blank" rel="noopener noreferrer">' + esc(r.source) + '</a></dd>' : '') +
+      '</dl><div class="actions"><button type="button" data-act="id">Copy ID</button><button type="button" data-act="json">Copy JSON</button>' +
+      (r.deletable ? '<button type="button" class="danger" data-act="remove">Remove…</button>' : '') + '</div>' +
+      '<h3>Raw</h3><pre>' + esc(JSON.stringify(r.raw, null, 2)) + '</pre>';
+    $('detail').onclick = function (event) {
+      var act = event.target.dataset && event.target.dataset.act;
+      if (act === 'id') copy(r.id, 'the ID');
+      if (act === 'json') copy(JSON.stringify(r.raw, null, 2), 'the item JSON');
+      if (act === 'remove') confirmRemove([r]);
+    };
+    $('drawer').hidden = false;
+  }
+
+  // ---------- removal ----------
+  function confirmRemove(rows) {
+    var removable = rows.filter(function (r) { return r.deletable; });
+    var skipped = rows.length - removable.length;
+    $('remove-summary').textContent = removable.length + ' item' + (removable.length === 1 ? '' : 's') +
+      ' will be removed from the live app right away.' +
+      (skipped ? ' ' + skipped + ' selected item' + (skipped === 1 ? ' is' : 's are') + ' not a card or story and will be left; ask an agent to change those.' : '') +
+      ' Removed items are logged and can be restored.';
+    $('remove-list').innerHTML = removable.slice(0, 60).map(function (r) {
+      return '<li>' + esc(typeLabel[r.type]) + ': ' + esc(r.title) + ' <span class="muted">(' + esc(r.id) + ')</span></li>';
+    }).join('') + (removable.length > 60 ? '<li>…and ' + (removable.length - 60) + ' more</li>' : '');
+    $('reason').value = '';
+    var dialog = $('remove-dialog');
+    dialog.onclose = function () { if (dialog.returnValue === 'remove') remove(removable, $('reason').value); };
+    dialog.showModal();
+  }
+  function remove(rows, reason) {
+    var kinds = ['card', 'story'].map(function (kind) {
+      return {kind: kind, ids: rows.filter(function (r) { return r.type === kind; }).map(function (r) { return r.id; })};
+    }).filter(function (k) { return k.ids.length; });
+    var expected = state.release;
+    var done = [];
+    status('Removing ' + rows.length + ' item' + (rows.length === 1 ? '' : 's') + '…');
+    kinds.reduce(function (chain, k) {
+      return chain.then(function () {
+        return api('cms/remove', {method: 'POST', body: JSON.stringify({expected: expected, kind: k.kind, ids: k.ids, reason: reason})})
+          .then(function (result) { expected = result.release; done = done.concat(result.removed); });
+      });
+    }, Promise.resolve()).then(function () {
+      status('Removed ' + done.length + '. Reloading the live content…');
+      setTimeout(function () { location.reload(); }, 1200);
+    }, function (error) {
+      status((done.length ? 'Removed ' + done.length + ', then: ' : '') + error.message, true);
+    });
+  }
+
+  // ---------- coverage ----------
+  function pct(n, d) {
+    if (!d) return '<span class="muted">—</span>';
+    var p = Math.round(100 * n / d);
+    return '<span class="meter' + (p < 80 ? ' low' : '') + '"><i style="width:' + p + '%"></i></span>' + p + '%';
+  }
+  function link(text, params) {
+    return '<a href="#' + new URLSearchParams(params).toString() + '" data-go>' + text + '</a>';
+  }
+  function coverage() {
+    var groups = C.coverage(state.rows);
+    var types = C.counts(state.rows, 'type');
+    var withIssues = state.rows.filter(function (r) { return r.issues.length; }).length;
+    $('totals').innerHTML = C.TYPES.filter(function (t) { return types[t.id]; }).map(function (t) {
+      return '<div>' + link('<b>' + types[t.id] + '</b>', {types: t.id}) + esc(t.label) + '</div>';
+    }).join('') + '<div>' + link('<b>' + withIssues + '</b>', {issue: 'any'}) + 'with issues</div>';
+    var otherTypes = function (g) {
+      return Object.keys(g.types).filter(function (t) { return ['card', 'story', 'quiz'].indexOf(t) < 0; })
+        .reduce(function (n, t) { return n + g.types[t]; }, 0);
+    };
+    var num = function (n, params) { return '<td class="num">' + (n ? link(n, params) : '<span class="muted">0</span>') + '</td>'; };
+    var hubs = {};
+    groups.forEach(function (g) { (hubs[g.hub || ''] = hubs[g.hub || ''] || []).push(g); });
+    var html = '<thead><tr><th>Hub / section</th><th>Total</th><th>Cards</th><th>Stories</th><th>Quiz</th><th>Other</th>' +
+      '<th>Cards with picture</th><th>…narration</th><th>…fact</th><th>…model</th><th>With issues</th><th>Latest update</th></tr></thead><tbody>';
+    Object.keys(hubs).sort(function (a, b) { return hubs[a][0].hubTitle.localeCompare(hubs[b][0].hubTitle); }).forEach(function (hub) {
+      var list = hubs[hub];
+      var sum = {total: 0, cards: 0, image: 0, narration: 0, fact: 0, model: 0, issues: 0, types: {}, latest: ''};
+      list.forEach(function (g) {
+        ['total', 'cards', 'image', 'narration', 'fact', 'model', 'issues'].forEach(function (k) { sum[k] += g[k]; });
+        Object.keys(g.types).forEach(function (t) { sum.types[t] = (sum.types[t] || 0) + g.types[t]; });
+        if (g.latest > sum.latest) sum.latest = g.latest;
+      });
+      var line = function (g, cls, label, params) {
+        return '<tr class="' + cls + '"><td>' + label + '</td>' + num(g.total, params) +
+          num(g.types.card || 0, Object.assign({types: 'card'}, params)) + num(g.types.story || 0, Object.assign({types: 'story'}, params)) +
+          num(g.types.quiz || 0, Object.assign({types: 'quiz'}, params)) + '<td class="num">' + (otherTypes(g) || '<span class="muted">0</span>') + '</td>' +
+          '<td>' + pct(g.image, g.cards) + '</td><td>' + pct(g.narration, g.cards) + '</td><td>' + pct(g.fact, g.cards) + '</td>' +
+          '<td>' + pct(g.model, g.cards) + '</td>' + num(g.issues, Object.assign({issue: 'any'}, params)) +
+          '<td class="date">' + date(g.latest) + '</td></tr>';
+      };
+      html += line(sum, 'hub', esc(list[0].hubTitle), hub ? {hub: hub} : {});
+      if (list.length > 1 || list[0].section !== list[0].hub) {
+        list.forEach(function (g) {
+          html += line(g, '', '&nbsp;&nbsp;&nbsp;' + esc(g.sectionTitle), g.section ? {hub: g.hub, section: g.section} : {hub: g.hub});
+        });
+      }
+    });
+    $('coverage').innerHTML = html + '</tbody>';
+  }
+
+  // ---------- removed ----------
+  function removals() {
+    $('removals').innerHTML = '<p class="muted">Loading…</p>';
+    api('cms/removed').then(function (body) {
+      var list = body.removals || [];
+      $('removals').innerHTML = list.length ? list.map(function (entry, i) {
+        return '<div class="removal"><b>' + esc(entry.removedAt.replace('T', ' ').slice(0, 16)) + '</b> · ' + esc(entry.kind) +
+          ' · ' + entry.items.length + ' removed by ' + esc(entry.actor) + (entry.reason ? ' · “' + esc(entry.reason) + '”' : '') +
+          '<ul>' + entry.items.map(function (item) {
+            return '<li>' + esc(item.item && item.item.title || item.id) + ' <span class="muted">(' + esc(item.id) +
+              (item.section ? ' in ' + esc(item.section) + ' / ' + esc(item.shelf) : '') + ')</span></li>';
+          }).join('') + '</ul><button type="button" data-copy="' + i + '">Copy JSON to restore</button></div>';
+      }).join('') : '<p class="muted">Nothing has been removed yet.</p>';
+      $('removals').onclick = function (event) {
+        var i = event.target.dataset && event.target.dataset.copy;
+        if (i != null) copy(JSON.stringify(list[Number(i)], null, 2), 'the removed items');
+      };
+    }, function (error) { $('removals').innerHTML = '<p class="status error">' + esc(error.message) + '</p>'; });
+  }
+
+  // ---------- tabs and events ----------
+  function tab(name) {
+    state.tab = name;
+    document.querySelectorAll('.tabs button').forEach(function (b) { b.setAttribute('aria-selected', String(b.dataset.tab === name)); });
+    ['items', 'coverage', 'removed'].forEach(function (t) { $('tab-' + t).hidden = t !== name; });
+    if (name === 'coverage') coverage();
+    if (name === 'removed') removals();
+    writeHash();
+  }
+  function wire() {
+    $('filters').addEventListener('input', function (event) {
+      if (event.target.id === 'hub') { $('section').value = ''; fillFilters(); }
+      state.page = 0; render();
+    });
+    $('filters').addEventListener('submit', function (event) { event.preventDefault(); });
+    $('reset').onclick = function () { FIELDS.forEach(function (f) { $(f).value = ''; }); state.types = []; state.page = 0; fillFilters(); render(); };
+    $('pagesize').onchange = function () { state.page = 0; render(); };
+    $('types').onclick = function (event) {
+      var b = event.target.closest('button');
+      if (!b) return;
+      var t = b.dataset.type, i = state.types.indexOf(t);
+      if (i >= 0) state.types.splice(i, 1); else state.types.push(t);
+      state.page = 0; render();
+    };
+    document.querySelector('#table thead').onclick = function (event) {
+      var key = event.target.dataset && event.target.dataset.sort;
+      if (!key) return;
+      if (state.sort === key) state.dir = state.dir === 'asc' ? 'desc' : 'asc';
+      else { state.sort = key; state.dir = ['words', 'issues', 'updatedAt', 'narration'].indexOf(key) >= 0 ? 'desc' : 'asc'; }
+      render();
+    };
+    $('table').tBodies[0].onclick = function (event) {
+      var tr = event.target.closest('tr');
+      if (!tr) return;
+      var r = state.shown[Number(tr.dataset.index)];
+      var key = r.type + ':' + r.id;
+      if (event.target.type === 'checkbox' || event.target.closest('td.check')) {
+        if (state.selected[key]) delete state.selected[key]; else state.selected[key] = true;
+        tr.classList.toggle('selected', Boolean(state.selected[key]));
+        tr.querySelector('input').checked = Boolean(state.selected[key]);
+        selection();
+        return;
+      }
+      show(r);
+    };
+    $('all').onchange = function () {
+      var size = Number($('pagesize').value);
+      state.shown.slice(state.page * size, (state.page + 1) * size).forEach(function (r) {
+        var key = r.type + ':' + r.id;
+        if ($('all').checked) state.selected[key] = true; else delete state.selected[key];
+      });
+      render();
+    };
+    $('pager').onclick = function (event) {
+      var page = event.target.dataset && event.target.dataset.page;
+      if (page != null) { state.page = Number(page); render(); window.scrollTo(0, 0); }
+    };
+    $('copy-ids').onclick = function () { copy(selectedRows().map(function (r) { return r.id; }).join('\n'), 'the IDs'); };
+    $('copy-json').onclick = function () {
+      copy(JSON.stringify(selectedRows().map(function (r) { return {type: r.type, section: r.section, shelf: r.shelf, item: r.raw}; }), null, 2), 'the items');
+    };
+    $('export-csv').onclick = function () {
+      var a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([csv(state.shown)], {type: 'text/csv'}));
+      a.download = 'atlas-content.csv';
+      a.click();
+    };
+    $('remove').onclick = function () { confirmRemove(selectedRows()); };
+    $('token-button').onclick = function () { askToken(); };
+    $('close').onclick = function () { $('drawer').hidden = true; };
+    document.addEventListener('keydown', function (event) { if (event.key === 'Escape') $('drawer').hidden = true; });
+    document.querySelector('.tabs').onclick = function (event) { if (event.target.dataset.tab) tab(event.target.dataset.tab); };
+    document.addEventListener('click', function (event) {
+      var a = event.target.closest('a[data-go]');
+      if (!a) return;
+      event.preventDefault();
+      location.hash = a.getAttribute('href').slice(1);
+      readHash(); fillFilters(); readHash(); state.page = 0; tab('items'); render();
+    });
+  }
+
+  function start() {
+    wire();
+    tokenButton();
+    fetch('/api/atlas-release', {cache: 'no-store'}).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; })
+      .then(function (release) {
+        state.release = release && release.browserRelease || '';
+        $('release').textContent = state.release ? 'Live release ' + state.release.slice(0, 10) + ' · ' + date(release.publishedAt) : '';
+      });
+    DATA.reduce(function (chain, src) {
+      return chain.then(function (missing) { return load(src).then(function (ok) { return ok ? missing : missing.concat(src); }); });
+    }, Promise.resolve([])).then(function (missing) {
+      var scale = global('ScaleCore'), cutaway = global('CutawayCore');
+      state.rows = C.build({
+        sections: global('atlasContentSections'), taxonomy: global('atlasTaxonomy'), stories: window.WonderStoryData,
+        quiz: global('atlasQuizBank'), scale: scale && scale.checkpoints, pilots: cutaway && cutaway.pilots,
+        reading: window.ReadingData, legacy: global('worlds')
+      });
+      status(missing.length ? 'Not loaded: ' + missing.join(', ') : '');
+      readHash();
+      fillFilters();
+      readHash();
+      render();
+      tab(state.tab);
+    });
+  }
+  start();
+})();

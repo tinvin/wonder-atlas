@@ -3,6 +3,7 @@ import {Catalog, ContentError, check, digestPattern, idPattern, sha256} from './
 import {r2Store} from './r2.mjs';
 import {BrowserProjection} from './browser.mjs';
 import {adoptLegacy} from './adopt.mjs';
+import {listRemoved, removeContent} from './cms.mjs';
 import {publisherStatus, publisherSource, publisherList, enqueuePublisher, publisherCancel} from './publisher-queue.mjs';
 
 const prefix = '/api/atlas-content/';
@@ -262,6 +263,15 @@ export async function contentApi(request, env, readShell, trustedAgent, queueAct
         check(typeof input?.version === 'string' && digestPattern.test(input.version), 400, 'Invalid rollback version.');
         return result(await catalog.mutate(id, expectedVersion(request), credential.id, {rollback: input.version}));
       }
+    }
+    if (resource === 'cms' && segments.length === 2 && id === 'remove' && method === 'POST') {
+      allow(credential, 'write');
+      allow(credential, 'review');
+      return json(await removeContent(storage, catalog, await body(request), credential.id, verify));
+    }
+    if (resource === 'cms' && segments.length === 2 && id === 'removed' && method === 'GET') {
+      allow(credential, 'read');
+      return json({removals: await listRemoved(storage)});
     }
     if (resource === 'stats' && segments.length === 1 && method === 'GET') {
       allow(credential, 'maintain');

@@ -4,18 +4,9 @@ import {resolve} from 'node:path';
 import {reservedRoutes} from './taxonomy.mjs';
 import {updateStructure} from './atlas-structure.mjs';
 import {maxBrowserChanges} from '../worker/content-store/browser.mjs';
+import {dataBinding} from '../worker/content-store/bundle-edit.mjs';
 
 const itemId = /^[a-z0-9][a-z0-9-]{0,95}$/;
-
-function dataBinding(source, name, shape = 'array') {
-  const value = shape === 'array' ? '\\[[\\s\\S]*?\\n\\]' : '\\{\\}|\\{[\\s\\S]*?\\n\\}';
-  const expression = new RegExp('^(' + name + ' = )(' + value + ');$', 'm');
-  const match = expression.exec(source);
-  if (!match) throw new Error('Unrecognized generated data format.');
-  const items = JSON.parse(match[2]);
-  return {items, format: (value = items) => source.slice(0, match.index) +
-    match[1] + JSON.stringify(value, null, 2) + ';' + source.slice(match.index + match[0].length)};
-}
 
 function changeItem(items, change, required) {
   const {id, item} = change;

@@ -756,6 +756,8 @@ const router = {
         return json(release,201);
       }
       if (request.method!=='GET' && request.method!=='HEAD') return new Response(null,{status:405});
+      // The content manager page (dist/cms.html) ships with the code shell.
+      if (path==='/cms' || path==='/cms/') return new Response(null,{status:302,headers:{location:'/cms.html','cache-control':'no-store'}});
       if (env.ATLAS_BROWSER_CATALOG==='1' && path==='/api/atlas-release') {
         // Report the release browsers actually receive, not the latest legacy publication.
         const store=r2Store(env.BUCKET);
