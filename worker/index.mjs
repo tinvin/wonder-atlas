@@ -623,7 +623,7 @@ async function actionsPublisher(request,env,identity) {
   // Feature narration reads the explorer datasets; the publisher can never change them.
   const permitted=(resource==='browser-release' && !id && ['GET','POST'].includes(method)) ||
     (resource==='browser-preview' && !id && method==='GET' &&
-      /^(?:\/(?:audio|media)\/|\/(?:atlas-content|stories-data|quiz-bank|reading-data|cutaway-data|how-it-works-data|scale-data)\.js$)/.test(url.searchParams.get('path') ?? '')) ||
+      /^(?:\/(?:audio|media)\/|\/(?:atlas-content|stories-data|quiz-bank|reading-data|cutaway-data|how-it-works-data|scale-data|core-data|images|expansion-photos|expansion|astro-data|astro-photos|atlas-volume2|atlas-volume2-art|immune-data|immune-art)\.js$)/.test(url.searchParams.get('path') ?? '')) ||
     (resource==='blobs' && hash.test(id ?? '') && !action && method==='PUT') ||
     (validRecord && (!action && ['GET','PUT'].includes(method) || action==='media' && method==='GET'));
   require(permitted,'Publisher operation is outside its scope.',403);

@@ -10,7 +10,9 @@ import {publishQuiz, readQuiz} from './atlas-quiz.mjs';
 import {publishReading, readReading} from './atlas-reading.mjs';
 import {commandDetail} from './publish-diagnostics.mjs';
 import {readPack, readStory} from './sources.mjs';
-import {cardSpeech, headingSpeech, sectionSpeech, recordingInput, speechHash, speechPlans, storySpeech} from './narration-text.mjs';
+import {cardSpeech, headingSpeech, sectionSpeech, recordingInput, speechHash, speechPlans, storyNarrationHash, storySpeech} from './narration-text.mjs';
+import {legacyNarration} from './supplemental-narration.mjs';
+import {legacyRecord, staleStories, storyTexts} from './narration-refresh.mjs';
 import {storyFingerprint} from './story-review.mjs';
 import {absentAudio, featureLines, narrationIndex, narrationPlan, recordingName, releaseSources, verifyRelease} from './feature-narration.mjs';
 import {checkStory} from './check-stories.mjs';
@@ -158,8 +160,10 @@ async function prepareCards(request,folder,dist,file,sections,taxonomy,report) {
       const audio = 'audio/'+narrationFile;
       await writeAsset(dist,audio,clip);
       assets.push({path:audio,sha256:hash(clip)});
+      // A card published again keeps the key that carries readers' bookmarks over from the older catalog.
+      const {legacyJournalKey} = current.get(section.id)?.shelves.flatMap(s=>s.cards).find(c=>c.id===id) ?? {};
       changes.push({id,section:section.id,shelf:shelf.title,createShelf:true,
-        item:{id,title,description,fact,source,provenance,image,narrationFile}});
+        item:{id,title,description,fact,source,provenance,image,narrationFile,...legacyJournalKey?{legacyJournalKey}:{}}});
     }
   }
   async function titleClip(text) {
@@ -197,9 +201,23 @@ async function prepareStory(request,folder,dist,file,taxonomy,review,report) {
   const texts = storySpeech(story);
   await report('narration-cache');
   const files = await clips(request,folder,texts,new Set(),report);
+  const assets = [];
+  for (const scene of story.scenes) {
+    const bytes = await readFile(join(dist,scene.image.file));
+    const [stem] = scene.image.file.split(/\.webp$/);
+    scene.image.file = stem+'-'+hash(bytes).slice(0,12)+'.webp';
+    await writeAsset(dist,scene.image.file,bytes);
+    assets.push({path:scene.image.file,sha256:hash(bytes)});
+  }
+  assets.push(await storyAudio(folder,dist,story,texts,files));
+  return {changes:[{id:story.id,item:story}],assets,provenance:story.provenance};
+}
+
+// Joins a story's scene clips into its audio, sets the scenes' and chapters' start and end times, and
+// records the speech hash the story was said with (narration-refresh.mjs). Returns the audio asset.
+async function storyAudio(folder,dist,story,texts,files) {
   let duration = 0;
   const pcm = [];
-  const assets = [];
   for (const [index,scene] of story.scenes.entries()) {
     const buffer = run(folder,'ffmpeg',['-v','error','-i',join(folder,files.get(texts[index])),
       '-f','s16le','-ar','24000','-ac','1','-']);
@@ -207,11 +225,6 @@ async function prepareStory(request,folder,dist,file,taxonomy,review,report) {
     scene.start = duration;
     duration += buffer.length/48000;
     scene.end = duration;
-    const bytes = await readFile(join(dist,scene.image.file));
-    const [stem] = scene.image.file.split(/\.webp$/);
-    scene.image.file = stem+'-'+hash(bytes).slice(0,12)+'.webp';
-    await writeAsset(dist,scene.image.file,bytes);
-    assets.push({path:scene.image.file,sha256:hash(bytes)});
   }
   if (duration<story.durationRange[0] || duration>story.durationRange[1] ||
       duration/story.scenes.length>25) throw new Error('Recorded story is outside the approved pacing.');
@@ -219,14 +232,14 @@ async function prepareStory(request,folder,dist,file,taxonomy,review,report) {
   const input = join(folder,'story.pcm');
   const audio = join(folder,'story.mp3');
   await writeFile(input,Buffer.concat(pcm));
-  run(folder,'ffmpeg',['-v','error','-f','s16le','-ar','24000','-ac','1','-i',input,
+  run(folder,'ffmpeg',['-y','-v','error','-f','s16le','-ar','24000','-ac','1','-i',input,
     '-codec:a','libmp3lame','-b:a','48k',audio]);
   const bytes = await readFile(audio);
   story.audio = 'audio/story-'+story.id+'-'+hash(bytes).slice(0,12)+'.mp3';
   story.duration = duration;
+  story.speechHash = storyNarrationHash(story,speechPlans(texts));
   await writeAsset(dist,story.audio,bytes);
-  assets.push({path:story.audio,sha256:hash(bytes)});
-  return {changes:[{id:story.id,item:story}],assets,provenance:story.provenance};
+  return {path:story.audio,sha256:hash(bytes)};
 }
 
 // Feature narration (job kind 'narration', queued by the publisher itself for each release and code
@@ -237,6 +250,22 @@ async function prepareStory(request,folder,dist,file,taxonomy,review,report) {
 // code in this checkout and the datasets in the release. Recordings are reused by script hash from the
 // published index and the narration cache. A release takes at most limit media files, so a longer list
 // is finished by the next job (more: true).
+// The older catalog's card lines ({'entry-<track>': words}) from the shell's catalog and the release's
+// datasets, or {} when the release does not have them all.
+const legacyData = ['core-data.js','images.js','expansion-photos.js','expansion.js','astro-data.js','atlas-volume2.js',
+  'atlas-volume2-art.js','immune-data.js','immune-art.js','astro-photos.js'];
+async function legacyLines(request,folder) {
+  const dir = join(folder,'legacy');
+  await mkdir(dir,{recursive:true});
+  await copyFile(join(root,'dist/index.html'),join(dir,'index.html'));
+  for (const file of legacyData) {
+    const response = await request('browser-preview?path='+encodeURIComponent('/'+file),{missing:true});
+    if (!response) return {};
+    await writeFile(join(dir,file),Buffer.from(await response.arrayBuffer()));
+  }
+  return legacyNarration(dir);
+}
+
 async function prepareNarration(request,folder,dist,limit,report) {
   const sources = await releaseSources(request);
   const passportStore = await readFile(join(root,'dist/passport-store.js'),'utf8');
@@ -250,6 +279,20 @@ async function prepareNarration(request,folder,dist,limit,report) {
     const text = lines[id], plan = plans.get(text), scriptHash = speechHash(plan);
     const kind = id.startsWith('heading:') ? 'headings' : id.startsWith('section:') ? 'sections' : 'supplemental';
     record.push({id,kind,key:kind==='supplemental'?id:id.slice(8),text,plan,scriptHash,file:recordingName(id,scriptHash)});
+  }
+  // Then the older catalog's cards that the pronunciation dictionary now says differently (narration-refresh.mjs).
+  if (record.length<limit) {
+    // A Worker from before the older catalog's datasets were readable here refuses them: skip until it updates.
+    const legacy = await legacyLines(request,folder).catch(error=>{
+      if (error.message!=='Publishing API returned HTTP 403.') throw error;
+      console.warn('older catalog datasets are not readable yet');
+      return {};
+    });
+    const legacyPlans = speechPlans(Object.values(legacy));
+    for (const clip of legacyRecord(legacy,sources.index.supplemental,legacyPlans)) {
+      plans.set(clip.text,clip.plan);
+      record.push({...clip,kind:'supplemental',key:clip.id,scriptHash:speechHash(clip.plan)});
+    }
   }
   // Counts only: clip IDs and labels can name private routes and must stay out of public logs.
   console.log('feature lines',Object.keys(lines).length,'to record',record.length);
@@ -273,6 +316,35 @@ async function prepareNarration(request,folder,dist,limit,report) {
     provenance:{model:voice.model.replace(/\.onnx$/,'')+' '+voice.voice,generatedAt:new Date().toISOString()}};
 }
 
+// A story the pronunciation dictionary now says differently (narration-refresh.mjs) is recorded again from
+// the words in the release: its scene clips (reused from the narration cache where the words are unchanged)
+// make new audio and timings; pictures and text stay as they are. One story per release; skip lists stories
+// that already failed in this run.
+async function prepareStoryNarration(request,folder,dist,report,skip) {
+  const script = await (await request('browser-preview?path=/stories-data.js',{missing:true}))?.text();
+  if (!script) return null;
+  const marker = 'window.WonderStoryData = ', start = script.indexOf(marker);
+  if (start<0) return null;
+  const stories = JSON.parse(script.slice(start+marker.length,script.lastIndexOf('];')+1));
+  const plans = speechPlans(stories.flatMap(storyTexts));
+  const stale = staleStories(stories,plans).filter(story=>!skip.has(story.id));
+  console.log('stories to record again',stale.length);
+  const story = stale[0];
+  if (!story) return null;
+  const texts = storyTexts(story);
+  await report('narration-cache');
+  const files = await clips(request,folder,texts,new Set(),report);
+  try {
+    const asset = await storyAudio(folder,dist,story,texts,files);
+    return {story:story.id,left:stale.length-1,changes:[{id:story.id,item:story}],assets:[asset],
+      provenance:{model:voice.model.replace(/\.onnx$/,'')+' '+voice.voice,generatedAt:new Date().toISOString()}};
+  } catch (error) {
+    if (error.message!=='Recorded story is outside the approved pacing.') throw error;
+    console.warn('a story recorded again is outside its approved pacing; it keeps its narration');
+    return {story:story.id,left:stale.length-1,skipped:true};
+  }
+}
+
 function readStructure(source,active) {
   const value = JSON.parse(source);
   if (value.kind!=='structure' || !value.structure || !validProvenance(value.provenance) ||
@@ -290,6 +362,9 @@ function reason(error) {
   if (error.message==='Feature narration is incomplete.') return 'narration_missing';
   return 'unexpected';
 }
+
+// Stories whose new recording fell outside their approved pacing in this run (prepareStoryNarration).
+const storySkips = new Set();
 
 export async function publishJob(id) {
   let stage='start';
@@ -342,15 +417,28 @@ export async function publishJob(id) {
           assets:edits.assets,supplemental:edits.supplemental,narration:edits.narration,provenance:{...edits.provenance,source:id}},dist)).release;
         index = narrationIndex(await (await request('browser-preview?path=/atlas-content.js')).text());
       }
-      if (!edits.more) {
+      let more = edits.more;
+      if (!more) {
         // The release this job leaves live must carry a clip for every feature line.
         await report('verify-narration');
         if ((await verifyRelease(request,edits.lines,index,edits.plans)).length) throw new Error('Feature narration is incomplete.');
+        // Then one story whose narration the dictionary changed; the next job takes the next one.
+        const told = await prepareStoryNarration(request,folder,dist,report,storySkips);
+        if (told?.skipped) {
+          storySkips.add(told.story);
+          more = told.left>0;
+        } else if (told) {
+          await report('publish');
+          const latest = await (await request('browser-release')).json();
+          release = (await publishContent(request,{kind:'story',source:id,expected:latest?.id,changes:told.changes,
+            assets:told.assets,provenance:{...told.provenance,source:id}},dist)).release;
+          more = true;
+        }
       }
       await report('complete-job');
       await request('queue/'+id,{method:'POST',body:JSON.stringify({release}),headers:jsonHeaders});
-      console.log(id,release,edits.more ? edits.left+' feature clips still to record' : 'feature narration complete');
-      return {ok:true,more:edits.more};
+      console.log(id,release,edits.more ? edits.left+' feature clips still to record' : more ? 'a story was recorded again' : 'feature narration complete');
+      return {ok:true,more};
     }
     const edits = job.kind==='quiz' ? readQuiz(job.source,active.id)
       : job.kind==='reading' ? readReading(job.source,active.id)

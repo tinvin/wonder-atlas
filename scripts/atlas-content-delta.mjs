@@ -155,10 +155,12 @@ function mergeNarration(source, narration, scope) {
 
 // Feature narration ({kind:'narration', supplemental:{clipId: file}, narration?:{headings:{label: file},
 // sections:{route: file}}}) sets recorded clips in atlasSupplementalNarration, atlasHeadingNarration and
-// atlasSectionNarration and changes nothing else. Only feature clip IDs are accepted in the supplemental
-// map, and heading and section clips only under the names the feature recorder gives them; entries for
+// atlasSectionNarration and changes nothing else. Only feature clip IDs and older catalog clips
+// (entry-<track>, as entry-<track>-<script hash>.mp3) are accepted in the supplemental map, and heading and section clips only under the names the feature recorder gives them; entries for
 // other clips are kept as they are.
 const featureClipId = /^(?:passport|cutaway|scale|qz|reading)-[a-z0-9]+(?:-[a-z0-9]+)*$/;
+// The older catalog cards' clips (entry-<track>), recorded again when the pronunciation dictionary changes them.
+const legacyClipId = /^entry-(?:0|[1-9][0-9]{0,4})$/, legacyClipFile = /^entry-(?:0|[1-9][0-9]{0,4})-[a-f0-9]{12}\.mp3$/;
 const featureTitleFile = {headings: /^heading-[a-f0-9]{12}\.mp3$/, sections: /^section-[a-f0-9]{12}\.mp3$/};
 const spokenLabel = label => label.trim() === label && label.length > 0 && label.length <= 300 && !/[\u0000-\u001f]/.test(label);
 function mergeSupplemental(source, {changes = [], supplemental = {}, structure, narration = {}, sections}) {
@@ -176,8 +178,11 @@ function mergeSupplemental(source, {changes = [], supplemental = {}, structure, 
   if (entries.length) {
     const binding = dataBinding(source, 'const atlasSupplementalNarration', 'object');
     for (const [id, file] of entries) {
-      if (!featureClipId.test(id)) throw new Error('Not a feature clip: ' + id);
-      if (typeof file !== 'string' || !clipFile.test(file)) throw new Error('Invalid narration clip for ' + id);
+      const legacy = legacyClipId.test(id);
+      if (!legacy && !featureClipId.test(id)) throw new Error('Not a feature clip: ' + id);
+      if (typeof file !== 'string' || !(legacy ? legacyClipFile.test(file) && file.startsWith(id + '-') : clipFile.test(file))) {
+        throw new Error('Invalid narration clip for ' + id);
+      }
       binding.items[id] = file;
     }
     source = binding.format();

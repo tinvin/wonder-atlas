@@ -279,6 +279,12 @@ release. The browser plays a line by its track id through `dist/feature-voice.js
   such as a new quiz bank, fails the step and the next scheduled run continues
   it, so the frontend deploy gate waits until every line has a clip whose audio
   is in the release.
+- **Dictionary changes.** Once every feature line has a clip, the same job records again what the
+  pronunciation dictionary now says differently and the publisher can read from the release
+  (`scripts/narration-refresh.mjs`): older catalog cards get an `entry-<track>-<script hash>.mp3` clip in
+  `atlasSupplementalNarration`, and one story per release gets new audio and timings, keeping the speech
+  hash it was recorded with as `speechHash`. Lines in plain text are never recorded again. Section cards
+  keep their narration text only in their pack, so publish the pack again to re-voice them.
 - **Triggers.** Frontend pushes: the frontend deploy requests a publisher run
   and waits for its narration step before the new shell goes live
   (`scripts/await-feature-narration.mjs`). Data changes: publishing an explorer
