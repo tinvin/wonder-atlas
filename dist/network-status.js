@@ -231,6 +231,51 @@ function onError(event) {
   }
 }
 
+/* ----- subtle loading indicators: pictures that are still arriving, and narration that is buffering ----- */
+
+var pendingMedia = [];
+function syncMediaBar() { doc.documentElement.classList.toggle('media-loading', pendingMedia.length > 0); }
+function mediaStart(el) { if (pendingMedia.indexOf(el) < 0) { pendingMedia.push(el); syncMediaBar(); } }
+function mediaEnd(el) { var i = pendingMedia.indexOf(el); if (i >= 0) { pendingMedia.splice(i, 1); syncMediaBar(); } }
+
+function markPicture(img) {
+  if (!img || img.tagName !== 'IMG' || img.complete || !img.getAttribute('src') || img.classList.contains('net-missing')) return;
+  img.classList.add('img-loading');
+}
+function scanPictures(node) {
+  if (!node || node.nodeType !== 1) return;
+  if (node.tagName === 'IMG') { markPicture(node); return; }
+  Array.prototype.forEach.call(node.querySelectorAll('img'), markPicture);
+}
+function picturesDone(event) {
+  var el = event.target;
+  if (el && el.tagName === 'IMG') el.classList.remove('img-loading');
+}
+doc.addEventListener('load', picturesDone, true);
+doc.addEventListener('error', picturesDone, true);
+['waiting', 'loadstart', 'stalled'].forEach(function (name) {
+  doc.addEventListener(name, function (event) {
+    var el = event.target;
+    if (el && (el.tagName === 'AUDIO' || el.tagName === 'VIDEO') && !el.paused && el.readyState < 3) mediaStart(el);
+    else if (el && el.tagName === 'AUDIO' && name === 'loadstart' && el.autoplay) mediaStart(el);
+  }, true);
+});
+['playing', 'canplay', 'pause', 'ended', 'emptied', 'error', 'abort'].forEach(function (name) {
+  doc.addEventListener(name, function (event) {
+    var el = event.target;
+    if (el && (el.tagName === 'AUDIO' || el.tagName === 'VIDEO')) mediaEnd(el);
+  }, true);
+});
+if (typeof MutationObserver === 'function') {
+  new MutationObserver(function (records) {
+    records.forEach(function (r) {
+      if (r.type === 'attributes') markPicture(r.target);
+      else Array.prototype.forEach.call(r.addedNodes, scanPictures);
+    });
+  }).observe(doc.documentElement, { subtree: true, childList: true, attributes: true, attributeFilter: ['src'] });
+}
+if (doc.readyState !== 'loading') scanPictures(doc.body); else doc.addEventListener('DOMContentLoaded', function () { scanPictures(doc.body); });
+
 function retryPictures() {
   var missing = doc.querySelectorAll('img[data-net-src]');
   Array.prototype.forEach.call(missing, function (img) {
