@@ -133,6 +133,22 @@ working directory: they quote content and readers' free text.
 > UTC time. On any failure, `release` the lease. Do not touch other items or
 > Git. Final report, max 6 lines: `DONE|FAILED`, item ID, release/job hash,
 > one-line note.
+>
+> Rules (from earlier runs):
+> - Stories: meet `durationRange` (default `[480,600]`) and the pitch. Aim for
+>   the middle of the range, not the lower edge: the publisher measures the
+>   recorded audio and rejects a story outside the range or above 25 s a scene
+>   (`narration_pacing`). Never ship a story far below its range; release instead.
+> - Every picture must clearly show what its card or scene says: no repeated
+>   title cards, logos or unrelated stand-ins.
+> - Pictures: try other sources before Commons (museum and library collections,
+>   NASA, government archives, the item's `imageSites`); on a 429 move to another
+>   source, never loop. Before shipping, check that every image URL downloads:
+>   one bad picture fails the whole job.
+> - relatedWorlds must name existing sections; use the closest one.
+> - Publisher: dispatch only if no `atlas-content` run is in progress (a run
+>   drains the whole queue). If a job fails, copy its `failed at` log line into
+>   the report, `cancel` the job and `release` the lease.
 
 ## Rights policy
 
