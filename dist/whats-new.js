@@ -47,7 +47,7 @@ host.innerHTML = '<div class="section-head"><h2 id="whats-new-title">What\'s new
   const id = 'whats-new-strip-'+i;
   const label = esc(first.title);
   return '<section class="picture-shelf whats-new-batch" aria-labelledby="whats-new-label-'+i+'"><div class="shelf-row-heading">'+
-    '<div class="whats-new-heading"><h3 id="whats-new-label-'+i+'">'+label+'</h3>'+
+    '<div class="whats-new-heading"><h3 id="whats-new-label-'+i+'" data-heading-route="'+esc(first.route)+'">'+label+'</h3>'+
     '<p class="whats-new-meta">'+esc(core.countLabel(batch.count,...nouns[first.kind]))+' · '+
     '<time datetime="'+esc(batch.at)+'">'+esc(core.dateLabel(batch.at))+'</time> · '+
     '<a href="#'+esc(first.route)+'">See all<span class="sr"> '+label+'</span> ›</a></p></div>'+

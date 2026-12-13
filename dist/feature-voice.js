@@ -179,8 +179,16 @@
     'reading-books-done': 'You finished the book. Great reading!'
   };
 
+  // Titles the shell itself shows with a sound icon (dist/heading-audio.js) that no content names:
+  // recorded as 'heading:<label>' clips. Scale checkpoint names are added from its data.
+  var HEADINGS = [
+    'What\'s new', 'Cutaways',                                   // home page, dist/whats-new.js
+    'Scale Explorer', 'All the checkpoints, smallest to biggest' // dist/scale.js
+  ];
+
   function own(o, k) { return !!o && Object.prototype.hasOwnProperty.call(o, k); }
   function lines() { var out = {}; for (var k in LINES) if (own(LINES, k)) out[k] = LINES[k]; return out; }
+  function headings() { return HEADINGS.slice(); }
   // {suffix: text} for the lines whose clip id starts with prefix ('reading-' -> {'hub': …}).
   function group(prefix) {
     var out = {};
@@ -278,7 +286,7 @@
   }
   function playing() { return current; }
 
-  var api = { LINES: LINES, lines: lines, group: group, scaleClip: scaleClip, scaleSpeech: scaleSpeech, scaleLines: scaleLines,
+  var api = { LINES: LINES, lines: lines, headings: headings, group: group, scaleClip: scaleClip, scaleSpeech: scaleSpeech, scaleLines: scaleLines,
     layerClip: layerClip, cutawayLines: cutawayLines, fileFor: fileFor, has: has, play: play, stop: stop, playing: playing };
   root.FeatureVoice = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

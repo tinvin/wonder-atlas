@@ -67,6 +67,11 @@ test('every line a child hears in the features is a feature line', () => {
   assert.equal(lines['scale-pebble'], 'Pebble. About as big as a fingertip.');
   assert.equal(featureLines({passportStore, taxonomy, data: {'scale-data.js': olderScale}})['scale-pebble'], 'Pebble. About as big as a fingertip.');
   assert.equal(lines['scale-ui-intro'], voice.LINES['scale-ui-intro']);
+  // Titles with a sound icon: checkpoint names and the shell's own titles.
+  assert.equal(lines['heading:Pebble'], headingSpeech('Pebble'));
+  for (const text of ['Scale Explorer', 'All the checkpoints, smallest to biggest', "What's new", 'Cutaways']) {
+    assert.equal(lines['heading:' + text], headingSpeech(text), text);
+  }
   // Quiz bank lines by text, the quiz's own screens by id, and the names it says.
   for (const text of ['Which one can swim?', 'Newts swim in ponds.', 'A frog can jump.', 'Look at the tails.', 'Has a tail', 'No tail',
     'Which one is smaller?', 'Hoo! You got it!', 'Newt', 'Frog']) assert.equal(lines['heading:' + text], headingSpeech(text), text);

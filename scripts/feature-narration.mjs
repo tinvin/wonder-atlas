@@ -86,6 +86,7 @@ export function featureLines({passportStore, taxonomy, sections = [], data = {}}
   const lines = {};
   const voice = sandbox('feature-voice.js').FeatureVoice;
   addLines(lines, voice.lines(), 'Feature screens');
+  addLines(lines, headingLines(voice.headings()), 'Feature titles');
   const module = {exports: {}};
   runInNewContext(passportStore, {module, exports: module.exports});
   if (typeof module.exports.stampNarration !== 'function') throw new Error('passport-store.js has no stampNarration.');
@@ -130,6 +131,8 @@ export function featureLines({passportStore, taxonomy, sections = [], data = {}}
     // A checkpoint says its name and words (FeatureVoice.scaleLines), whichever ScaleCore the data left.
     if (!Array.isArray(context.ScaleCore?.checkpoints)) throw new Error('scale-data.js has no ScaleCore.checkpoints.');
     addLines(lines, voice.scaleLines(context.ScaleCore.checkpoints), 'Scale Explorer');
+    // Each checkpoint's name is also the card's title, read aloud from its sound icon.
+    addLines(lines, headingLines(context.ScaleCore.checkpoints.map(c => c.name)), 'Scale Explorer');
   }
   if (data['voyage-data.js']) {
     const context = sandbox('voyage-core.js');
