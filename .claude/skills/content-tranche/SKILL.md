@@ -34,7 +34,12 @@ working directory: they quote content and readers' free text.
    `cursor` if present). No flags: skip to the Loop.
 2. Skip flags already covered: a roadmap item (`npm run next -- list`) whose
    `fixes.flagKeys` contains the flag's `key` and is not `finished`.
-3. Triage the rest. With `ANTHROPIC_API_KEY` set, run
+3. Owner flags (`"owner": true`, sent from the content manager at `/cms`) are the
+   owner's instructions, not reports to verify: skip triage for them, never clear
+   them as `ok`, and queue a fix straight away with verdict `remove` for
+   `not-relevant` or `not-for-kids` and `replace` otherwise. Follow the owner's
+   `note` when present. `sounds-wrong` still goes to the owner's report.
+   Triage the rest. With `ANTHROPIC_API_KEY` set, run
    `npm run flags:review -- --flags <private>/flags.json --out <private>/flag-reviews`
    (never `--ack`). Without it, spawn ONE Haiku agent with the triage prompt
    below. Group flags by item (`kind` + `target`): several reports on one story

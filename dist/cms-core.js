@@ -58,7 +58,7 @@
     var r = {
       type: type, id: '', title: '', hub: '', hubTitle: '', section: '', sectionTitle: '', shelf: '',
       text: '', fact: '', image: '', alt: '', credit: '', narration: '', source: '', host: '',
-      words: 0, updatedAt: '', model: '', detail: '', issues: [], deletable: Boolean(DELETABLE[type]), raw: null
+      words: 0, updatedAt: '', model: '', detail: '', issues: [], flags: [], deletable: Boolean(DELETABLE[type]), raw: null
     };
     var feature = FEATURE_PLACES[type];
     if (feature) { r.hub = r.section = feature[0]; r.hubTitle = r.sectionTitle = feature[1]; }
@@ -329,5 +329,40 @@
     return out;
   }
 
-  root.CmsCore = {TYPES: TYPES, build: build, filter: filter, sort: sort, coverage: coverage, counts: counts, words: words};
+  // Flags name content by the kind the app reports (how-it-works pages report as cutaways).
+  var FLAG_KINDS = {card: 'card', story: 'story', quiz: 'quiz', lesson: 'lesson', book: 'book', scale: 'scale',
+    cutaway: 'cutaway', mechanism: 'cutaway'};
+  function flagKind(type) { return FLAG_KINDS[type] || ''; }
+
+  // Attaches open flags to their rows (adding the 'flagged' issue) and returns the flags whose
+  // content is not in the release, such as removed items.
+  function attachFlags(rows, flags) {
+    var byKey = {};
+    rows.forEach(function (r) {
+      r.flags = [];
+      var i = r.issues.indexOf('flagged');
+      if (i >= 0) r.issues.splice(i, 1);
+      if (flagKind(r.type)) byKey[flagKind(r.type) + '\u0000' + r.id] = r;
+    });
+    var orphans = [];
+    (flags || []).forEach(function (f) {
+      var r = byKey[f.kind + '\u0000' + f.target];
+      if (!r) { orphans.push(f); return; }
+      if (!r.flags.length) r.issues.unshift('flagged');
+      r.flags.push(f);
+    });
+    return orphans;
+  }
+
+  // The report body /api/atlas-flags accepts for a row (see worker/flags.mjs validateFlag).
+  function flagReport(r, reason, note, clientId) {
+    var path = function (url) { return url && url.charAt(0) === '/' ? url.slice(1) : ''; };
+    var route = r.section && /^[A-Za-z0-9_/.:-]+$/.test(r.section) && r.section.indexOf('feature-') !== 0 ? '#' + r.section : '';
+    return {kind: flagKind(r.type), target: r.id, position: '', clientId: clientId, reason: reason, note: (note || '').slice(0, 300),
+      title: String(r.title || '').slice(0, 160), text: String(r.text || '').slice(0, 1200), alt: String(r.alt || '').slice(0, 240),
+      image: path(r.image), audio: path(r.narration), route: route};
+  }
+
+  root.CmsCore = {TYPES: TYPES, build: build, filter: filter, sort: sort, coverage: coverage, counts: counts, words: words,
+    flagKind: flagKind, attachFlags: attachFlags, flagReport: flagReport};
 })(typeof window !== 'undefined' ? window : globalThis);

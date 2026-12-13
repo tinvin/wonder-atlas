@@ -9,10 +9,12 @@
 </head>
 <body>
 <header class="top">
+  <a class="exit" href="/" title="Back to Wonder Atlas">← Atlas</a>
   <h1>Content</h1>
   <nav class="tabs" role="tablist">
     <button role="tab" data-tab="items" aria-selected="true">Items</button>
     <button role="tab" data-tab="coverage">Coverage</button>
+    <button role="tab" data-tab="flags">Flags <span id="flag-count" class="badge" hidden></span></button>
     <button role="tab" data-tab="removed">Removed</button>
   </nav>
   <span id="release" class="muted"></span>
@@ -37,6 +39,7 @@
     <button id="copy-ids" type="button" class="ghost" disabled>Copy IDs</button>
     <button id="copy-json" type="button" class="ghost" disabled>Copy JSON</button>
     <button id="export-csv" type="button" class="ghost">Export CSV</button>
+    <button id="flag" type="button" class="ghost" disabled>⚑ Flag…</button>
     <button id="remove" type="button" class="danger" disabled>Remove…</button>
     <label class="pagesize">Rows <select id="pagesize"><option>50</option><option selected>100</option><option>250</option><option value="100000">All</option></select></label>
   </div>
@@ -68,6 +71,11 @@
   <div class="table-wrap"><table id="coverage"></table></div>
 </section>
 
+<section id="tab-flags" class="tab" hidden>
+  <p class="muted">Reports from readers and from this page. The content agent turns open flags into fixes and clears each one once its fix is live.</p>
+  <div id="flag-list"></div>
+</section>
+
 <section id="tab-removed" class="tab" hidden>
   <p class="muted">Every removal is logged privately with the full items, so anything can be restored by republishing it.</p>
   <div id="removals"></div>
@@ -85,6 +93,25 @@
     <input id="token" type="password" placeholder="43-character key" autocomplete="off" spellcheck="false">
     <label><input id="remember" type="checkbox"> Remember on this device</label>
     <menu><button value="clear" class="ghost">Forget key</button><button value="save">Save</button></menu>
+  </form>
+</dialog>
+
+<dialog id="flag-dialog">
+  <form method="dialog">
+    <h2>Flag for fixing</h2>
+    <p id="flag-summary"></p>
+    <fieldset id="flag-reasons" class="reasons">
+      <legend>What's wrong?</legend>
+      <label><input type="radio" name="flag-reason" value="wrong-picture"> The picture is wrong or doesn't match</label>
+      <label><input type="radio" name="flag-reason" value="low-quality"> The picture is blurry, broken or hard to see</label>
+      <label><input type="radio" name="flag-reason" value="wrong-fact"> Something it says is wrong</label>
+      <label><input type="radio" name="flag-reason" value="sounds-wrong"> The narration sounds wrong</label>
+      <label><input type="radio" name="flag-reason" value="not-relevant"> It doesn't belong here</label>
+      <label><input type="radio" name="flag-reason" value="not-for-kids"> It isn't right for children</label>
+      <label><input type="radio" name="flag-reason" value="other" checked> Something else</label>
+    </fieldset>
+    <label>Note for the fixer (optional) <input id="flag-note" maxlength="300" placeholder="What should change?"></label>
+    <menu><button value="cancel" class="ghost">Cancel</button><button value="flag">Flag</button></menu>
   </form>
 </dialog>
 

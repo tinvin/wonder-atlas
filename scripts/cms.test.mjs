@@ -3,6 +3,7 @@ import {test} from 'node:test';
 import worker from '../worker/index.mjs';
 import {removeItems} from '../worker/content-store/bundle-edit.mjs';
 import {sha256} from '../worker/content-store/catalog.mjs';
+import {flagLimits, validateFlag} from '../worker/flags.mjs';
 import '../dist/cms-core.js';
 
 const C = globalThis.CmsCore;
@@ -27,10 +28,10 @@ class MemoryBucket {
     const body = range ? object.bytes.slice(range.offset, range.offset + range.length) : object.bytes;
     return {...object, body: new Response(body).body, json: () => JSON.parse(new TextDecoder().decode(body))};
   }
-  async list({prefix, cursor}) {
+  async list({prefix, cursor, limit = 2}) {
     const objects = [...this.objects.values()].filter(object => object.key.startsWith(prefix))
       .sort((left, right) => left.key.localeCompare(right.key));
-    const start = Number(cursor ?? 0), next = start + 2;
+    const start = Number(cursor ?? 0), next = start + limit;
     return {objects: objects.slice(start, next), cursor: String(next), truncated: next < objects.length};
   }
   async delete(keys) {
@@ -190,4 +191,45 @@ test('the content manager lists every content type with places and coverage chec
   assert.equal(C.sort(rows, 'issues', 'desc')[0].id, 'b1');
   const alpha = C.coverage(rows).find(group => group.section === 'alpha');
   assert.deepEqual([alpha.total, alpha.cards, alpha.image, alpha.types.story, alpha.types.quiz], [5, 3, 3, 1, 1]);
+});
+
+test('flags from the content manager match rows, pass validation, and skip reader limits with an editor key', async () => {
+  const rows = C.build({sections: sections(), taxonomy, stories: [story('s1')],
+    pilots: [{id: 'machine', kind: 'mechanism', title: 'Machine', intro: 'How it moves.'}]});
+  const byId = Object.fromEntries(rows.map(row => [row.id, row]));
+  const orphans = C.attachFlags(rows, [
+    {key: 'k1', kind: 'card', target: 'a1', reason: 'wrong-fact'}, {key: 'k2', kind: 'card', target: 'a1', reason: 'other'},
+    {key: 'k3', kind: 'cutaway', target: 'machine', reason: 'other'}, {key: 'k4', kind: 'card', target: 'removed-card', reason: 'other'}]);
+  assert.deepEqual(orphans.map(flag => flag.key), ['k4']);
+  assert.equal(byId.a1.flags.length, 2);
+  assert.equal(byId.a1.issues[0], 'flagged');
+  assert.equal(byId.machine.flags.length, 1);
+  assert.deepEqual(C.filter(rows, {issue: 'flagged'}).map(row => row.id), ['a1', 'machine']);
+  C.attachFlags(rows, []);
+  assert.ok(!byId.a1.issues.includes('flagged'));
+
+  const clientId = 'c'.repeat(32);
+  for (const row of [byId.a1, byId.s1, byId.machine]) {
+    const flag = validateFlag(C.flagReport(row, 'wrong-picture', 'Use a clearer photo', clientId));
+    assert.equal(flag.target, row.id);
+  }
+  const report = C.flagReport(byId.a1, 'wrong-fact', 'x'.repeat(400), clientId);
+  assert.deepEqual([report.kind, report.image, report.audio, report.route, report.note.length],
+    ['card', 'media/demo/a1.webp', 'audio/atlas-a1.mp3', '#alpha', 300]);
+
+  const {env} = await liveRelease();
+  const post = (body, token) => worker.fetch(new Request(origin + '/api/atlas-flags', {method: 'POST', body: JSON.stringify(body),
+    headers: {origin, 'content-type': 'application/json', ...(token ? {authorization: 'Bearer ' + token} : {})}}), env);
+  for (let i = 0; i < flagLimits.perDevicePerDay; i++) {
+    assert.equal((await post(C.flagReport({...byId.a1, id: 'reader-' + i}, 'other', '', clientId))).status, 201);
+  }
+  assert.equal((await post(C.flagReport(byId.a2, 'other', '', clientId))).status, 429);
+  assert.equal((await post(C.flagReport(byId.a2, 'other', '', clientId), 'z'.repeat(43))).status, 401);
+  assert.equal((await post(C.flagReport(byId.a2, 'other', 'Owner note', clientId), 'a'.repeat(43))).status, 201);
+  const listed = await (await worker.fetch(new Request(origin + '/api/atlas-flags',
+    {headers: {authorization: 'Bearer ' + 'a'.repeat(43)}}), env)).json();
+  const owned = listed.flags.find(flag => flag.target === 'a2');
+  assert.equal(owned.owner, true);
+  assert.equal(owned.note, 'Owner note');
+  assert.ok(listed.flags.filter(flag => flag.target.startsWith('reader-')).every(flag => flag.owner === undefined));
 });

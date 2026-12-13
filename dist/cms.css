@@ -81,3 +81,17 @@ dialog menu{display:flex;justify-content:flex-end;gap:.5rem;padding:0;margin:1re
 .removal{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:.7rem 1rem;margin:.6rem 0}
 .removal ul{margin:.4rem 0;font-size:13px}
 @media (max-width:700px){.top{gap:.5rem}#release{display:none}th:nth-child(6),td:nth-child(6),th:nth-child(7),td:nth-child(7),th:nth-child(10),td:nth-child(10),th:nth-child(11),td:nth-child(11){display:none}}
+.exit{color:var(--muted);text-decoration:none;font-size:13px;border:1px solid var(--line);border-radius:6px;padding:.3rem .6rem}
+.exit:hover{color:var(--ink);border-color:var(--ink)}
+.badge{display:inline-block;min-width:1.3em;padding:0 .35em;border-radius:99px;background:var(--warn);color:#fff;font-size:11px;text-align:center}
+.issue.flagged{background:color-mix(in srgb,var(--bad) 15%,transparent);color:var(--bad)}
+.reasons{border:0;padding:0;margin:.4rem 0 .8rem;display:grid;gap:.3rem}
+.reasons legend{color:var(--muted);margin-bottom:.3rem}
+dialog input#flag-note{width:100%;margin:.3rem 0 .6rem}
+.flag{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:.6rem .9rem;margin:.5rem 0;display:flex;gap:.8rem;align-items:flex-start}
+.flag img{width:56px;height:56px;object-fit:cover;border-radius:6px;flex:none}
+.flag .body{flex:1;min-width:0}
+.flag .meta{color:var(--muted);font-size:12px}
+.flag .note{margin:.2rem 0 0}
+.flag .actions{display:flex;gap:.4rem;flex:none}
+.flag.owner{border-left:4px solid var(--accent)}

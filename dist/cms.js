@@ -8,7 +8,7 @@
     '/cutaway-core.js', '/cutaway-data.js', '/how-it-works-data.js', '/reading-data.js', '/core-data.js'];
   var TOKEN_KEY = 'atlas-cms-token';
   var $ = function (id) { return document.getElementById(id); };
-  var state = {rows: [], shown: [], sort: 'type', dir: 'asc', page: 0, selected: {}, release: '', tab: 'items'};
+  var state = {rows: [], shown: [], sort: 'type', dir: 'asc', page: 0, selected: {}, release: '', tab: 'items', flags: [], flagsLoaded: false, orphanFlags: []};
   var typeLabel = {};
   C.TYPES.forEach(function (t) { typeLabel[t.id] = t.label; });
 
@@ -53,6 +53,7 @@
           } else if (value) status('That key is not a 43-character content API key.', true);
         }
         tokenButton();
+        if (token() && !state.flagsLoaded) loadFlags();
         resolve(token());
       };
       dialog.showModal();
@@ -67,7 +68,7 @@
       if (!k) throw new Error('An editor key is needed for this.');
       var headers = {authorization: 'Bearer ' + k};
       if (options.body) headers['content-type'] = 'application/json';
-      return fetch('/api/atlas-content/' + path, {method: options.method || 'GET', headers: headers, body: options.body});
+      return fetch(path.charAt(0) === '/' ? path : '/api/atlas-content/' + path, {method: options.method || 'GET', headers: headers, body: options.body});
     }).then(function (response) {
       return response.json().catch(function () { return {}; }).then(function (body) {
         if (!response.ok) throw new Error((body && body.error) || ('Request failed with ' + response.status));
@@ -150,7 +151,7 @@
         '<td>' + (r.narration ? '<span class="yes">●</span>' : '<span class="no">○</span>') + '</td>' +
         '<td class="num">' + (r.words || '') + '</td><td>' + esc(r.host) + '</td><td>' + esc(r.model) + '</td>' +
         '<td class="date">' + date(r.updatedAt) + '</td>' +
-        '<td>' + r.issues.map(function (x) { return '<span class="issue">' + esc(x) + '</span>'; }).join('') + '</td></tr>';
+        '<td>' + r.issues.map(function (x) { return '<span class="issue' + (x === 'flagged' ? ' flagged' : '') + '">' + (x === 'flagged' ? '⚑ ' + r.flags.length : esc(x)) + '</span>'; }).join('') + '</td></tr>';
     }).join('');
     document.querySelectorAll('#table th[data-sort]').forEach(function (th) {
       th.className = th.dataset.sort === state.sort ? 'sorted-' + state.dir : '';
@@ -176,6 +177,7 @@
     $('selected').textContent = rows.length ? rows.length + ' selected' : '';
     $('copy-ids').disabled = $('copy-json').disabled = !rows.length;
     $('remove').disabled = !rows.some(function (r) { return r.deletable; });
+    $('flag').disabled = !rows.some(function (r) { return C.flagKind(r.type); });
   }
   function copy(text, what) {
     navigator.clipboard.writeText(text).then(function () { status('Copied ' + what + '.'); },
@@ -200,7 +202,9 @@
       (r.narration ? '<audio controls preload="none" src="' + esc(r.narration) + '"></audio>' : '') +
       '<dl>' + dl.map(function (e) { return '<dt>' + esc(e[0]) + '</dt><dd>' + esc(e[1]) + '</dd>'; }).join('') +
       (r.source ? '<dt>Source</dt><dd><a href="' + esc(r.source) + '" target="_blank" rel="noopener noreferrer">' + esc(r.source) + '</a></dd>' : '') +
-      '</dl><div class="actions"><button type="button" data-act="id">Copy ID</button><button type="button" data-act="json">Copy JSON</button>' +
+      '</dl>' + (r.flags.length ? '<h3>Flags</h3>' + r.flags.map(flagHtml).join('') : '') +
+      '<div class="actions"><button type="button" data-act="id">Copy ID</button><button type="button" data-act="json">Copy JSON</button>' +
+      (C.flagKind(r.type) ? '<button type="button" data-act="flag">⚑ Flag…</button>' : '') +
       (r.deletable ? '<button type="button" class="danger" data-act="remove">Remove…</button>' : '') + '</div>' +
       '<h3>Raw</h3><pre>' + esc(JSON.stringify(r.raw, null, 2)) + '</pre>';
     $('detail').onclick = function (event) {
@@ -208,8 +212,129 @@
       if (act === 'id') copy(r.id, 'the ID');
       if (act === 'json') copy(JSON.stringify(r.raw, null, 2), 'the item JSON');
       if (act === 'remove') confirmRemove([r]);
+      if (act === 'flag') confirmFlag([r]);
+      var dismiss = event.target.dataset && event.target.dataset.dismiss;
+      if (dismiss) dismissFlag(dismiss).then(function () { show(r); });
     };
     $('drawer').hidden = false;
+  }
+
+  // ---------- flags ----------
+  var REASONS = {'wrong-picture': 'Wrong picture', 'low-quality': 'Poor picture', 'wrong-fact': 'Wrong fact',
+    'sounds-wrong': 'Narration sounds wrong', 'not-relevant': 'Doesn’t belong', 'not-for-kids': 'Not for children', other: 'Other'};
+  function device() {
+    var key = 'wonder-atlas-device';
+    var id = localStorage.getItem(key);
+    if (!/^[a-f0-9]{32}$/.test(id || '')) {
+      id = Array.prototype.map.call(crypto.getRandomValues(new Uint8Array(16)), function (b) { return ('0' + b.toString(16)).slice(-2); }).join('');
+      localStorage.setItem(key, id);
+    }
+    return id;
+  }
+  function rowFor(flag) {
+    for (var i = 0; i < state.rows.length; i++) {
+      var r = state.rows[i];
+      if (C.flagKind(r.type) === flag.kind && r.id === flag.target) return r;
+    }
+    return null;
+  }
+  function flagHtml(f) {
+    return '<div class="flag' + (f.owner ? ' owner' : '') + '"><div class="body"><b>' + esc(REASONS[f.reason] || f.reason) + '</b>' +
+      (f.position ? ' <span class="muted">at ' + esc(f.position) + '</span>' : '') +
+      (f.note ? '<p class="note">“' + esc(f.note) + '”</p>' : '') +
+      '<div class="meta">' + (f.owner ? 'Flagged here' : f.editor ? 'Editor report' : 'Reader report') + ' · ' + esc(String(f.receivedAt || '').replace('T', ' ').slice(0, 16)) + '</div></div>' +
+      '<div class="actions"><button type="button" class="ghost" data-dismiss="' + esc(f.key) + '">Dismiss</button></div></div>';
+  }
+  function loadFlags() {
+    var all = [];
+    var page = function (cursor, n) {
+      return api('/api/atlas-flags' + (cursor ? '?cursor=' + encodeURIComponent(cursor) : '')).then(function (body) {
+        all = all.concat(body.flags || []);
+        return body.cursor && n < 80 ? page(body.cursor, n + 1) : all;
+      });
+    };
+    return page('', 0).then(function (flags) {
+      state.flags = flags.sort(function (a, b) { return String(b.receivedAt).localeCompare(String(a.receivedAt)); });
+      state.flagsLoaded = true;
+      state.orphanFlags = C.attachFlags(state.rows, state.flags);
+      $('flag-count').textContent = String(state.flags.length);
+      $('flag-count').hidden = !state.flags.length;
+      fillFilters();
+      render();
+      if (state.tab === 'flags') flagsTab();
+    }, function (error) { status('Flags: ' + error.message, true); });
+  }
+  function flagsTab() {
+    if (!state.flagsLoaded) {
+      if (token()) { $('flag-list').innerHTML = '<p class="muted">Loading…</p>'; loadFlags(); }
+      else $('flag-list').innerHTML = '<p class="muted">Reading flags needs an editor key (review scope). <button type="button" data-key>Enter key</button></p>';
+      $('flag-list').onclick = function (event) { if (event.target.dataset && event.target.dataset.key != null) askToken(); };
+      return;
+    }
+    $('flag-list').innerHTML = state.flags.length ? state.flags.map(function (f, i) {
+      var r = rowFor(f);
+      var image = r && r.image || (f.image ? '/' + f.image : '');
+      return '<div class="flag' + (f.owner ? ' owner' : '') + '">' + (image ? '<img alt="" loading="lazy" src="' + esc(image) + '">' : '') +
+        '<div class="body"><b>' + esc(r ? r.title : f.title || f.target) + '</b> <span class="muted">' + esc(typeLabel[r ? r.type : f.kind] || f.kind) +
+        ' · ' + esc(f.target) + (r ? '' : ' · no longer live') + '</span><div>' + esc(REASONS[f.reason] || f.reason) +
+        (f.position ? ' <span class="muted">at ' + esc(f.position) + '</span>' : '') + '</div>' +
+        (f.note ? '<p class="note">“' + esc(f.note) + '”</p>' : '') +
+        '<div class="meta">' + (f.owner ? 'Flagged here' : f.editor ? 'Editor report' : 'Reader report') + ' · ' +
+        esc(String(f.receivedAt || '').replace('T', ' ').slice(0, 16)) + '</div></div><div class="actions">' +
+        (r ? '<button type="button" class="ghost" data-open="' + i + '">Open</button>' : '') +
+        '<button type="button" class="ghost" data-dismiss="' + esc(f.key) + '">Dismiss</button></div></div>';
+    }).join('') : '<p class="muted">No open flags.</p>';
+    $('flag-list').onclick = function (event) {
+      var d = event.target.dataset || {};
+      if (d.open != null) show(rowFor(state.flags[Number(d.open)]));
+      if (d.dismiss) dismissFlag(d.dismiss);
+    };
+  }
+  function dismissFlag(key) {
+    return api('/api/atlas-flags?key=' + encodeURIComponent(key), {method: 'DELETE'}).then(function () {
+      state.flags = state.flags.filter(function (f) { return f.key !== key; });
+      state.orphanFlags = C.attachFlags(state.rows, state.flags);
+      $('flag-count').textContent = String(state.flags.length);
+      $('flag-count').hidden = !state.flags.length;
+      status('Flag dismissed.');
+      render();
+      if (state.tab === 'flags') flagsTab();
+    }, function (error) { status(error.message, true); });
+  }
+  function confirmFlag(rows) {
+    var flaggable = rows.filter(function (r) { return C.flagKind(r.type); });
+    var skipped = rows.length - flaggable.length;
+    $('flag-summary').textContent = flaggable.length + ' item' + (flaggable.length === 1 ? '' : 's') +
+      ' will go to the content agent’s fix queue.' + (skipped ? ' ' + skipped + ' older entr' + (skipped === 1 ? 'y' : 'ies') + ' can’t be flagged.' : '') +
+      (token() ? '' : ' Without an editor key, flags count as reader reports (20 a day).');
+    $('flag-note').value = '';
+    var dialog = $('flag-dialog');
+    dialog.onclose = function () {
+      if (dialog.returnValue !== 'flag') return;
+      var reason = (document.querySelector('input[name="flag-reason"]:checked') || {}).value || 'other';
+      sendFlags(flaggable, reason, $('flag-note').value.trim());
+    };
+    dialog.showModal();
+  }
+  function sendFlags(rows, reason, note) {
+    var key = token(), sent = 0, id = device();
+    status('Flagging ' + rows.length + '…');
+    rows.reduce(function (chain, r) {
+      return chain.then(function () {
+        var headers = {'content-type': 'application/json'};
+        if (key) headers.authorization = 'Bearer ' + key;
+        return fetch('/api/atlas-flags', {method: 'POST', headers: headers, body: JSON.stringify(C.flagReport(r, reason, note, id))})
+          .then(function (response) {
+            if (!response.ok) return response.json().catch(function () { return {}; }).then(function (b) {
+              throw new Error(b.error || 'Flagging failed with ' + response.status);
+            });
+            sent++;
+          });
+      });
+    }, Promise.resolve()).then(function () {
+      status('Flagged ' + sent + ' for fixing.');
+      if (key) loadFlags();
+    }, function (error) { status((sent ? 'Flagged ' + sent + ', then: ' : '') + error.message, true); });
   }
 
   // ---------- removal ----------
@@ -323,7 +448,8 @@
   function tab(name) {
     state.tab = name;
     document.querySelectorAll('.tabs button').forEach(function (b) { b.setAttribute('aria-selected', String(b.dataset.tab === name)); });
-    ['items', 'coverage', 'removed'].forEach(function (t) { $('tab-' + t).hidden = t !== name; });
+    ['items', 'coverage', 'flags', 'removed'].forEach(function (t) { $('tab-' + t).hidden = t !== name; });
+    if (name === 'flags') flagsTab();
     if (name === 'coverage') coverage();
     if (name === 'removed') removals();
     writeHash();
@@ -387,6 +513,7 @@
       a.click();
     };
     $('remove').onclick = function () { confirmRemove(selectedRows()); };
+    $('flag').onclick = function () { confirmFlag(selectedRows()); };
     $('token-button').onclick = function () { askToken(); };
     $('close').onclick = function () { $('drawer').hidden = true; };
     document.addEventListener('keydown', function (event) { if (event.key === 'Escape') $('drawer').hidden = true; });
@@ -423,6 +550,7 @@
       readHash();
       render();
       tab(state.tab);
+      if (token()) loadFlags();
     });
   }
   start();

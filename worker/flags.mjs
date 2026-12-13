@@ -3,7 +3,8 @@
 // and says what looked wrong. It is stored as one object in the private R2 bucket under flags/, a
 // review queue for a maintainer, and never changes content by itself. Nothing is sent to GitHub.
 //
-// Public surface: POST /api/atlas-flags (same-origin, small, capped). Reading and clearing flags
+// Public surface: POST /api/atlas-flags (same-origin, small, capped; uncapped and marked `owner`
+// when sent with a `review` credential, as the content manager does). Reading and clearing flags
 // needs a content-API agent credential with the `review` scope. Nothing about the sender is stored
 // except a random per-browser ID the page generates; no IP address, user agent or account.
 import {ContentError, check, sha256} from './content-store/catalog.mjs';
@@ -74,14 +75,19 @@ export async function flagRoute(request, env, readJSON, now = new Date()) {
   if (request.method === 'POST') {
     check(request.headers.get('origin') === url.origin, 403, 'Use the Wonder Atlas site to report a problem.');
     check(/^application\/json\b/i.test(request.headers.get('content-type') ?? ''), 415, 'Send JSON.');
+    // The content manager sends flags with an editor credential: those are the owner's own
+    // instructions, so they skip the reader limits and are marked for the content agent.
+    const owner = request.headers.has('authorization') ? await agentWithScope(request, env, 'review') : null;
     const flag = validateFlag(await readJSON(request, flagLimits.bodyBytes));
     const day = now.toISOString().slice(0, 10);
-    // A full page of listed flags means the limit is reached, so each check reads one bounded page.
-    const today = await env.BUCKET.list({prefix: 'flags/' + day + '/', limit: flagLimits.perDay});
-    check(today.objects.length < flagLimits.perDay, 429, 'Too many reports today. Try again tomorrow.');
-    const mine = await env.BUCKET.list({prefix: 'flags/' + day + '/' + flag.clientId + '--', limit: flagLimits.perDevicePerDay});
-    check(mine.objects.length < flagLimits.perDevicePerDay, 429, 'Too many reports from this browser today.');
-    const record = {version: 2, ...flag, receivedAt: now.toISOString()};
+    if (!owner) {
+      // A full page of listed flags means the limit is reached, so each check reads one bounded page.
+      const today = await env.BUCKET.list({prefix: 'flags/' + day + '/', limit: flagLimits.perDay});
+      check(today.objects.length < flagLimits.perDay, 429, 'Too many reports today. Try again tomorrow.');
+      const mine = await env.BUCKET.list({prefix: 'flags/' + day + '/' + flag.clientId + '--', limit: flagLimits.perDevicePerDay});
+      check(mine.objects.length < flagLimits.perDevicePerDay, 429, 'Too many reports from this browser today.');
+    }
+    const record = {version: 2, ...flag, ...(owner ? {owner: true} : {}), receivedAt: now.toISOString()};
     const saved = await r2Store(env.BUCKET).put(await flagKey(day, flag), JSON.stringify(record), null);
     return Response.json({received: true, duplicate: !saved}, {status: saved ? 201 : 200, headers: noStore});
   }

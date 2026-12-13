@@ -14,6 +14,12 @@ search, type, hub, section, issue, model and date filters, sortable columns and 
 Coverage tab counts items per hub and section and shows how many cards have a picture, narration, a
 fact and recorded provenance. Copy IDs or JSON from a selection to hand work to an agent.
 
+**Flag** sends selected items to the same queue as reader reports, with a reason and a note for the
+fixer; the content agent turns them into fixes first. With an editor key, flags are marked as the
+owner's (`owner: true`), skip the readers' daily limit, and are not second-guessed by triage. Open
+flags show on their rows (the "flagged" issue filter) and in the Flags tab, where they can be
+dismissed. "← Atlas" returns to the app.
+
 Cards and stories can be removed there with an editor key (a content API credential with `write` and
 `review`). The page calls `POST /api/atlas-content/cms/remove` with
 `{"expected":"<live release ID>","kind":"card"|"story","ids":[...],"reason":"optional"}`, which
