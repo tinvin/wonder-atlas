@@ -102,6 +102,12 @@ working directory: they quote content and readers' free text.
 4. Stop immediately (do not start more units) if any worker reports `FAILED`,
    a `401`, a public-check hit, or a release it could not verify. Release the
    lease (`npm run next -- release ...`) if the worker did not.
+   Exception, owner decision (2026-12-13): a story blocked only because its
+   section does not exist yet is not a stop. Without asking, create the section
+   first: claim the roadmap tranche whose `sectionId` is that section (the one
+   that creates it, usually the `-a` pack) by ID and run it, then retry the
+   story. If no tranche exists, queue one with `npm run next -- put`. A story
+   with no `durationRange` uses `[480,600]`.
 5. After the tranche, print: flags fixed/cleared/left for a human, units
    done/failed, item IDs, release hashes, and the next roadmap item. If `AUTO_CONTINUE` is false, stop and wait.
 
