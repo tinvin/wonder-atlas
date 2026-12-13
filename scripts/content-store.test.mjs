@@ -232,14 +232,20 @@ test('migration and export CLI round-trip checked bytes through the Worker', asy
     const imported = await run('import', manifest, directory);
     assert.equal(JSON.parse(imported.stdout).verified, 1);
   }
+  const metadata = await request('records/publisher-pronunciation', {method:'PUT',
+    headers:{'if-none-match':'*'}, body:JSON.stringify({
+      kind:'legacy', visibility:'restricted', provenance:{source:'fixture'},
+      data:{entries:[]}, media:[]
+    })});
+  assert.equal(metadata.status, 200);
   const snapshot = await (await request('backups', {method: 'POST'})).json();
   const output = join(directory, 'export');
   const exported = await run('export', snapshot.id, output);
-  assert.equal(JSON.parse(exported.stdout).revisions, 1);
+  assert.equal(JSON.parse(exported.stdout).revisions, 2);
   assert.equal(await readFile(join(output, 'blobs', sha), 'utf8'), content);
   assert.deepEqual(JSON.parse(await readFile(join(output, 'snapshot.json'), 'utf8')), snapshot);
   const verified = await promisify(execFile)(process.execPath,['scripts/atlas-storage.mjs','verify-export',output]);
-  assert.deepEqual(JSON.parse(verified.stdout), {records:1, revisions:1, blobs:1});
+  assert.deepEqual(JSON.parse(verified.stdout), {records:2, revisions:2, blobs:1});
   const restoredDir = join(directory, 'restored');
   await promisify(execFile)(process.execPath,['scripts/atlas-storage.mjs','restore',output,restoredDir]);
   assert.equal(await readFile(join(restoredDir,'original.mp3'),'utf8'),content);

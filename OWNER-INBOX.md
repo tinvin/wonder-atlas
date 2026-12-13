@@ -42,16 +42,9 @@ the clips first, then queue the `reading` job. See
 
 Status: open (publication blocked on sequence review and recorded, auditioned audio)
 
-### 2026-12-10 — Off-bucket backup of R2
-
-Workers v56–v58 are live and flags, queue status and publishing were verified.
-What remains needs Sites or storage access: the only catalog snapshot is in the
-same R2 bucket (about 413 MB), so export it somewhere outside the bucket and
-check that a restore from it works.
-
-Status: open
-
 ## Done
+
+- 2026-12-13 — Off-bucket catalog backup: snapshot `067bcae3-bc14-4428-bf19-ed4d9ca8848d` saved as four private ZIPs and downloaded back with matching checksums. Verified 9,402 record heads, 9,854 revisions and 9,353 blobs, recovered the catalog in isolation, and restored 4,362 legacy files.
 
 - 2026-12-10 — Worker for automated feature narration is live: Actions queued its own `narration` jobs, which published at 17:56 and 18:23 UTC, and `npm run narration:check` passes (passport, quiz, cutaway, scale, reading, section and heading lines).
 - 2026-12-10 — Scheduled publisher: the cron fired (run 48621134059, 18:51 UTC), so Actions scheduling works. GitHub runs the five-minute schedule only sparsely; dispatches drain the whole queue, so any run catches up.
