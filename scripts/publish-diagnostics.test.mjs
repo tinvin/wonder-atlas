@@ -56,3 +56,12 @@ test('workflow errors include safe operation and request reference', () => {
   assert.doesNotMatch(errorDetail(failure), /private response/);
   assert.equal(requestReference(new Response('', {headers: {'x-atlas-request-id': 'private key'}})), '');
 });
+
+test('catalog merge rule failures are invalid input and log the rule, not the item', () => {
+  const error = at(new Error('Card is already on another shelf: secret-card-id'), 'scripts/atlas-content-delta.mjs:93');
+  assert.equal(failureReason(error), 'invalid_input');
+  const detail = errorDetail(error);
+  assert.equal(detail, 'card ID already live on another shelf, at scripts/atlas-content-delta.mjs:93');
+  assert.doesNotMatch(detail, /secret/);
+  assert.equal(failureReason(new Error('No matching section and shelf for x')), 'invalid_input');
+});
