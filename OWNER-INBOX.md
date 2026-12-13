@@ -22,27 +22,9 @@ files or docs involved, say what is blocked until it's done, and end with
 
 ## Open
 
-### 2026-12-10 — Put the Learn to Read sources in R2 and publish
-
-On Dec 13 the current authoring tree from commit `395c4e9` was exported to
-restricted R2. The verified archive is the media attachment on catalog record
-`legacy-f08d064cd3184af9bb2ec95681e8fd3cd68e096fe455864e45ada85396d05954`.
-With a read credential, fetch the record via `GET /api/atlas-content/records/{id}`
-and download the hash in `revision.document.media[0]` via
-`GET /api/atlas-content/records/{id}/media/{hash}`. Extract the archive to recover
-`reading/` with the curriculum, lexicon, lessons, books, audio lock and review.
-
-The active `reading-data.js` serves 70 lessons and 25 books. All of its referenced
-clips, book illustrations and lexicon appear in the current offline inventory.
-The strict check on current sources still reports missing sequence mappings and
-439 missing and 532 pending pilot clips. Once the `reading-foundations` milestone
-has a reviewed sequence and approved clips, build the next release and publish
-the clips first, then queue the `reading` job. See
-[Learn to Read foundations](docs/learn-to-read.md).
-
-Status: open (publication blocked on sequence review and recorded, auditioned audio)
-
 ## Done
+
+- 2026-12-13 — Learn to Read publication canceled at the owner’s request. The item was retired from the roadmap and the frontend removal merged in `a9a648f`. The restricted source archive remains recoverable from catalog record `legacy-f08d064cd3184af9bb2ec95681e8fd3cd68e096fe455864e45ada85396d05954`.
 
 - 2026-12-13 — Off-bucket catalog backup: snapshot `067bcae3-bc14-4428-bf19-ed4d9ca8848d` saved as four private ZIPs and downloaded back with matching checksums. Verified 9,402 record heads, 9,854 revisions and 9,353 blobs, recovered the catalog in isolation, and restored 4,362 legacy files.
 
