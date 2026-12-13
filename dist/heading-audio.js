@@ -1,6 +1,6 @@
 const headingSelector = 'h1,h2,h3,h4,h5,h6,[role="heading"]';
 const headingReaderSelector = '.heading-read';
-const swipeGuardSelector = headingReaderSelector+',.atlas-destination,.world-entrance,.collection-entrance,.shelf-shortcut';
+const swipeGuardSelector = headingReaderSelector+',.atlas-destination,.collection-entrance,.shelf-shortcut';
 const headingIcon = '<span class="heading-audio-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M3 9h4l5-4v14l-5-4H3zM16 9a4 4 0 0 1 0 6m3-9a8 8 0 0 1 0 12"/></svg></span>';
 let recordedHeadingButton = null;
 let pressToRead = null;

@@ -4,7 +4,6 @@ const shelfReaderImage = get('shelf-reader-image');
 const shelfZoom = get('shelf-zoom');
 const shelfPageStrip = get('shelf-page-strip');
 const shelfRows = get('picture-shelf-rows');
-const worldList = get('world-list');
 const shelfShortcuts = getShelfShortcuts();
 let displayedShelfWorld;
 let shelfGroups = [];
@@ -197,32 +196,6 @@ function markAtlasDestination(active) {
   }
 }
 
-const previewShelves = new Map();
-worldList.innerHTML = atlasTaxonomy.roots.map(route=>{
-  const location = shelfWorlds.get(route);
-  const {id} = location;
-  const {cover,previews:names} = shelfDirectory.get(route);
-  const groups = groupsForWorld(location);
-  const previews = names.map(name=>{
-    const matches = item=>(location.section ? item.id : item.name)===name;
-    const shelf = groups.find(group=>group.items.some(matches));
-    const item = shelf.items.find(matches);
-    previewShelves.set(item.track,shelf.items);
-    return shelfCard(item);
-  }).join('');
-  const childLinks = (atlasTaxonomy.children[route] ?? []).map(child=>
-    '<li><a href="#'+child+'">'+esc(shelfWorlds.get(child).name)+'</a></li>').join('');
-  const title = esc(location.name);
-  return '<section class="world-section" aria-labelledby="world-heading-'+id+'">'+
-    '<div class="world-cover"><a class="world-entrance" href="#'+route+'" aria-label="Explore '+title+'">'+
-    '<span class="world-entrance-art" aria-hidden="true"><img src="'+esc(cover.file)+'" alt="" loading="lazy" decoding="async"></span>'+
-    '<span class="world-entrance-arrow" aria-hidden="true">›</span></a>'+
-    '<h3 class="world-cover-title" id="world-heading-'+id+'" data-heading-route="'+shelfRoute(id)+'">'+title+'</h3></div>'+
-    '<div class="world-contents">'+
-    (childLinks ? '<ul class="world-child-links" aria-label="'+title+' sections">'+childLinks+'</ul>' : '')+
-    storyShowcase(route,'#top')+
-    (previews ? '<div class="world-previews">'+previews+'</div>' : '')+'</div></section>';
-}).join('');
 
 
 let readerItems = [];
@@ -314,11 +287,6 @@ shelfRows.addEventListener('click',event=>{
   }
   const card = event.target.closest('[data-shelf-item]');
   if (card) openShelfReader(card,shelfGroups[Number(card.dataset.shelfGroup)].items);
-});
-
-worldList.addEventListener('click',event=>{
-  const card = event.target.closest('[data-shelf-item]');
-  if (card) openShelfReader(card,previewShelves.get(Number(card.dataset.shelfItem)));
 });
 
 function openShelfReader(card,items) {
