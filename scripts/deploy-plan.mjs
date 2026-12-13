@@ -15,7 +15,7 @@ const GENERATED = [
 const DOCS = /^(ROADMAP|CONTENT|STORIES|OWNER-INBOX|AGENT-BRIEF|AGENTS|CLAUDE)\.md$|^briefs\/|^\.claude\//;
 
 export const isSource = file => !GENERATED.some(p => p.test(file)) && !DOCS.test(file) &&
-  (/^dist\//.test(file) || ['scripts/package-worker.mjs','scripts/offline-shell.mjs','scripts/atlas-actions-frontend.mjs','.github/workflows/atlas-frontend.yml'].includes(file));
+  (/^dist\//.test(file) || ['scripts/package-worker.mjs','scripts/offline-shell.mjs','scripts/atlas-actions-frontend.mjs','scripts/publish-diagnostics.mjs','.github/workflows/atlas-frontend.yml'].includes(file));
 
 // Pure decision, so it is unit-tested. Inputs are what the GitHub API returned.
 //   live      source commit of the live release (or null when unknown)
@@ -48,9 +48,9 @@ async function main() {
   const live = await fetch(LIVE_RELEASE).then(r => r.ok ? r.json() : null).then(j => j?.frontend?.sha ?? null).catch(() => null);
   const head = json(`repos/${repo}/commits/main`)?.sha;
   if (!head) { console.log('Could not read main; skipping.'); return; }
-  const workflow = `repos/${repo}/actions/workflows/atlas-frontend.yml/runs`;
-  const count = status => json(`${workflow}?status=${status}&event=workflow_dispatch&per_page=1`)?.total_count ?? 0;
-  const finished = json(`${workflow}?status=completed&event=workflow_dispatch&per_page=20`)?.workflow_runs
+  const workflow = `repos/${repo}/actions/workflows/atlas-frontend.yml/runs?branch=main`;
+  const count = status => json(`${workflow}&status=${status}&per_page=1`)?.total_count ?? 0;
+  const finished = json(`${workflow}&status=completed&per_page=20`)?.workflow_runs
     ?.find(r => r.conclusion === 'success' || r.conclusion === 'failure');
   const runs = {
     active: count('in_progress') + count('queued') > 0,

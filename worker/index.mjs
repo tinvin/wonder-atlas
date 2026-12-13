@@ -1,3 +1,4 @@
+import {serviceFailure, serviceStatus} from './diagnostics.mjs';
 import {passcodeAccess} from './passcode.mjs';
 import {contentApi, mintAgentAccess} from './content-store/http.mjs';
 import {BrowserProjection} from './content-store/browser.mjs';
@@ -83,9 +84,15 @@ async function githubIdentity(request, repositoryId, workflow=audienceClaim) {
       Number(claims.run_number)>0 && Number(claims.run_attempt)>0 &&
       typeof claims.exp==='number' && claims.exp>now && claims.nbf<=now+15 &&
       claims.iat>=now-600,'GitHub workflow is not authorized.',403);
-    const jwks=await fetch(githubIssuer+'/.well-known/jwks',{cf:{cacheTtl:300}});
-    require(jwks.ok,'GitHub identity could not be verified.',503);
-    const key=(await jwks.json()).keys.find(candidate=>candidate.kid===kid && candidate.kty==='RSA');
+    let keys;
+    try {
+      const jwks=await fetch(githubIssuer+'/.well-known/jwks',{cf:{cacheTtl:300},signal:AbortSignal.timeout(5000)});
+      if (jwks.ok) keys=(await jwks.json()).keys;
+    } catch {
+      // The verifier is temporarily unavailable.
+    }
+    require(Array.isArray(keys),'GitHub identity could not be verified.',503);
+    const key=keys.find(candidate=>candidate.kid===kid && candidate.kty==='RSA');
     require(key,'Unknown GitHub signing key.',401);
     const imported=await crypto.subtle.importKey('jwk',key,{name:'RSASSA-PKCS1-v1_5',hash:'SHA-256'},false,['verify']);
     require(await crypto.subtle.verify('RSASSA-PKCS1-v1_5',imported,from64(signature),utf8.encode(header+'.'+payload)),
@@ -421,7 +428,8 @@ async function requestWorkflow(env,inputs,details) {
 }
 
 async function workflowState(env,run) {
-  if (!env.ATLAS_GITHUB_DISPATCH_TOKEN || !runUrl(run)) return;
+  if (!runUrl(run)) return;
+  if (!env.ATLAS_GITHUB_DISPATCH_TOKEN) return {lookup:'not_configured'};
   try {
     const response = await fetch('https://api.github.com/repos/'+githubRepo+'/actions/runs/'+run,{
       headers:githubHeaders(env),redirect:'error',signal:AbortSignal.timeout(5000)
@@ -430,8 +438,9 @@ async function workflowState(env,run) {
       const {status,conclusion,updated_at:updatedAt} = await response.json();
       return {status,conclusion,updatedAt};
     }
+    return {lookup:'github_rejected_lookup',httpStatus:response.status};
   } catch {
-    // The persisted dispatch and receipt are still available if GitHub cannot be reached.
+    return {lookup:'github_lookup_unavailable'};
   }
 }
 
@@ -532,7 +541,7 @@ async function mcp(request,env) {
       if (modern.status!=='unknown') return toolResult(await retryPublisher(env,args.id));
       const status=await packStatus(env,args.id,true);
       if (status.status!=='queued' || status.phase==='importing' ||
-          (status.workflow && status.workflow.status!=='completed')) return toolResult(status);
+          (status.workflow?.status && status.workflow.status!=='completed')) return toolResult(status);
       await triggerIntake(env,args.id);
       return toolResult(await packStatus(env,args.id,false));
     }
@@ -551,10 +560,10 @@ async function mcp(request,env) {
       return toolResult({state,items,nextCursor:page.truncated ? page.cursor : null});
     }
     if (data.params.name==='content_publisher_status') {
-      const release = await storedJson(env.BUCKET,claimKey);
+      const release = await storedJson(env.BUCKET,claimKey).catch(()=>null);
       const dispatchConfigured = Boolean(env.ATLAS_GITHUB_DISPATCH_TOKEN);
       return toolResult({dispatchConfigured,workflowUrl:'https://github.com/'+githubRepo+'/actions/workflows/atlas-content.yml',
-        fallbackCadenceMinutes:5,release:release ? {source:release.source,publishedAt:release.publishedAt,runUrl:runUrl(release.run)} : null});
+        fallbackCadenceMinutes:60,services:await serviceStatus(env),release:release ? {source:release.source,publishedAt:release.publishedAt,runUrl:runUrl(release.run)} : null});
     }
     return toolResult({error:'Unknown Wonder Atlas tool.'},true);
   } catch (error) {
@@ -778,12 +787,19 @@ const router = {
       }
       return await browserShell(request,env,path);
     } catch (error) {
-      if (error instanceof RequestError) return json({error:error.message},error.status);
-      if (error instanceof ContentError) return json({error:error.message},error.status);
+      if (error instanceof RequestError) {
+        if (error.status===503 && error.message==='GitHub identity could not be verified.') {
+          return serviceFailure(request,error.message,'github_verifier_unavailable');
+        }
+        return json({error:error.message},error.status);
+      }
+      if (error instanceof ContentError) {
+        if (error.status===503) return serviceFailure(request,error.message,'storage_read_failed');
+        return json({error:error.message},error.status);
+      }
       if (error instanceof SyntaxError) return json({error:'Invalid JSON.'},400);
-      console.error(error);
       if (env.ATLAS_BROWSER_CATALOG!=='1' && !path.startsWith('/api/') && path!=='/mcp' && env.ASSETS) return baselineAsset(request,env);
-      return json({error:'Wonder Atlas storage is unavailable.'},503);
+      return serviceFailure(request,'Wonder Atlas storage is unavailable.','operation_failed');
     }
   }
 };

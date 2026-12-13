@@ -12,7 +12,7 @@ if [ -z "$live" ]; then echo "RESULT: cannot read the live release."; exit 3; fi
 if git merge-base --is-ancestor "$sha" "$live" 2>/dev/null; then
   echo "RESULT: success. ${sha::7} is in the live release ${live::7}."; exit 0
 fi
-runs=$(gh api "repos/$repo/actions/workflows/atlas-frontend.yml/runs?event=workflow_dispatch&per_page=5" \
+runs=$(gh api "repos/$repo/actions/workflows/atlas-frontend.yml/runs?branch=main&per_page=5" \
   --jq '[.workflow_runs[] | [.id, .status, (.conclusion // "-"), .head_sha, .html_url] | @tsv] | .[]' 2>/dev/null || true)
 if [ -n "$runs" ]; then
   read -r id status conclusion head url <<< "$(head -1 <<< "$runs")"

@@ -44,6 +44,7 @@ export function errorDetail(error) {
   const parts = [];
   const status = /^Publishing API returned HTTP (\d{3})\.$/.exec(String(error?.message ?? ''))?.[1];
   if (status) parts.push('HTTP '+status);
+  if (error instanceof ActionsRequestError) parts.push(error.detail);
   for (const code of [error?.code,error?.cause?.code]) {
     if (typeof code==='string' && /^[A-Z][A-Z0-9_]{1,40}$/.test(code) && !parts.includes(code)) parts.push(code);
   }
@@ -52,4 +53,19 @@ export function errorDetail(error) {
   const frame = /(?:scripts|worker)\/[a-z0-9-]+\.m?js:\d+/.exec(String(error?.stack ?? ''))?.[0];
   if (frame) parts.push('at '+frame);
   return parts.join(', ');
+}
+
+export function requestReference(response) {
+  const id = response.headers.get('x-atlas-request-id');
+  if (/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/.test(id ?? '')) return ' (Atlas request ' + id + ')';
+  const ray = response.headers.get('cf-ray');
+  return /^[a-f0-9]{16}-[A-Z]{3}$/.test(ray ?? '') ? ' (edge request ' + ray + ')' : '';
+}
+
+// Only fixed operations and validated HTTP metadata may enter public workflow logs.
+export class ActionsRequestError extends Error {
+  constructor(message, operation, method, response) {
+    super(message);
+    this.detail = method + ' ' + operation + (response ? ' HTTP ' + response.status + requestReference(response) : '');
+  }
 }

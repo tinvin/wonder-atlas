@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {commandDetail, errorDetail, failureReason, newerReasons} from './publish-diagnostics.mjs';
+import {ActionsRequestError, requestReference, commandDetail, errorDetail, failureReason, newerReasons} from './publish-diagnostics.mjs';
 
 const failed = stderr => Object.assign(new Error('Command failed'), {stderr: Buffer.from(stderr)});
 
@@ -44,4 +44,14 @@ test('the log detail names status, code, class and location but never the messag
   assert.equal(errorDetail(at(new SyntaxError('Unexpected token < in "secret"'), 'scripts/x.mjs:4')), 'SyntaxError, at scripts/x.mjs:4');
   assert.equal(errorDetail(new Error('a named place')).includes('place'), false);
   assert.equal(errorDetail(failed('TypeError: fetch failed')), 'network error');
+});
+
+test('workflow errors include safe operation and request reference', () => {
+  const id = 'b08cdd8d-a01c-4e93-a2ed-2dc160f6d533';
+  const response = new Response('private response', {status: 503, headers: {'x-atlas-request-id': id}});
+  const failure = new ActionsRequestError('Publishing API returned HTTP 503.', 'queue/job/progress', 'POST', response);
+  assert.equal(failureReason(failure), 'api_error');
+  assert.match(errorDetail(failure), /POST queue\/job\/progress HTTP 503 \(Atlas request /);
+  assert.doesNotMatch(errorDetail(failure), /private response/);
+  assert.equal(requestReference(new Response('', {headers: {'x-atlas-request-id': 'private key'}})), '');
 });

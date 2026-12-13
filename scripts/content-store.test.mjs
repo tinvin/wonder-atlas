@@ -73,6 +73,45 @@ const create = (title, media) => ({method: 'PUT', headers: {'if-none-match': '*'
   body: JSON.stringify(document(title, media))});
 const patch = (etag, title) => ({method: 'PUT', headers: {'if-match': etag}, body: JSON.stringify(document(title))});
 
+test('diagnostics requires read scope and reports partial R2 outages without disclosing storage data', async t => {
+  const {request, bucket, env, reader} = await fixture();
+  assert.equal((await request('diagnostics', {token: null})).status, 401);
+  const credential = JSON.parse(env.ATLAS_CONTENT_AGENT_HASHES);
+  credential[await sha256(encode(reader))].scopes = ['write'];
+  const saved = env.ATLAS_CONTENT_AGENT_HASHES;
+  env.ATLAS_CONTENT_AGENT_HASHES = JSON.stringify(credential);
+  assert.equal((await request('diagnostics', {token: reader})).status, 403);
+  env.ATLAS_CONTENT_AGENT_HASHES = saved;
+
+  const healthy = await request('diagnostics', {token: reader});
+  assert.equal(healthy.status, 200);
+  assert.match(healthy.headers.get('cache-control'), /private, no-store/);
+  const report = await healthy.json();
+  assert.deepEqual(report.scopes, ['read']);
+  assert.equal(report.worker, null);
+  assert.equal(report.queue.state, 'ok');
+  assert.equal(report.content.value, null);
+  assert.equal(report.frontend.value, null);
+
+  bucket.list = async () => { throw new Error('private bucket contents'); };
+  const partial = await (await request('diagnostics', {token: reader})).json();
+  assert.equal(partial.queue.state, 'unavailable');
+  assert.equal(partial.frontend.state, 'ok');
+  assert.doesNotMatch(JSON.stringify(partial), /private bucket contents/);
+
+  env.BUCKET = undefined;
+  const missing = await (await request('diagnostics', {token: reader})).json();
+  assert.equal(missing.queue.state, 'binding_missing');
+  const logger = t.mock.method(console, 'error', () => {});
+  const failed = await request('records/private-record', {token: reader});
+  const {requestId} = await failed.json();
+  assert.equal(failed.status, 503);
+  assert.equal(failed.headers.get('x-atlas-request-id'), requestId);
+  assert.deepEqual(logger.mock.calls[0].arguments[1], {
+    requestId, route: 'atlas-content/records', method: 'GET', cause: 'content_operation_failed'
+  });
+});
+
 test('agent permissions, granular edits, tombstones and rollback', async () => {
   const {request, reader} = await fixture();
   assert.equal((await request('records', {token: null})).status, 401);

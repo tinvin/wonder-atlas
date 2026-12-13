@@ -6,6 +6,8 @@ import {contentHash, shellList} from './offline-shell.mjs';
 import { contentPath } from '../worker/content-store/browser.mjs';
 import { stampTime } from '../worker/content-store/release-time.mjs';
 
+import {workerRevision} from './worker-revision.mjs';
+
 const output = 'dist';
 const shellOnly = process.env.ATLAS_PACKAGE_SHELL_ONLY === '1';
 let serviceWorker, shellHTML;
@@ -51,6 +53,11 @@ if (shellOnly) {
 copyFileSync('worker/index.mjs','dist/server/index.js');
 for (const name of readdirSync('worker')) {
   if (name.endsWith('.mjs') && name!=='index.mjs') copyFileSync(join('worker',name),join(output,'server',name));
+}
+// Source archives without Git metadata can still build and report an unknown revision.
+if (existsSync('.git')) {
+  const revision = workerRevision('.', 'HEAD');
+  writeFileSync(join(output,'server','runtime-revision.mjs'), 'export default '+JSON.stringify(revision)+';\n');
 }
 cpSync('worker/content-store','dist/server/content-store',{recursive:true});
 copyFileSync('.openai/hosting.json','dist/.openai/hosting.json');

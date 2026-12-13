@@ -185,6 +185,41 @@ for the commands that agents use after initialization.
 A local compile (`content.mjs`, narration) needs the browser data files, `core-data.js`, a taxonomy that lists the live legacy routes, and the pronunciation overrides. Export them from the active release instead of using an old checkout: `ATLAS_CONTENT_TOKEN=... node scripts/export-authoring-tree.mjs <directory>`. It writes `dist/*.js`, `content/taxonomy.json` (with a `legacy` list that `content.mjs` adds to the built-in routes) and `pronunciation.json` (set it as `ATLAS_PRONUNCIATION_FILE`). Copy the split `dist/index.html` from the code checkout next to them; `legacyNarration` reads the card catalog from it and from `core-data.js`.
 
 
+## Agent service diagnostics
+
+From a Git checkout, use the existing `ATLAS_SITE_ORIGIN` and
+`ATLAS_CONTENT_TOKEN` settings (the token needs the `read` scope).
+
+```sh
+npm run storage -- diagnostics
+git fetch origin main
+npm run storage -- diagnostics "$ATLAS_SITE_ORIGIN" origin/main
+npm run queue -- status JOB_HASH
+bash scripts/ci-status.sh
+```
+
+| Check | What the result tells you |
+| --- | --- |
+| Worker revision | The running package's Git SHA and runtime fingerprint. The optional Git ref compares fingerprints, so a documentation-only main commit can still match. A missing stamp means the package has no verified source identity. |
+| Queue and R2 | The Worker lists at most one queue entry to verify that R2 responds. The content and frontend pointer reads report their results independently. A null value on a successful pointer read means there is no release there. |
+| Agent and Actions access | The report shows your effective scopes and whether repository identity and dispatch are configured. The actual workflow run verifies GitHub token acceptance and dispatch permissions. |
+| Publish job | The receipt gives the stage and workflow link. If the GitHub lookup fails, status shows why and still returns the stored receipt. |
+| Frontend | `ci-status.sh` checks the live frontend SHA and the latest main workflow run, whether triggered by a push or manually. The Worker and browser content each have their own release records. |
+
+The bearer-authenticated `GET /api/atlas-content/diagnostics` returns the same
+read-only report. It can include partial failures, which the CLI reports with a
+nonzero exit code. Site owners can also see service status via
+`content_publisher_status`. The probes do not test writes, dispatch a workflow,
+or create a deployment.
+
+For HTTP 503 errors, match the Atlas request ID from the CLI or Actions log
+against the Worker log. Keep the failing operation, HTTP status and Actions run
+link with the ID. If the response has only a Cloudflare edge request ID, use it to
+identify the edge response. Logs omit credentials, request bodies and catalog
+paths. Use Sites deployment history for versions that failed to publish or never
+started serving, and use the live fingerprint to verify the version that
+actually serves traffic.
+
 ## Separate deployment lanes
 
 - Frontend: [atlas-frontend.yml](../.github/workflows/atlas-frontend.yml) builds the code-only shell on main pushes that touch frontend inputs, then publishes the checked shell to R2 through the dedicated production OIDC route. The content pointer is unchanged. Set Sites variable `ATLAS_FRONTEND_CD=1` after deploying and verifying the Worker; disabling it restores the bundled shell. The live release endpoint includes the frontend revision independently of content.
@@ -226,7 +261,8 @@ the manifest, actual data, artwork or narration to public Git.
    relevant package configuration/lockfiles, not routine frontend or content.
 4. If different, check for unexplained Sites-only changes, package the pinned
    commit with `npm run build:shell`, and use the supported Sites deployment
-   flow. Verify the live release and unchanged frontend and content pointers.
+   flow. Verify the live Worker fingerprint via diagnostics and compare the
+   frontend and content pointers before and after the Worker deploy.
    Skip if already deployed or if another deploy is underway. Never deploy
    an untested revision, downgrade, force-push, or disclose runtime secrets.
 
