@@ -97,7 +97,8 @@ dataTest('artwork is self-contained SVG with balanced groups and no ids', () => 
   for (const pilot of core.pilots) {
     const svg = core.svg(pilot);
     assert.ok(!/\sid="/.test(svg), pilot.id);
-    assert.ok(!/(?:href|src)="(?!#)/.test(svg), `${pilot.id} must not load files`);
+    // Embedded pictures (data: addresses) are allowed; nothing may be fetched from a path or a site.
+    assert.ok(!/(?:href|src)="(?!#|data:image\/(?:webp|jpeg|png);base64,)/.test(svg), `${pilot.id} must not load files`);
     assert.equal((svg.match(/<g\b/g) || []).length, (svg.match(/<\/g>/g) || []).length, pilot.id);
     // A repeated attribute is silently dropped by the browser, losing the intended colour.
     for (const tag of svg.match(/<[a-z]+\s[^>]*>/g)) {
