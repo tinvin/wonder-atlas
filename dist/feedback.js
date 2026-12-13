@@ -186,6 +186,10 @@
       reasonsBox.querySelector('input')?.focus();
       return;
     }
+    if (navigator.onLine === false) {
+      status.textContent = 'You’re offline. Send the report when you’re back online.';
+      return;
+    }
     const report = current;
     const {spoken, ...fields} = report;
     sending = true;
@@ -195,9 +199,12 @@
     // reads for picture cards. A newer server ignores them.
     const legacy = /^[a-z0-9][a-z0-9_-]{0,79}$/.test(fields.target) && fields.image
       ? {cardId: fields.target, description: fields.text.slice(0, 400)} : {};
+    // A slow or dropped connection must not leave the dialog on “Sending…” forever.
+    const abort = new AbortController();
+    const timeout = setTimeout(() => abort.abort(), 20000);
     try {
       const response = await fetch(endpoint, {
-        method: 'POST', headers: {'content-type': 'application/json'},
+        method: 'POST', headers: {'content-type': 'application/json'}, signal: abort.signal,
         body: JSON.stringify({...fields, ...legacy, clientId: device(), reason, note: note.value.trim()})
       });
       if (response.status === 429) throw new Error('limit');
@@ -218,8 +225,13 @@
     } catch (error) {
       status.textContent = error.message === 'limit'
         ? 'Too many reports today. Please try again tomorrow.'
-        : 'Couldn’t send the report. Check your connection and try again.';
+        : navigator.onLine === false
+          ? 'You’re offline. Send the report when you’re back online.'
+          : error.name === 'AbortError'
+            ? 'The internet is too slow right now. Please try again in a moment.'
+            : 'Couldn’t send the report. Check your connection and try again.';
     } finally {
+      clearTimeout(timeout);
       sending = false;
       send.disabled = false;
     }

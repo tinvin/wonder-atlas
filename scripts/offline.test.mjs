@@ -13,7 +13,7 @@ const source = readFileSync(join(dist,'sw.js'),'utf8');
 // Load the worker outside a ServiceWorkerGlobalScope: only its helpers are defined, no listeners.
 const context = { Response, Blob, URL, Promise, setTimeout, clearTimeout };
 runInNewContext(source,context);
-const { parseRange, rangeResponse, isAsset, parseManifest, planDeploy, missingFiles, pickEvictions, capBudget,
+const { parseRange, rangeResponse, isAsset, isVersioned, parseManifest, planDeploy, missingFiles, pickEvictions, capBudget,
   DEFAULT_BUDGET } = context.AtlasOfflineSW;
 
 test('parseRange handles the byte ranges Safari sends', () => {
@@ -213,4 +213,14 @@ test('reading clips and art come first in the cache order, in lesson order, and 
     assert.equal(sw.isPriority('/audio/reading/x.mp3'),true);
     assert.equal(sw.isPriority('/audio/cards/x.mp3'),false);
   } finally { rmSync(root,{recursive:true,force:true}); }
+});
+
+test('only content-versioned shell files are served from the cache first', () => {
+  const at = path => new URL(path, 'https://atlas.invalid');
+  assert.equal(isVersioned(at('/stories.js?v=fd3cade37889')), true);
+  assert.equal(isVersioned(at('/a.js?x=1&v=0e7021a9f768')), true);
+  assert.equal(isVersioned(at('/')), false);
+  assert.equal(isVersioned(at('/manifest.webmanifest')), false);
+  assert.equal(isVersioned(at('/a.js?v=')), false);
+  assert.equal(isVersioned(at('/a.js?version=0e7021a9f768')), false);
 });
