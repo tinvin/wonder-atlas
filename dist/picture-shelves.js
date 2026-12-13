@@ -161,7 +161,6 @@ const destinations = atlasTaxonomy.roots.map(route=>{
 });
 destinations.unshift(['stories','Stories','<span class="nav-quiz-symbol" aria-hidden="true">▶</span>']);
 destinations.push(['cutaways','Cutaways','<span class="nav-quiz-symbol" aria-hidden="true">🔍</span>']);
-destinations.push(['learn-to-read','Learn to Read','<span class="nav-quiz-symbol" aria-hidden="true">📖</span>']);
 destinations.push(['scale-explorer','Scale Explorer','<span class="nav-quiz-symbol" aria-hidden="true">🔭</span>']);
 destinations.push(['quiz','Quiz Arcade','<span class="nav-quiz-symbol" aria-hidden="true">🧩</span>']);
 destinations.push(['passport','My Passport','<span class="nav-quiz-symbol" aria-hidden="true">📔</span>']);

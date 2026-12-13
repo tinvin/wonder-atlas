@@ -2,7 +2,7 @@
 import { copyFileSync, cpSync, mkdirSync, readdirSync, readFileSync, existsSync, rmSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import {contentHash, shellList} from './offline-shell.mjs';
+import {contentHash, isRetiredReadingFile, shellList} from './offline-shell.mjs';
 import { contentPath } from '../worker/content-store/browser.mjs';
 import { stampTime } from '../worker/content-store/release-time.mjs';
 
@@ -41,7 +41,7 @@ for (const folder of ['client','server','.openai']) {
 const baseline = join(output,'client','__atlas_baseline');
 mkdirSync(baseline);
 for (const name of readdirSync(output)) {
-  if (name.startsWith('.') || name==='client' || name==='server') continue;
+  if (name.startsWith('.') || name==='client' || name==='server' || isRetiredReadingFile(name)) continue;
   if (shellOnly &&
       (['media','audio','icons','hero.webp','offline-manifest.json'].includes(name) || contentPath('/'+name))) continue;
   cpSync(join(output,name),join(baseline,name),{recursive:true});

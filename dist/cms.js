@@ -5,7 +5,7 @@
   'use strict';
   var C = window.CmsCore;
   var DATA = ['/atlas-content.js', '/stories-data.js', '/quiz-bank.js', '/scale-core.js', '/scale-data.js',
-    '/cutaway-core.js', '/cutaway-data.js', '/how-it-works-data.js', '/reading-data.js', '/core-data.js'];
+    '/cutaway-core.js', '/cutaway-data.js', '/how-it-works-data.js', '/core-data.js'];
   var TOKEN_KEY = 'atlas-cms-token';
   var $ = function (id) { return document.getElementById(id); };
   var state = {rows: [], shown: [], sort: 'type', dir: 'asc', page: 0, selected: {}, release: '', tab: 'items', flags: [], flagsLoaded: false, orphanFlags: []};

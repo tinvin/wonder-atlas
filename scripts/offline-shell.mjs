@@ -13,6 +13,7 @@ const block = /\/\/ <atlas-shell>[^\n]*\n[\s\S]*?\/\/ <\/atlas-shell>/;
 
 // Media and narration are cached at runtime instead; the shell must stay small (~1 MB).
 const isRuntimeAsset = path => /^\/(?:media|audio)\//.test(path);
+export const isRetiredReadingFile = name => /^reading[^/]*\.(?:js|css)$/.test(name);
 
 export function shellList(dist,{shellOnly=false,html=readFileSync(join(dist,'index.html'),'utf8')}={}) {
   const urls = new Set(['/']);
@@ -37,7 +38,7 @@ export function shellList(dist,{shellOnly=false,html=readFileSync(join(dist,'ind
   ];
   for (const name of files.sort()) {
     const path = '/'+name;
-    if (path==='/sw.js' || !shellTypes.test(name) || referenced.has(path)) continue;
+    if (path==='/sw.js' || isRetiredReadingFile(name) || !shellTypes.test(name) || referenced.has(path)) continue;
     if (statSync(join(dist,name)).isFile()) urls.add(path);
   }
   return [...urls];

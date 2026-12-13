@@ -129,26 +129,20 @@ function isAsset(pathname) {
   return pathname.indexOf('/media/') === 0 || pathname.indexOf('/audio/') === 0;
 }
 
-// Learn to Read essentials (lesson word/sentence clips, book art) are small and needed offline first.
-function isPriority(pathname) {
-  return pathname.indexOf('/audio/reading/') === 0 || pathname.indexOf('/media/reading/') === 0;
-}
-
-// offline-manifest.json → { files: Map(path → {path, bytes, hash}), order: [...] } in build order
-// (pictures before narration), with Learn to Read essentials moved to the front, keeping their order.
+// Keep the published inventory order while omitting retired reading media.
 function parseManifest(data) {
   var files = new Map();
-  var first = [];
-  var rest = [];
+  var order = [];
   var rows = data && Array.isArray(data.files) ? data.files : [];
   for (var i = 0; i < rows.length; i++) {
     var row = rows[i];
     if (!Array.isArray(row) || typeof row[0] !== 'string' || !isAsset(row[0])) continue;
+    if (/^\/(?:media|audio)\/reading\//.test(row[0])) continue;
     var file = { path: row[0], bytes: Number(row[1]) || 0, hash: String(row[2]) };
     files.set(file.path, file);
-    (isPriority(file.path) ? first : rest).push(file);
+    order.push(file);
   }
-  return { files: files, order: first.concat(rest) };
+  return { files: files, order: order };
 }
 
 // What a deploy means for the cached copies: keep matching files, replace changed ones, drop the rest.
@@ -202,7 +196,7 @@ function isQuotaError(error) {
 }
 
 var AtlasOfflineSW = { parseRange: parseRange, rangeResponse: rangeResponse, isAsset: isAsset,
-  isPriority: isPriority, isVersioned: isVersioned, parseManifest: parseManifest, planDeploy: planDeploy, missingFiles: missingFiles,
+  isVersioned: isVersioned, parseManifest: parseManifest, planDeploy: planDeploy, missingFiles: missingFiles,
   pickEvictions: pickEvictions, capBudget: capBudget, DEFAULT_BUDGET: DEFAULT_BUDGET };
 
 /* ---------- service worker ---------- */
