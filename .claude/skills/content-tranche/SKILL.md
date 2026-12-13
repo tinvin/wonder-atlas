@@ -152,6 +152,12 @@ working directory: they quote content and readers' free text.
 > - Publisher: dispatch only if no `atlas-content` run is in progress (a run
 >   drains the whole queue). If a job fails, copy its `failed at` log line into
 >   the report, `cancel` the job and `release` the lease.
+> - Fan wikis (`*.fandom.com`): the HTML pages answer with a bot challenge
+>   (403), but the wiki's own MediaWiki API works. Read pages with
+>   `api.php?action=parse&page=<Title>&prop=wikitext|images&format=json`, find
+>   files with `action=query&prop=imageinfo&iiprop=url&titles=File:<name>`, and
+>   use the returned `static.wikia.nocookie.net` URLs. Never try to get past the
+>   challenge itself.
 
 ## Rights policy
 
