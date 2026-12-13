@@ -172,7 +172,6 @@ test('the viewer plays only recorded clips through the shared narrator, never th
   assert.match(source, /say\(core\.introClip\(p\), mechanism \? 'cutaway-ui-steps' : 'cutaway-ui-dots'\);/);
   assert.match(source, /say\(voice\.layerClip\(pilot, layer\)\)/);
   assert.match(source, /say\(apart \? 'cutaway-ui-apart' : 'cutaway-ui-together'\)/);
-  assert.match(source, /say\('cutaway-ui-reset'\)/);
 });
 
 // ---- How it works: exploded diagrams and numbered sequences ----
@@ -261,16 +260,16 @@ dataTest('negative: validation catches broken machines', () => {
   assert.deepEqual([...core.validate()], []);
 });
 
-test('the viewer offers pull apart, reset and a step list, and motion is reduced-motion safe', () => {
+test('the viewer offers pull apart, one row of Prev and Next, and motion is reduced-motion safe', () => {
   const source = read('cutaways.js');
   assert.match(source, /id="cutaway-apart" aria-pressed="false"/);
-  assert.match(source, /id="cutaway-reset"/);
-  assert.match(source, /class="btn cutaway-step" data-step=/);
+  assert.match(source, /id="cutaway-prev"/);
+  assert.match(source, /id="cutaway-next"/);
+  assert.ok(!/cutaway-find|cutaway-parts|cutaway-reset/.test(source), 'one quiet row of Prev and Next, no extra controls');
   assert.match(source, /tile\.querySelectorAll\('\[data-cutaway-layer\]'\)/, 'thumbnails start with the default layers');
   assert.match(source, /say\(core\.stepClip\(pilot, st\)\)/);
   const css = read('cutaways.css');
   // Transitions for parts and dots live only inside the no-preference block.
   const outside = css.replace(/@media\(prefers-reduced-motion:no-preference\)\{[\s\S]*?\n\}/g, '');
   assert.ok(!/transition|animation:/.test(outside), 'motion outside the no-preference block');
-  assert.match(css, /\.cutaway-step\{[^}]*min-width/);
 });
