@@ -1,6 +1,7 @@
 /* Scale explorer UI. Needs scale-core.js and its data, scale-data.js. Plain ES2017 for Safari 15.
    For children who cannot read yet: a stage with the current thing as a big picture and the one before it drawn
-   to scale beside it, big picture buttons for the smaller and bigger neighbours, and a row of every picture.
+   to scale beside it, big picture buttons for the smaller and bigger neighbours, a big slider that zooms through
+   every checkpoint, and a row of every picture. The pictures are shaded drawings from scale-art.js.
    Grown-ups open 'Numbers' for the log-scale slider, the ruler of powers of ten, sizes and sources.
    Narration plays recorded clips only (dist/feature-voice.js): 'scale-<id>' for each checkpoint, recorded by the
    publisher from the checkpoint's name and words, and the page's own lines. The page says what it is when it opens
@@ -15,6 +16,11 @@
   if (!core || !host || !core.checkpoints || !core.checkpoints.length) return;
 
   var cps = core.checkpoints;
+  // Shaded drawings from scale-art.js; a checkpoint with no drawing keeps its emoji.
+  var art = window.ScaleArt;
+  function pic(c, cls) {
+    return art ? art.svg(c, cls) : '<span class="scale-art scale-art-emoji' + (cls ? ' ' + cls : '') + '">' + escape(c.icon) + '</span>';
+  }
   var progress, built = false;
   function load() {
     var raw = null;
@@ -58,6 +64,15 @@
         '</div>' +
         '<button type="button" class="scale-go scale-go-up" id="scale-go-up"><span class="scale-go-pic" id="scale-go-up-pic" aria-hidden="true"></span><span class="scale-go-arrow" aria-hidden="true">▶</span></button>' +
       '</div>' +
+      '<div class="scale-kid-slide" id="scale-kid-slide">' +
+        '<span class="scale-kid-end" aria-hidden="true">' + pic(cps[0]) + '</span>' +
+        '<div class="scale-kid-track">' +
+          '<div class="scale-kid-dots" id="scale-kid-dots" aria-hidden="true"></div>' +
+          '<input type="range" id="scale-kid-slider" class="scale-kid-slider" min="0" max="' + (cps.length - 1) * KID_STEPS + '" step="1" value="0" aria-label="Slide from the smallest to the biggest">' +
+          '<span class="scale-kid-thumb" id="scale-kid-thumb" aria-hidden="true"></span>' +
+        '</div>' +
+        '<span class="scale-kid-end" aria-hidden="true">' + pic(cps[cps.length - 1]) + '</span>' +
+      '</div>' +
       '<p class="scale-kid-name" id="scale-kid-name"></p>' +
       '<div class="scale-kid-tools">' +
         '<button type="button" class="btn primary scale-kid-listen" id="scale-kid-listen"><span aria-hidden="true">🔊</span></button>' +
@@ -98,23 +113,57 @@
       '<div id="scale-status" class="sr" role="status"></div>';
     ['intro','card','icon','measure','name','size','alt','prev','person','ruler','ticks','marks','here','slider','listen','note','source','say','list','status',
      'smaller','bigger','down10','up10','person-go','go-down','go-up','go-down-pic','go-up-pic','stage','stage-small','stage-big','kid-name',
-     'kid-listen','kid-me','trail'].forEach(function (id) { nodes[id] = document.getElementById('scale-' + id); });
+     'kid-listen','kid-me','trail','kid-slider','kid-thumb','kid-dots'].forEach(function (id) { nodes[id] = document.getElementById('scale-' + id); });
     // A quiet report control for the checkpoint on screen (see feedback.js).
     if (window.AtlasReport) nodes.card.appendChild(window.AtlasReport.button(function () {
       var c = cps[current];
       return c ? { kind: 'scale', id: c.id, title: c.name, text: [c.measure, core.sizeText(c), c.say, c.note].filter(Boolean).join(' ') } : null;
     }, { noun: 'checkpoint', className: 'report-corner' }));
     nodes.list.innerHTML = cps.map(function (c, i) {
-      return '<li><button type="button" class="scale-item" data-i="' + i + '"><span class="scale-item-icon" aria-hidden="true">' + c.icon + '</span>' +
+      return '<li><button type="button" class="scale-item" data-i="' + i + '"><span class="scale-item-icon" aria-hidden="true">' + pic(c) + '</span>' +
         '<span class="scale-item-name">' + escape(c.name) + '</span><span class="scale-item-size">' + escape(core.sizeText(c)) + '</span>' +
         '<span class="scale-seen" aria-hidden="true"></span></button></li>';
     }).join('');
 
     nodes.trail.innerHTML = cps.map(function (c, i) {
       return '<li><button type="button" class="scale-trail-item" data-i="' + i + '" aria-label="' + escape(c.name) + '">' +
-        '<span class="scale-trail-pic" aria-hidden="true">' + c.icon + '</span><span class="scale-trail-seen" aria-hidden="true"></span></button></li>';
+        '<span class="scale-trail-pic" aria-hidden="true">' + pic(c) + '</span><span class="scale-trail-seen" aria-hidden="true"></span></button></li>';
+    }).join('');
+    var me = cps.filter(function (c) { return c.id === 'person'; })[0];
+    if (me && art && art.has(me.id)) nodes['kid-me'].innerHTML = '<span class="scale-kid-me-pic" aria-hidden="true">' + pic(me) + '</span>';
+    nodes['kid-dots'].innerHTML = cps.map(function (c, i) {
+      return '<i style="left:' + (i / (cps.length - 1) * 100).toFixed(3) + '%"></i>';
     }).join('');
     var jump = function (i) { setLog(core.logOf(cps[i].meters), true, true); };
+    // The children's slider: one stop per checkpoint, smooth in between. Dragging zooms the stage
+    // live; letting go lands on the closest checkpoint and says its name. Arrow keys move one
+    // checkpoint at a time, so they never get stuck between two.
+    var kid = nodes['kid-slider'], kidFrom = -1, kidPointer = false;
+    kid.addEventListener('pointerdown', function () { kidPointer = kidDragging = true; kidFrom = current; });
+    kid.addEventListener('input', function () {
+      if (kidFrom < 0) kidFrom = current;
+      kidDragging = true;
+      setLog(logAt(Number(kid.value) / KID_STEPS), false);
+    });
+    kid.addEventListener('change', function () {
+      var p = Number(kid.value) / KID_STEPS, i = Math.round(p);
+      // A small step without a finger or mouse (VoiceOver swipes) moves a whole checkpoint that way.
+      if (!kidPointer && i === kidFrom && p !== kidFrom) i = Math.max(0, Math.min(cps.length - 1, kidFrom + (p > kidFrom ? 1 : -1)));
+      kidDragging = kidPointer = false;
+      motion = kidFrom >= 0 && i > kidFrom ? 'grow' : kidFrom >= 0 && i < kidFrom ? 'shrink' : '';
+      kidFrom = -1;
+      jump(i);
+    });
+    kid.addEventListener('keydown', function (event) {
+      var to = { ArrowLeft: current - 1, ArrowDown: current - 1, PageDown: current - 1, ArrowRight: current + 1, ArrowUp: current + 1, PageUp: current + 1,
+        Home: 0, End: cps.length - 1 }[event.key];
+      if (to === undefined) return;
+      event.preventDefault();
+      to = Math.max(0, Math.min(cps.length - 1, to));
+      if (to === current) return;
+      motion = to > current ? 'grow' : 'shrink';
+      jump(to);
+    });
     nodes['go-down'].addEventListener('click', function () { if (current > 0) { motion = 'shrink'; jump(current - 1); } });
     nodes['go-up'].addEventListener('click', function () { if (current < cps.length - 1) { motion = 'grow'; jump(current + 1); } });
     nodes['kid-listen'].addEventListener('click', function () { say(clipOf(cps[current])); });
@@ -158,6 +207,37 @@
 
   function pct(l) { return 50 + (l - log) / core.WINDOW_DECADES * 100; }
 
+  // The children's slider counts checkpoints, not powers of ten: position p (0 … last index, with
+  // fractions in between) maps to a size between two neighbouring checkpoints, and back.
+  var KID_STEPS = 20, kidDragging = false;
+  function logAt(p) {
+    var i = Math.max(0, Math.min(cps.length - 2, Math.floor(p))), t = Math.max(0, Math.min(1, p - i));
+    if (cps.length < 2) return core.logOf(cps[0].meters);
+    return core.logOf(cps[i].meters) + t * (core.logOf(cps[i + 1].meters) - core.logOf(cps[i].meters));
+  }
+  function placeOf(l) {
+    var last = cps.length - 1;
+    if (l <= core.logOf(cps[0].meters)) return 0;
+    for (var i = 0; i < last; i++) {
+      var a = core.logOf(cps[i].meters), b = core.logOf(cps[i + 1].meters);
+      if (l <= b) return i + (l - a) / (b - a);
+    }
+    return last;
+  }
+  function renderKidSlider() {
+    var kid = nodes['kid-slider'], c = cps[current];
+    if (!kidDragging) kid.value = String(Math.round(placeOf(log) * KID_STEPS));
+    var share = Number(kid.value) / (Number(kid.max) || 1);
+    // Keep the picture over the native thumb, which travels THUMB px less than the full width.
+    nodes['kid-thumb'].style.left = 'calc(' + (share * 100).toFixed(3) + '% + ' + ((0.5 - share) * KID_THUMB).toFixed(1) + 'px)';
+    if (nodes['kid-thumb'].getAttribute('data-id') !== c.id) {
+      nodes['kid-thumb'].innerHTML = pic(c);
+      nodes['kid-thumb'].setAttribute('data-id', c.id);
+    }
+    kid.setAttribute('aria-valuetext', c.name);
+  }
+  var KID_THUMB = 64;
+
   function renderRuler() {
     var half = core.WINDOW_DECADES / 2 + 0.6, ticks = '', marks = '', lo = Math.ceil(log - half), hi = Math.floor(log + half);
     for (var n = lo; n <= hi; n++) {
@@ -176,7 +256,7 @@
 
   function renderCard() {
     var c = cps[current], prev = core.versusPrevious(current), person = core.versusPerson(c);
-    nodes.icon.textContent = c.icon;
+    nodes.icon.innerHTML = pic(c);
     nodes.measure.textContent = c.measure;
     nodes.name.textContent = c.name;
     nodes.size.textContent = core.sizeText(c);
@@ -202,19 +282,19 @@
   function renderStage() {
     var c = cps[current], p = current > 0 ? cps[current - 1] : null, n = current < cps.length - 1 ? cps[current + 1] : null;
     var big = bigPx() * BIG;
-    nodes['stage-big'].textContent = c.icon;
-    nodes['stage-big'].style.fontSize = Math.round(big) + 'px';
+    nodes['stage-big'].innerHTML = pic(c);
+    nodes['stage-big'].style.width = nodes['stage-big'].style.height = nodes['stage-big'].style.fontSize = Math.round(big) + 'px';
     var small = nodes['stage-small'];
     if (p) {
       var px = big / (c.meters / p.meters);
       small.className = 'scale-stage-small' + (px < SPECK ? ' is-speck' : '') + (px < DOT ? ' is-dot' : '');
-      small.innerHTML = px < DOT ? '<i></i>' : '<b style="font-size:' + px.toFixed(2) + 'px">' + p.icon + '</b>';
+      small.innerHTML = px < DOT ? '<i></i>' : '<b style="width:' + px.toFixed(2) + 'px;height:' + px.toFixed(2) + 'px;font-size:' + px.toFixed(2) + 'px">' + pic(p) + '</b>';
       small.hidden = false;
     } else small.hidden = true;
     nodes['go-down'].disabled = !p;
     nodes['go-up'].disabled = !n;
-    nodes['go-down-pic'].textContent = p ? p.icon : '';
-    nodes['go-up-pic'].textContent = n ? n.icon : '';
+    nodes['go-down-pic'].innerHTML = p ? pic(p) : '';
+    nodes['go-up-pic'].innerHTML = n ? pic(n) : '';
     nodes['go-down'].setAttribute('aria-label', p ? 'Smaller: ' + p.name : 'This is the smallest');
     nodes['go-up'].setAttribute('aria-label', n ? 'Bigger: ' + n.name : 'This is the biggest');
     nodes['kid-name'].textContent = c.name;
@@ -262,6 +342,7 @@
     nodes.measure.textContent = (exact ? '' : 'Closest checkpoint · ') + cps[i].measure;
     nodes.card.classList.toggle('is-between', !exact);
     renderRuler();
+    renderKidSlider();
     nodes.smaller.disabled = log <= core.logOf(cps[0].meters) + 0.02;
     nodes.bigger.disabled = log >= core.logOf(cps[cps.length - 1].meters) - 0.02;
     nodes.down10.disabled = log <= core.LOG_MIN + 0.001;

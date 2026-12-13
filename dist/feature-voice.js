@@ -51,7 +51,7 @@
     'cutaway-ui-find-stop': 'Okay, no more finding for now.',
 
     // Scale Explorer (dist/scale.js). Checkpoint lines come from its data.
-    'scale-ui-intro': 'Tap the big picture to grow. Tap the small picture to shrink. How big can you go?',
+    'scale-ui-intro': 'Tap the big picture to grow. Tap the small one to shrink. Or slide along the line!',
     'scale-ui-bigger': 'Ten times bigger!',
     'scale-ui-smaller': 'Ten times smaller!',
     'scale-ui-between': 'Keep going to find the next thing.',

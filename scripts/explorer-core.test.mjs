@@ -310,8 +310,29 @@ test('cutaways: reviews and artwork', () => {
   assert.match(rect, /stroke-width="0"/);
 });
 
+test('scale: every drawing is a well-formed SVG with its own gradient ids', () => {
+  const art = load('scale-art.js').ScaleArt;
+  assert.ok(art.ids.length >= 30);
+  for (const id of art.ids) {
+    const a = art.svg({id, icon: '?'}), b = art.svg({id, icon: '?'});
+    assert.match(a, /^<svg class="scale-art" viewBox="0 0 100 100"[^>]*aria-hidden="true"/, id);
+    assert.ok(a.endsWith('</svg>'), id);
+    assert.doesNotMatch(a, /NaN|undefined|Infinity/, id);
+    for (const tag of ['g', 'defs', 'clipPath', 'radialGradient', 'linearGradient', 'pattern']) {
+      assert.equal((a.match(new RegExp('<' + tag + '\\b', 'g')) || []).length, (a.match(new RegExp('</' + tag + '>', 'g')) || []).length, id + ' ' + tag);
+    }
+    // Every url(#…) points at an id in the same drawing, and two copies never share one.
+    const ids = [...a.matchAll(/ id="([^"]+)"/g)].map(m => m[1]);
+    for (const [, ref] of a.matchAll(/url\(#([^)]+)\)/g)) assert.ok(ids.includes(ref), id + ' ' + ref);
+    for (const other of [...b.matchAll(/ id="([^"]+)"/g)].map(m => m[1])) assert.ok(!ids.includes(other), id);
+  }
+  // A checkpoint with no drawing keeps its emoji, and markup in it is never passed through.
+  assert.equal(art.has('not-drawn'), false);
+  assert.equal(art.svg({id: 'not-drawn', icon: '<b>x</b>'}, 'big'), '<span class="scale-art big scale-art-emoji">bx/b</span>');
+});
+
 test('explorer code avoids syntax newer than Safari 15', () => {
-  for (const file of ['scale-core.js', 'cutaway-core.js']) {
+  for (const file of ['scale-core.js', 'scale-art.js', 'cutaway-core.js']) {
     const text = source(file);
     assert.ok(!/\?\?=|\|\|=|&&=|\bstatic\s*\{|this\.#|=>/.test(text), file);
     assert.ok(!/\.at\(|structuredClone|replaceAll\(|\?\.|\?\?/.test(text), file);

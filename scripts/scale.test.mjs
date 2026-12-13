@@ -43,6 +43,10 @@ dataTest('every checkpoint has a name, icon, measure, source and short narration
     assert.ok(Number.isInteger(c.sig) && c.sig >= 1 && c.sig <= 5, `${c.id}.sig`);
   }
 });
+dataTest('every checkpoint has a drawing in scale-art.js', () => {
+  runInNewContext(readFileSync(new URL('../dist/scale-art.js', import.meta.url), 'utf8'), sandbox);
+  for (const c of cps) assert.ok(sandbox.ScaleArt.has(c.id), `${c.id} has no drawing`);
+});
 dataTest('displayed sizes are produced from the stored measurement, with the right units', () => {
   const size = id => core.sizeText(cps.find(c => c.id === id));
   assert.equal(size('proton'), 'about 1.7 fm');
@@ -97,7 +101,8 @@ test('the page wires the explorer into the router, navigation and the offline sh
   const html = readFileSync(new URL('../dist/index.html', import.meta.url), 'utf8');
   assert.match(html, /id="scale-explorer"/);
   assert.ok(html.indexOf('<script src="scale-core.js') > 0 && html.indexOf('<script src="scale-core.js') < html.indexOf('<script src="scale-data.js') &&
-    html.indexOf('<script src="scale-data.js') < html.indexOf('<script src="scale.js'));
+    html.indexOf('<script src="scale-data.js') < html.indexOf('<script src="scale.js') &&
+    html.indexOf('<script src="scale-art.js') > 0 && html.indexOf('<script src="scale-art.js') < html.indexOf('<script src="scale.js'));
   assert.match(html, /scale\.css/);
   assert.match(readFileSync(new URL('../dist/quiz.js', import.meta.url), 'utf8'), /#scale-explorer/);
   assert.match(readFileSync(new URL('../dist/picture-shelves.js', import.meta.url), 'utf8'), /scale-explorer/);
@@ -115,6 +120,10 @@ test('the explorer speaks with recorded clips only, through the shared narrator'
   // Only a pointer release snaps the slider, so arrow keys can step away from a checkpoint.
   assert.match(source, /addEventListener\('pointerdown', function \(\) \{ dragging = true; \}\)/);
   assert.match(source, /if \(snap && Math\.abs\(core\.logOf\(cps\[i\]\.meters\) - log\) <= 0\.25\)/);
+  // The children's slider: arrow keys and VoiceOver swipes move a whole checkpoint, and letting go lands on one.
+  assert.match(source, /id="scale-kid-slider"/);
+  assert.match(source, /kid\.addEventListener\('keydown'/);
+  assert.match(source, /if \(!kidPointer && i === kidFrom && p !== kidFrom\)/);
 });
 test('the measurement review gate needs a reviewer and date before it says the facts were checked', () => {
   const c = sandbox.ScaleCore;
