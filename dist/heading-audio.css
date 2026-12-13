@@ -41,3 +41,4 @@
 @media (prefers-reduced-motion: reduce) {
   .heading-read.is-holding .heading-audio-icon { animation:none; box-shadow:0 0 0 3px rgba(255,209,131,.85); }
 }
+.heading-read.no-recording .heading-audio-icon { opacity:.45; border-style:dashed; background:none; color:inherit; }

@@ -56,7 +56,6 @@ function enhanceHeading(heading) {
   const button = document.createElement('button');
   button.type = 'button';
   button.className = 'heading-read';
-  button.title = 'Read this heading aloud';
   const label = document.createElement('span');
   label.className = 'heading-text';
   label.append(...heading.childNodes);
@@ -69,13 +68,26 @@ function enhanceHeading(heading) {
     onDone:opened=>{ if (!opened) get('notice').textContent = 'This title is already reported. Thank you!'; }
   });
   preloadHeading?.observe(button);
+  markRecording(button);
+}
+
+// A title with nothing to play shows a faint, dashed sound icon, so a missing recording is visible.
+function markRecording(button) {
+  const text = button.querySelector('.heading-text').textContent.trim();
+  const missing = !headingRecording(button,text) && !button.parentElement.dataset.headingFallback;
+  if (button.classList.contains('no-recording')===missing && button.title) return;
+  button.classList.toggle('no-recording',missing);
+  button.title = missing ? 'No recording for this title yet' : 'Read this heading aloud';
 }
 
 function setHeadingText(heading,text) {
   const label = heading.querySelector('.heading-text');
   if ((label ?? heading).textContent===text) return;
   (label ?? heading).textContent = text;
-  if (label) preloadHeading?.observe(heading.firstElementChild);
+  if (label) {
+    preloadHeading?.observe(heading.firstElementChild);
+    markRecording(heading.firstElementChild);
+  }
   else enhanceHeading(heading);
 }
 
@@ -130,10 +142,14 @@ enhanceContainedHeadings(document.body);
 new MutationObserver(records=>{
   for (const record of records) {
     const heading = record.target instanceof Element && record.target.closest(headingSelector);
-    if (heading) enhanceHeading(heading);
+    if (heading) {
+      enhanceHeading(heading);
+      const reader = heading.querySelector(':scope > '+headingReaderSelector);
+      if (reader) markRecording(reader);
+    }
     record.addedNodes.forEach(enhanceContainedHeadings);
   }
-}).observe(document.body,{subtree:true,childList:true});
+}).observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['data-heading-route','data-heading-fallback']});
 
 // Section recordings are small and shared across the home tiles and navigation.
 document.addEventListener('DOMContentLoaded',()=>{
