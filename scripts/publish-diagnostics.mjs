@@ -26,6 +26,7 @@ export function failureReason(error) {
   if (/^Publishing API returned HTTP \d+\.$/.test(message)) return 'api_error';
   if (message==='Some submitted images could not be prepared.') return 'image_preparation';
   if (/^(Invalid|Unknown|No cards|Card needs|Use an existing|Split large)/.test(message)) return 'invalid_input';
+  if (deltaRules.some(([pattern])=>pattern.test(message))) return 'invalid_input';
   if (message==='Feature narration is incomplete.') return 'narration_missing';
   if (message==='Recorded story is outside the approved pacing.') return 'narration_pacing';
   if (message==='Workflow identity unavailable.') return 'identity_unavailable';
@@ -37,12 +38,23 @@ export function failureReason(error) {
 // Reasons a queue deployed before failureReason grew may not accept yet.
 export const newerReasons = new Set(['identity_unavailable','network_error','file_missing','narration_pacing']);
 
+// Content rules the catalog merge enforces (atlas-content-delta.mjs). Their messages end in an item ID,
+// which can name franchise material, so the log gets only the fixed label.
+const deltaRules = [
+  [/^Card is already on another shelf: /,'card ID already live on another shelf'],
+  [/^No matching section and shelf for /,'no matching section and shelf'],
+  [/^Section needs at least one card: /,'section left without cards'],
+  [/^Invalid or existing section: /,'section already exists or is invalid'],
+];
+
 // A short, fixed detail for the public log: an HTTP status, a system error code, the error's class and
 // where in this repository's scripts it was thrown. Messages, paths of content and URLs are never logged.
 export function errorDetail(error) {
   const command = commandDetail(error);
   if (command) return command;
   const parts = [];
+  const rule = deltaRules.find(([pattern])=>pattern.test(String(error?.message ?? '')))?.[1];
+  if (rule) parts.push(rule);
   const status = /^Publishing API returned HTTP (\d{3})\.$/.exec(String(error?.message ?? ''))?.[1];
   if (status) parts.push('HTTP '+status);
   if (error instanceof ActionsRequestError) parts.push(error.detail);
