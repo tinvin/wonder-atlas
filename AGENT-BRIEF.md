@@ -37,10 +37,12 @@ npm run next -- release story STORY_ID LEASE_ID "Blocked: reason"
 npm run next -- notes series /private/series-notes.json
 npm run next -- complete story STORY_ID LEASE_ID RELEASE_HASH
 npm run next -- put story STORY_ID /private/task.json
+npm run next -- remove tranche TRANCHE_ID "Superseded by ..."
 ```
 
 The task JSON needs a title and can include the brief and other planning fields.
-Notes replace only the selected scope (series, stories or features), with a
+`remove` deletes only planned, unclaimed tasks, needs a reason and logs it in
+the roadmap's `removed` list; claimed and finished tasks are refused. Notes replace only the selected scope (series, stories or features), with a
 concurrency check; retrieve the current notes before editing. Release a blocked
 claim promptly with a short reason; the task becomes available again.
 

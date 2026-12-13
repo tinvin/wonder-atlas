@@ -868,6 +868,26 @@ test('scoped roadmap notes retain other scopes and release reasons',async()=>{
   assert.equal(result.items[0].lease,undefined);
 });
 
+test('roadmap removal needs a reason and refuses claimed or finished tasks',async()=>{
+  const {request,writer,reader,bucket}=await fixture();
+  const post=(path,value,token)=>request(path,{method:'POST',body:JSON.stringify(value),token});
+  const a={kind:'tranche',id:'old-a'},b={kind:'tranche',id:'old-b'},c={kind:'tranche',id:'old-c'};
+  await post('roadmap/seed',{items:[a,b,c].map(x=>({...x,title:x.id,status:'planned'})),notes:{}});
+  assert.equal((await post('roadmap/remove',{...a,reason:'Superseded'},reader)).status,403);
+  assert.equal((await post('roadmap/remove',a)).status,422);
+  const {lease}=await (await post('roadmap/claim',b)).json();
+  assert.equal((await post('roadmap/remove',{...b,reason:'Superseded'})).status,409);
+  const release='3'.repeat(64);
+  await bucket.put('browser/v1/releases/'+release,'{}');
+  await post('roadmap/complete',{...b,lease:lease.id,release});
+  assert.equal((await post('roadmap/remove',{...b,reason:'Superseded'})).status,409);
+  assert.equal((await post('roadmap/remove',{...a,reason:'Superseded'})).status,200);
+  assert.equal((await post('roadmap/remove',{...a,reason:'Superseded'})).status,404);
+  const result=await (await request('roadmap')).json();
+  assert.deepEqual(result.items.map(x=>x.id),['old-b','old-c']);
+  assert.equal(result.removed[0].id,'old-a');
+});
+
 test('maintainer cancellation is terminal and preserves source',async()=>{
   const {request,writer,bucket}=await fixture();
   const body=JSON.stringify({kind:'card',name:'river.md',source:'example'});

@@ -23,7 +23,7 @@ export async function roadmapOperation(store, credential, action, input) {
     check(await store.put(key,JSON.stringify(input),null),409,'Roadmap is already initialized.');
     return {items:input.items.length};
   }
-  check(['claim','renew','release','complete','put','notes'].includes(action),404,'Unknown roadmap operation.');
+  check(['claim','renew','release','complete','put','remove','notes'].includes(action),404,'Unknown roadmap operation.');
   const {kind,id,lease,release,item,reason,scope,notes,expected} = input ?? {};
   if (action === 'notes') {
     check(['series','stories','features'].includes(scope) && notes && typeof notes==='object' && !Array.isArray(notes) &&
@@ -53,6 +53,14 @@ export async function roadmapOperation(store, credential, action, input) {
         409,'Only available tasks can be edited.');
       const {lease:ignored,...fields} = item;
       task = {...fields,kind,id,status:'planned'};
+    } else if (action==='remove') {
+      check(task,404,'Roadmap task unavailable.');
+      check(available(task),409,'Only planned, unclaimed tasks can be removed.');
+      check(typeof reason==='string' && reason.trim() && reason.length<=1000,422,'Supply a short removal reason.');
+      plan.items.splice(index,1);
+      (plan.removed ??= []).push({kind,id,title:task.title,reason:reason.trim(),by:credential.id,at:new Date(now).toISOString()});
+      if (await store.put(key,JSON.stringify(plan),object.version)) return {removed:{kind,id}};
+      continue;
     } else {
       check(task,404,'Roadmap task unavailable.');
       if (action==='claim') {

@@ -8,6 +8,7 @@ import {loadRoadmap} from './roadmap.mjs';
 const usage = 'npm run next -- [story|tranche|feature] [id] [--no-claim]\n' +
   'npm run next -- <renew|release|complete> <kind> <id> <lease-id> [browser-release-id]\n' +
   'npm run next -- put <kind> <id> <task.json>\n' +
+  'npm run next -- remove <kind> <id> <reason>   (planned, unclaimed tasks only)\n' +
   'npm run next -- notes <series|stories|features> <notes.json>\n' +
   'npm run next -- seed <private-checkout>';
 const kinds = ['story','tranche','feature'];
@@ -36,6 +37,8 @@ try {
       result = await post('seed',{items,notes:{series,stories:storyNotes,features:featureNotes}});
     } else if (command==='put' && kinds.includes(target) && id && lease && args.length===4) {
       result = await post('put',{kind:target,id,item:JSON.parse(await readFile(lease,'utf8'))});
+    } else if (command==='remove' && kinds.includes(target) && id && lease && args.length===4) {
+      result = await post('remove',{kind:target,id,reason:lease});
     } else if (['renew','release','complete'].includes(command) && kinds.includes(target) && id && lease) {
       result = await post(command,{kind:target,id,lease,...(command==='release' ? {reason:release} : {release})});
     } else if (command==='notes' && ['series','stories','features'].includes(target) && id && args.length===3) {
