@@ -868,6 +868,27 @@ test('scoped roadmap notes retain other scopes and release reasons',async()=>{
   assert.equal(result.items[0].lease,undefined);
 });
 
+test('roadmap removal keeps a tombstone and spares claimed or finished tasks',async()=>{
+  const {request,writer,reader}=await fixture();
+  const post=(operation,value,token)=>request('roadmap/'+operation,{method:'POST',body:JSON.stringify(value),token});
+  const items=['spare','taken','extra'].map(id=>({kind:'tranche',id,title:id,status:'planned'}));
+  await post('seed',{items,notes:{}});
+  await post('claim',{kind:'tranche',id:'taken'},writer);
+  const drop={kind:'tranche',id:'extra',reason:'Duplicate of spare'};
+  assert.equal((await post('remove',drop,reader)).status,403);
+  assert.equal((await post('remove',{kind:'tranche',id:'extra'},writer)).status,422);
+  assert.equal((await post('remove',{kind:'tranche',id:'taken',reason:'x'},writer)).status,409);
+  assert.equal((await post('remove',{kind:'story',id:'extra',reason:'x'},writer)).status,404);
+  assert.equal((await post('remove',drop,writer)).status,200);
+  assert.equal((await post('remove',drop,writer)).status,404);
+  const plan=await (await request('roadmap')).json();
+  assert.deepEqual(plan.items.map(item=>item.id),['spare','taken']);
+  assert.equal(plan.removed[0].id,'extra');
+  assert.equal(plan.removed[0].removed.reason,'Duplicate of spare');
+  assert.equal((await post('claim',{kind:'tranche'},writer)).status,200);
+  assert.equal((await post('claim',{kind:'tranche'},writer)).status,404);
+});
+
 test('maintainer cancellation is terminal and preserves source',async()=>{
   const {request,writer,bucket}=await fixture();
   const body=JSON.stringify({kind:'card',name:'river.md',source:'example'});
