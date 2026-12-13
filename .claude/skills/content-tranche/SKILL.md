@@ -146,6 +146,9 @@ working directory: they quote content and readers' free text.
 >   source, never loop. Before shipping, check that every image URL downloads:
 >   one bad picture fails the whole job.
 > - relatedWorlds must name existing sections; use the closest one.
+> - Card packs: export the live tree first. If every topic is already a live
+>   card, do not re-ship: `complete` with the current live release and report
+>   `DONE-DUPLICATE`. If only some are live, write the missing ones only.
 > - Publisher: dispatch only if no `atlas-content` run is in progress (a run
 >   drains the whole queue). If a job fails, copy its `failed at` log line into
 >   the report, `cancel` the job and `release` the lease.

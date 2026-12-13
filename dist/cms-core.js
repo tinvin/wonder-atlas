@@ -363,6 +363,48 @@
       image: path(r.image), audio: path(r.narration), route: route};
   }
 
-  root.CmsCore = {TYPES: TYPES, build: build, filter: filter, sort: sort, coverage: coverage, counts: counts, words: words,
+  // Roadmap items (GET /api/atlas-content/roadmap) as rows, in claim order, with a check against the
+  // live content: a card tranche's section and a story's ID are live once delivered.
+  function roadmap(plan, rows, now) {
+    now = now || Date.now();
+    var sections = {}, stories = {}, items = {};
+    (rows || []).forEach(function (r) {
+      if (r.type === 'card') sections[r.section] = (sections[r.section] || 0) + 1;
+      if (r.type === 'story') stories[r.id] = r;
+      items[r.type + ':' + r.id] = r;
+    });
+    var position = {};
+    return ((plan && plan.items) || []).map(function (t) {
+      if (t.status !== 'finished') position[t.kind] = (position[t.kind] || 0) + 1;
+      var claimed = t.status === 'planned' && t.lease && t.lease.expiresAt > now;
+      var status = t.status === 'finished' ? 'finished' : claimed ? 'claimed' : t.status === 'planned' ? 'planned' : String(t.status || '');
+      var fix = t.fixes && t.fixes.target;
+      var liveCount = 0, target = '';
+      if (fix) {
+        target = (t.fixes.kind || '') + ':' + fix;
+        liveCount = items[target] ? 1 : 0;
+      } else if (t.kind === 'tranche' && t.sectionId) {
+        target = 'section:' + t.sectionId;
+        liveCount = sections[t.sectionId] || 0;
+      } else if (t.kind === 'story') {
+        target = 'story:' + t.id;
+        liveCount = stories[t.id] ? 1 : 0;
+      }
+      var topics = Array.isArray(t.topics) ? t.topics.length : 0;
+      var live = !target ? '' : liveCount ? (t.kind === 'tranche' && !fix ? liveCount + ' cards' : 'live') : 'not live';
+      var check = '';
+      if (target && status === 'finished' && !liveCount && !fix) check = 'finished but not live';
+      if (target && status !== 'finished' && liveCount && !fix && t.kind === 'story') check = 'already live';
+      return {
+        kind: t.kind, id: t.id, title: t.title || t.id, status: status, position: status === 'finished' ? 0 : position[t.kind],
+        category: t.category || t.series || t.parent || '', section: t.sectionId || '', priority: t.priority || '',
+        pitch: t.pitch || '', note: t.note || '', topics: topics, live: live, liveCount: liveCount, target: target, check: check,
+        holder: claimed ? t.lease.holder : '', expiresAt: claimed ? new Date(t.lease.expiresAt).toISOString() : '',
+        lastRelease: t.lastRelease || null, releaseId: t.releaseId || '', available: status === 'planned', raw: t
+      };
+    });
+  }
+
+  root.CmsCore = {roadmap: roadmap, TYPES: TYPES, build: build, filter: filter, sort: sort, coverage: coverage, counts: counts, words: words,
     flagKind: flagKind, attachFlags: attachFlags, flagReport: flagReport};
 })(typeof window !== 'undefined' ? window : globalThis);

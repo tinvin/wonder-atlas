@@ -344,7 +344,8 @@ test('features play recorded clips only: no device voice and no text-only mode',
   const publisher = read('scripts/atlas-actions-publish.mjs');
   assert.match(publisher, /featureLines\(\{passportStore,taxonomy:sources\.taxonomy,sections:sources\.sections,data:sources\.data\}\)/);
   assert.match(publisher, /throw new Error\('Feature narration is incomplete\.'\)/);
-  assert.ok(read('dist/index.html').indexOf('<script src="feature-voice.js">') < read('dist/index.html').indexOf('<script src="reading-ui.js">'));
+  assert.doesNotMatch(read('dist/index.html'), /(?:src|href)="reading-|id="learn-to-read"/);
+  assert.doesNotMatch(read('dist/picture-shelves.js'), /learn-to-read/);
 });
 
 test('every line the features play by id is a recorded feature line', () => {

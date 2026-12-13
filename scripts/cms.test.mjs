@@ -233,3 +233,34 @@ test('flags from the content manager match rows, pass validation, and skip reade
   assert.equal(owned.note, 'Owner note');
   assert.ok(listed.flags.filter(flag => flag.target.startsWith('reader-')).every(flag => flag.owner === undefined));
 });
+
+test('the roadmap moves available tasks to set claim order, and lists tasks against live content', async () => {
+  const {roadmapOperation} = await import('../worker/content-store/roadmap.mjs');
+  const {r2Store} = await import('../worker/content-store/r2.mjs');
+  const store = r2Store(new MemoryBucket());
+  const admin = {id: 'editor', scopes: ['read', 'write', 'maintain']};
+  await roadmapOperation(store, admin, 'seed', {items: [
+    {kind: 'story', id: 's1', title: 'One', status: 'finished'},
+    {kind: 'story', id: 's2', title: 'Two', status: 'planned'},
+    {kind: 'story', id: 's3', title: 'Three', status: 'planned'},
+    {kind: 'tranche', id: 't1', title: 'Alpha cards', status: 'finished', sectionId: 'alpha', topics: ['A', 'B']},
+    {kind: 'tranche', id: 't2', title: 'Gone cards', status: 'finished', sectionId: 'gone'}]});
+  await assert.rejects(roadmapOperation(store, {id: 'r', scopes: ['read']}, 'move', {kind: 'story', id: 's3', to: 'top'}), /write scope/);
+  await assert.rejects(roadmapOperation(store, admin, 'move', {kind: 'story', id: 's3', to: 'middle'}), /top or bottom/);
+  await assert.rejects(roadmapOperation(store, admin, 'move', {kind: 'story', id: 's1', to: 'top'}), /Only available/);
+  await roadmapOperation(store, admin, 'move', {kind: 'story', id: 's3', to: 'top'});
+  assert.equal((await roadmapOperation(store, admin, 'claim', {kind: 'story'})).id, 's3');
+  await roadmapOperation(store, admin, 'move', {kind: 'story', id: 's2', to: 'bottom'});
+  const plan = await roadmapOperation(store, admin, 'list');
+  assert.equal(plan.items.at(-1).id, 's2');
+
+  const rows = C.build({sections: sections(), taxonomy, stories: [story('s1')]});
+  const road = C.roadmap(plan, rows);
+  const byId = Object.fromEntries(road.map(row => [row.id, row]));
+  assert.deepEqual([byId.s3.status, byId.s3.holder], ['claimed', 'editor']);
+  assert.equal(byId.s3.available, false);
+  assert.deepEqual([byId.s2.status, byId.s2.available, byId.s2.position], ['planned', true, 2]);
+  assert.deepEqual([byId.s1.live, byId.s1.check], ['live', '']);
+  assert.deepEqual([byId.t1.live, byId.t1.topics], ['3 cards', 2]);
+  assert.deepEqual([byId.t2.live, byId.t2.check], ['not live', 'finished but not live']);
+});

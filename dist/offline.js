@@ -33,7 +33,7 @@ function watchUpdates(registration){
  function safeToReload(){
   // These views keep progress in memory, including when a story is paused or being scrubbed.
   if(location.hash.indexOf('#story/')===0||
-   document.querySelector('#quiz:not([hidden]), #learn-to-read.reading-active:not([hidden]), #exhibit:not([hidden]), dialog[open]'))return false;
+   document.querySelector('#quiz:not([hidden]), #exhibit:not([hidden]), dialog[open]'))return false;
   return !Array.prototype.some.call(document.querySelectorAll('audio, video'),function(media){
    return !media.paused&&!media.ended;
   });

@@ -201,6 +201,9 @@ async function restoreExport(source, directory) {
     if (record.id !== id) throw new Error('Revision record mismatch for ' + id);
     const document = record.document;
     if (document?.kind !== 'legacy') continue;
+    // The legacy pronunciation record stores inline catalog metadata, not a file.
+    if (id === 'publisher-pronunciation' && Array.isArray(document.data?.entries) &&
+        document.media.length === 0) continue;
     const path = document.data?.path;
     if (typeof path !== 'string') throw new Error('Legacy path missing for ' + id);
     const relative = path.startsWith('/') ? 'dist' + path : path;
