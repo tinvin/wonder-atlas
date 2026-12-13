@@ -5,7 +5,7 @@ const key = (kind,id) => publisherBase+kind+'/'+id;
 const stages = ['start','read-job','read-release','prepare-card','prepare-story','prepare-structure','prepare-quiz','prepare-reading',
   'prepare-narration','images','narration-cache','narration-setup','narration','narration-upload','publish','verify-narration','complete-job'];
 const reasons = ['timeout','command_failed','api_error','invalid_input','image_preparation','narration_missing',
-  'identity_unavailable','network_error','file_missing','unexpected'];
+  'identity_unavailable','network_error','file_missing','narration_pacing','unexpected'];
 export const publisherKinds = ['card','story','structure','quiz','reading','narration'];
 
 const validId = id => check(typeof id==='string' && digestPattern.test(id),400,'Invalid publishing job ID.');

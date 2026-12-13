@@ -8,7 +8,7 @@ import {createHash} from 'node:crypto';
 import {publishContent} from './atlas-publish-content.mjs';
 import {publishQuiz, readQuiz} from './atlas-quiz.mjs';
 import {publishReading, readReading} from './atlas-reading.mjs';
-import {errorDetail, failureReason, newerReasons} from './publish-diagnostics.mjs';
+import {ActionsRequestError, errorDetail, failureReason, newerReasons} from './publish-diagnostics.mjs';
 import {readPack, readStory} from './sources.mjs';
 import {cardSpeech, headingSpeech, sectionSpeech, recordingInput, speechHash, speechPlans, storyNarrationHash, storySpeech} from './narration-text.mjs';
 import {legacyNarration} from './supplemental-narration.mjs';
@@ -33,20 +33,33 @@ let identity, refreshAt = 0;
 function actionsRequest(job) {
   return async (route,{method='GET',body,headers={},missing=false,timeoutMs}={})=>{
     if (Date.now()>=refreshAt) {
+      if (!process.env.ACTIONS_ID_TOKEN_REQUEST_URL || !process.env.ACTIONS_ID_TOKEN_REQUEST_TOKEN) {
+        throw new Error('Workflow identity unavailable.');
+      }
       const url = new URL(process.env.ACTIONS_ID_TOKEN_REQUEST_URL);
       url.searchParams.set('audience',origin+'/atlas-release');
       const result = await fetch(url,{...fetchOptions(timeoutMs),headers:{
         authorization:'Bearer '+process.env.ACTIONS_ID_TOKEN_REQUEST_TOKEN
       }});
-      if (!result.ok) throw new Error('Workflow identity unavailable.');
-      identity = (await result.json()).value;
+      const token = result.ok ? (await result.json().catch(()=>null))?.value : null;
+      if (typeof token!=='string' || !token) {
+        throw new ActionsRequestError('Workflow identity unavailable.','GitHub identity','GET',result);
+      }
+      identity = token;
       refreshAt = Date.now()+3*60*1000;
     }
     const url = new URL('/api/atlas-actions/'+route,origin);
     if (job) url.searchParams.set('job',job);
     const response = await fetch(url,{...fetchOptions(timeoutMs),method,body,headers:{...headers,authorization:'Bearer '+identity}});
     if (missing && response.status===404) return null;
-    if (!response.ok) throw new Error('Publishing API returned HTTP '+response.status+'.');
+    if (!response.ok) {
+      const [resource,id,action] = route.split('/');
+      const name = ['queue','narration','pronunciation','browser-release','browser-preview','blobs','records'].includes(resource)
+        ? resource : 'publisher';
+      const operation = name + (name==='queue' && id ? action==='progress' ? '/job/progress' : '/job'
+        : name==='records' && action==='media' ? '/media' : '');
+      throw new ActionsRequestError('Publishing API returned HTTP '+response.status+'.',operation,method,response);
+    }
     return response;
   };
 }
@@ -227,7 +240,12 @@ async function storyAudio(folder,dist,story,texts,files) {
     scene.end = duration;
   }
   if (duration<story.durationRange[0] || duration>story.durationRange[1] ||
-      duration/story.scenes.length>25) throw new Error('Recorded story is outside the approved pacing.');
+      duration/story.scenes.length>25) {
+    // Numbers only: enough to fix the story's length without logging any of its text.
+    console.error('recorded story',Math.round(duration),'s for',story.scenes.length,'scenes;',
+      'allowed',story.durationRange.join('-'),'s and at most 25 s a scene');
+    throw new Error('Recorded story is outside the approved pacing.');
+  }
   for (const chapter of story.chapters) chapter.start = story.scenes.find(scene=>scene.chapter===chapter.id).start;
   const input = join(folder,'story.pcm');
   const audio = join(folder,'story.mp3');
@@ -365,11 +383,11 @@ export async function publishJob(id) {
     try {
       await request('queue/'+id+'/progress',{method:'POST',
         body:JSON.stringify({stage,status,reason}),headers:jsonHeaders,timeoutMs:10000});
-    } catch {
+    } catch (error) {
       // A queue not yet deployed with the newer reasons refuses them: report the generic one instead.
       if (newerReasons.has(reason)) return progress(status,'unexpected');
       // A progress write must never stop content publication (including during a rolling deploy).
-      console.warn(id,'progress unavailable',stage);
+      console.warn(id,'progress unavailable',stage,errorDetail(error));
     }
   };
   const report=async next=>{

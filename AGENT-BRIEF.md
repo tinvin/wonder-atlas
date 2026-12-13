@@ -138,6 +138,13 @@ The status includes the current stage, run URL, attempt, timestamps, sanitized
 failure reason and release hash when published. A failed job remains queued for
 retry; an interrupted run is detected from GitHub when available.
 
+If an agent command fails before a queue receipt exists, run
+`npm run storage -- diagnostics` with your usual Site origin and read
+credential. The report shows the Worker build, R2 reads and queue listing,
+the content and frontend pointers, your scopes, and publishing configuration.
+See [agent service diagnostics](docs/atlas-storage.md#agent-service-diagnostics)
+for comparing the Worker with Git and tracing a failed workflow request.
+
 Retry requires write and review scopes and requests the production
 [publisher workflow](https://github.com/tinvin/wonder-atlas/actions/workflows/atlas-content.yml)
 with the same hash. The named job runs first, then the rest of the queue. If dispatch is unavailable, use GitHub's Run workflow with

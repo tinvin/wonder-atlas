@@ -7,7 +7,7 @@ import {resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
 
 const inputs = ['worker', '.openai/hosting.json', 'scripts/package-worker.mjs',
-  'scripts/offline-shell.mjs', 'package-lock.json', 'npm-shrinkwrap.json',
+  'scripts/offline-shell.mjs', 'scripts/worker-revision.mjs', 'package-lock.json', 'npm-shrinkwrap.json',
   'pnpm-lock.yaml', 'yarn.lock', 'bun.lock', 'bun.lockb'];
 const packageKeys = ['type', 'main', 'exports', 'imports', 'engines', 'packageManager',
   'dependencies', 'optionalDependencies', 'peerDependencies', 'devDependencies', 'overrides'];

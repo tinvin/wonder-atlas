@@ -6,6 +6,8 @@ import {adoptLegacy} from './adopt.mjs';
 import {listRemoved, removeContent} from './cms.mjs';
 import {publisherStatus, publisherSource, publisherList, enqueuePublisher, publisherCancel} from './publisher-queue.mjs';
 
+import {serviceFailure, serviceStatus} from '../diagnostics.mjs';
+
 const prefix = '/api/atlas-content/';
 const json = (data, status = 200, headers = {}) => Response.json(data, {
   status, headers: {'cache-control': 'private, no-store', 'x-content-type-options': 'nosniff', ...headers}
@@ -148,6 +150,10 @@ export async function contentApi(request, env, readShell, trustedAgent, queueAct
       check(html.ok && source.ok, 503, 'Current browser shell unavailable.');
       new BrowserProjection(storage,catalog).verifyShell(await html.text(),await source.text(),files);
     };
+    if (resource === 'diagnostics' && segments.length === 1 && method === 'GET') {
+      allow(credential, 'read');
+      return json({...await serviceStatus(env), scopes: allScopes.filter(scope => credential.scopes.includes(scope))});
+    }
     if (resource === 'roadmap' && segments.length <= 2 &&
       (method === 'GET' && !id || method === 'POST' && id)) {
       const limit = id==='seed' ? 6*1024*1024 : 512*1024;
@@ -292,9 +298,11 @@ export async function contentApi(request, env, readShell, trustedAgent, queueAct
     }
     return json({error: 'Unknown content route.'}, 404);
   } catch (error) {
-    if (error instanceof ContentError) return json({error: error.message}, error.status);
+    if (error instanceof ContentError) {
+      if (error.status === 503) return serviceFailure(request, error.message, 'storage_read_failed');
+      return json({error: error.message}, error.status);
+    }
     if (error instanceof SyntaxError) return json({error: 'Invalid JSON.'}, 400);
-    console.error('Atlas content-store operation failed.', error?.name);
-    return json({error: 'Content storage unavailable.'}, 503);
+    return serviceFailure(request, 'Content storage unavailable.', 'content_operation_failed');
   }
 }

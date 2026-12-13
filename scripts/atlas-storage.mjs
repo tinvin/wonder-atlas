@@ -2,6 +2,8 @@ import {createHash, randomUUID} from 'node:crypto';
 import {mkdir, readFile, realpath, rename, stat, writeFile} from 'node:fs/promises';
 import {resolve, dirname, extname, sep} from 'node:path';
 import {fileURLToPath} from 'node:url';
+import {requestReference} from './publish-diagnostics.mjs';
+import {workerRevision} from './worker-revision.mjs';
 import {BrowserProjection, contentPath, maxBrowserChanges} from '../worker/content-store/browser.mjs';
 
 const digest = bytes => createHash('sha256').update(bytes).digest('hex');
@@ -79,17 +81,30 @@ async function writeAtomic(path, bytes) {
 }
 
 export function client(origin, token) {
+  if (!origin) throw new Error('Set ATLAS_SITE_ORIGIN or supply an HTTPS origin.');
   const url = new URL(origin);
   const local = url.protocol === 'http:' && ['127.0.0.1', '[::1]'].includes(url.hostname);
   if ((!local && url.protocol !== 'https:') || url.username || url.password ||
       url.pathname !== '/' || url.search || url.hash) throw new Error('Supply an HTTPS origin.');
   if (!/^[A-Za-z0-9_-]{43}$/.test(token ?? '')) throw new Error('Set ATLAS_CONTENT_TOKEN to a 43-character base64url token (where a proxy injects the credential, any placeholder of that shape works).');
-  return async (path, {method = 'GET', body, headers = {}, missing = false} = {}) => {
+  return async (path, {method = 'GET', body, headers = {}, missing = false, signal} = {}) => {
     const response = await fetch(new URL('/api/atlas-content/' + path, url), {
-      method, body, redirect: 'error', headers: {...headers, authorization: 'Bearer ' + token}
+      method, body, signal, redirect: 'error', headers: {...headers, authorization: 'Bearer ' + token}
     });
     if (missing && response.status === 404) return null;
-    if (!response.ok) throw new Error(method + ' ' + path + ' failed with ' + response.status + '.');
+    if (!response.ok) {
+      const detail = {
+        401: 'Check the agent credential and expiry.',
+        403: 'Check agent scopes.',
+        404: 'Check the route and deployed Worker version.',
+        409: 'Read the current state before retrying.',
+        412: 'Read the latest record and ETag before retrying.',
+        428: 'Supply a write precondition.',
+        503: 'Check Worker and R2 diagnostics.'
+      }[response.status];
+      throw new Error(method + ' ' + path + ' failed with HTTP ' + response.status +
+        requestReference(response) + '.' + (detail ? ' ' + detail : ''));
+    }
     return response;
   };
 }
@@ -300,7 +315,20 @@ export async function importFiles(request, manifest, directory, browser = false,
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) try {
   const [command, origin, source, directory, extra] = process.argv.slice(2);
-  if (command === 'audit' && origin && !source) {
+  if (command === 'diagnostics' && !directory && !extra) {
+    const expected = source ? workerRevision('.', source) : null;
+    const request = client(origin ?? process.env.ATLAS_SITE_ORIGIN, process.env.ATLAS_CONTENT_TOKEN);
+    const response = await request('diagnostics', {signal: AbortSignal.timeout(15000)});
+    const report = await response.json().catch(() => null);
+    if (!report?.configuration || !report.queue || !report.content || !report.frontend) {
+      throw new Error('Expected an Atlas diagnostics report. Check the origin and deployed Worker version.');
+    }
+    const comparison = expected && {expected, state: !report.worker ? 'unknown'
+      : report.worker.fingerprint === expected.fingerprint ? 'match' : 'different'};
+    console.log(JSON.stringify({...report, ...(comparison && {comparison})}, null, 2));
+    if ([report.queue, report.content, report.frontend].some(probe => probe.state !== 'ok') ||
+        comparison && comparison.state !== 'match') process.exitCode = 1;
+  } else if (command === 'audit' && origin && !source) {
     console.log(JSON.stringify(await auditBrowser(resolve(origin))));
   } else if (command === 'verify-shell' && origin && source && directory && !extra) {
     const request = client(origin, process.env.ATLAS_CONTENT_TOKEN);
@@ -311,7 +339,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     console.log(JSON.stringify(await restoreExport(resolve(origin),resolve(source))));
   } else {
     if (!['export', 'import', 'stage'].includes(command) || !origin || !source || !directory || extra) {
-      throw new Error('Usage: node scripts/atlas-storage.mjs audit <shell-directory>, verify-shell <origin> <packaged-shell-directory> <core-data-file>, verify-export <export>, restore <export> <destination>, or import|stage|export <origin> <manifest-file|backup-id> <directory>');
+      throw new Error('Usage: node scripts/atlas-storage.mjs diagnostics [<origin> [<git-ref>]], audit <shell-directory>, verify-shell <origin> <packaged-shell-directory> <core-data-file>, verify-export <export>, restore <export> <destination>, or import|stage|export <origin> <manifest-file|backup-id> <directory>');
     }
     const request = client(origin, process.env.ATLAS_CONTENT_TOKEN);
     const result = command === 'export'
