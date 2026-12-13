@@ -15,7 +15,7 @@ the public-content checks; this skill only adds the loop.
 |---|---|---|
 | `UNIT` | `story` | One roadmap item per unit. Alternative: `images:N` = a pack of N images (use `npm run next -- tranche`). |
 | `TRANCHE_UNITS` | 1 | Units per tranche, run before stopping. |
-| `PARALLELISM` | 2 | Workers running at once. Claims are leased, so workers never collide; each extra worker multiplies spend. |
+| `PARALLELISM` | 3 | Workers running at once. Claims are leased, so workers never collide; each extra worker multiplies spend. |
 | `WORKER_MODEL` | `haiku` | Model for workers. Pack front matter `model:` must be the real ID (`claude-haiku-5-5`). |
 | `AUTO_CONTINUE` | true | Keep refilling worker slots as each finishes until the roadmap is empty or a stop condition (step 4) hits. |
 | `MAX_TRANCHES` | unlimited | Hard cap per invocation; the user can say "stop" at any time. |
