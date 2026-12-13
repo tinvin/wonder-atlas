@@ -15,6 +15,7 @@
     <button role="tab" data-tab="items" aria-selected="true">Items</button>
     <button role="tab" data-tab="coverage">Coverage</button>
     <button role="tab" data-tab="flags">Flags <span id="flag-count" class="badge" hidden></span></button>
+    <button role="tab" data-tab="roadmap">Roadmap</button>
     <button role="tab" data-tab="removed">Removed</button>
   </nav>
   <span id="release" class="muted"></span>
@@ -76,6 +77,30 @@
   <div id="flag-list"></div>
 </section>
 
+<section id="tab-roadmap" class="tab" hidden>
+  <form id="road-filters" class="filters" autocomplete="off">
+    <input id="road-q" type="search" placeholder="Search roadmap titles, pitches, notes, IDs…" aria-label="Search the roadmap">
+    <select id="road-kind" aria-label="Kind"><option value="">All kinds</option><option value="story">Stories</option><option value="tranche">Card tranches</option><option value="feature">Features</option></select>
+    <select id="road-status" aria-label="Status"><option value="open">Open (planned or claimed)</option><option value="planned">Planned</option><option value="claimed">Claimed</option><option value="finished">Finished</option><option value="">All</option></select>
+    <select id="road-check" aria-label="Checks"><option value="">Any check</option><option value="flag">Fixes from flags</option><option value="problem">Needs a look</option></select>
+    <button id="road-add" type="button">＋ Add item</button>
+  </form>
+  <div id="road-totals" class="totals"></div>
+  <div class="table-wrap">
+    <table id="road-table">
+      <thead><tr>
+        <th data-sort="position" title="Claim order: agents take the first available item of a kind">#</th>
+        <th data-sort="kind">Kind</th><th data-sort="title">Title</th><th data-sort="status">Status</th>
+        <th data-sort="category">Category</th><th data-sort="section">Section</th><th data-sort="topics">Topics</th>
+        <th data-sort="live">Live</th><th data-sort="check">Check</th>
+      </tr></thead>
+      <tbody></tbody>
+    </table>
+  </div>
+  <details class="road-extra"><summary>Planning notes</summary><pre id="road-notes"></pre></details>
+  <details class="road-extra"><summary>Removed from the roadmap <span id="road-removed-count" class="muted"></span></summary><div id="road-removed"></div></details>
+</section>
+
 <section id="tab-removed" class="tab" hidden>
   <p class="muted">Every removal is logged privately with the full items, so anything can be restored by republishing it.</p>
   <div id="removals"></div>
@@ -112,6 +137,32 @@
     </fieldset>
     <label>Note for the fixer (optional) <input id="flag-note" maxlength="300" placeholder="What should change?"></label>
     <menu><button value="cancel" class="ghost">Cancel</button><button value="flag">Flag</button></menu>
+  </form>
+</dialog>
+
+<dialog id="road-dialog">
+  <form method="dialog" id="road-form">
+    <h2 id="road-dialog-title">Add to the roadmap</h2>
+    <div class="grid2">
+      <label>Kind <select id="rd-kind"><option value="story">Story</option><option value="tranche">Card tranche</option><option value="feature">Feature</option></select></label>
+      <label>ID <input id="rd-id" required pattern="[a-z0-9][a-z0-9_-]{0,95}" placeholder="lowercase-with-dashes"></label>
+    </div>
+    <label>Title <input id="rd-title" required maxlength="200"></label>
+    <label>Pitch <textarea id="rd-pitch" rows="3" placeholder="What it covers, for the author"></textarea></label>
+    <div class="grid2">
+      <label>Category <input id="rd-category" placeholder="e.g. nature"></label>
+      <label>Priority <input id="rd-priority" placeholder="optional"></label>
+    </div>
+    <div class="grid2 tranche-only">
+      <label>Section ID <input id="rd-section" pattern="[a-z0-9][a-z0-9-]{0,95}"></label>
+      <label>Parent route <input id="rd-parent" placeholder="e.g. nature"></label>
+    </div>
+    <label class="tranche-only">Topics, one per line <textarea id="rd-topics" rows="4"></textarea></label>
+    <label>Note for the author <textarea id="rd-note" rows="2"></textarea></label>
+    <label><input type="checkbox" id="rd-top"> Put it next in line (top of the queue)</label>
+    <p class="muted small">Other fields of an existing item are kept as they are.</p>
+    <p id="road-error" class="status error"></p>
+    <menu><button value="cancel" class="ghost" formnovalidate>Cancel</button><button value="save" id="road-save">Save</button></menu>
   </form>
 </dialog>
 

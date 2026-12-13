@@ -20,6 +20,14 @@ owner's (`owner: true`), skip the readers' daily limit, and are not second-guess
 flags show on their rows (the "flagged" issue filter) and in the Flags tab, where they can be
 dismissed. "← Atlas" returns to the app.
 
+The **Roadmap** tab (editor key) lists every roadmap item in claim order, with search and kind,
+status and check filters. Each item shows whether its content is live: a card tranche's section and
+card count, a story's ID, or a fix's target. "Needs a look" lists finished items that are not live
+and stories still open although they are live. Planned, unclaimed items can be added, edited (other
+fields are kept), moved to the top or bottom of the queue, or removed with a reason. Agents claim
+the first available item of a kind, so position is priority: `POST /api/atlas-content/roadmap/move`
+with `{"kind","id","to":"top"|"bottom"}`, or `npm run next -- move <kind> <id> <top|bottom>`.
+
 Cards and stories can be removed there with an editor key (a content API credential with `write` and
 `review`). The page calls `POST /api/atlas-content/cms/remove` with
 `{"expected":"<live release ID>","kind":"card"|"story","ids":[...],"reason":"optional"}`, which

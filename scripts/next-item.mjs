@@ -9,6 +9,7 @@ const usage = 'npm run next -- [story|tranche|feature] [id] [--no-claim]\n' +
   'npm run next -- <renew|release|complete> <kind> <id> <lease-id> [browser-release-id]\n' +
   'npm run next -- put <kind> <id> <task.json>\n' +
   'npm run next -- remove <kind> <id> <reason>\n' +
+  'npm run next -- move <kind> <id> <top|bottom>\n' +
   'npm run next -- notes <series|stories|features> <notes.json>\n' +
   'npm run next -- seed <private-checkout>';
 const kinds = ['story','tranche','feature'];
@@ -39,6 +40,8 @@ try {
       result = await post('put',{kind:target,id,item:JSON.parse(await readFile(lease,'utf8'))});
     } else if (command==='remove' && kinds.includes(target) && id && lease && args.length===4) {
       result = await post('remove',{kind:target,id,reason:lease});
+    } else if (command==='move' && kinds.includes(target) && id && ['top','bottom'].includes(lease) && args.length===4) {
+      result = await post('move',{kind:target,id,to:lease});
     } else if (['renew','release','complete'].includes(command) && kinds.includes(target) && id && lease) {
       result = await post(command,{kind:target,id,lease,...(command==='release' ? {reason:release} : {release})});
     } else if (command==='notes' && ['series','stories','features'].includes(target) && id && args.length===3) {

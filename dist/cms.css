@@ -95,3 +95,19 @@ dialog input#flag-note{width:100%;margin:.3rem 0 .6rem}
 .flag .note{margin:.2rem 0 0}
 .flag .actions{display:flex;gap:.4rem;flex:none}
 .flag.owner{border-left:4px solid var(--accent)}
+.road-extra{margin:.8rem 0}
+.road-extra summary{cursor:pointer;color:var(--muted)}
+.road-extra pre{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:.6rem;overflow:auto;font-size:12px;max-height:24rem;white-space:pre-wrap}
+.status-pill{font-size:12px;padding:.05rem .45rem;border-radius:4px;white-space:nowrap;background:var(--bg)}
+.status-pill.planned{background:color-mix(in srgb,var(--accent) 14%,transparent);color:var(--accent)}
+.status-pill.claimed{background:color-mix(in srgb,var(--warn) 16%,transparent);color:var(--warn)}
+.status-pill.finished{background:color-mix(in srgb,var(--ok) 14%,transparent);color:var(--ok)}
+.prio{font-size:11px;padding:.05rem .4rem;border-radius:4px;background:color-mix(in srgb,var(--bad) 15%,transparent);color:var(--bad);margin-left:.3rem}
+#road-table tbody tr{cursor:pointer}
+#road-table tbody tr:hover{background:var(--bg)}
+#road-form label{display:block;margin:.4rem 0}
+#road-form input:not([type=checkbox]),#road-form select,#road-form textarea{display:block;width:100%;margin-top:.2rem;font:inherit;border:1px solid var(--line);background:var(--panel);color:inherit;border-radius:6px;padding:.35rem .5rem}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:.6rem}
+.small{font-size:12px}
+#road-dialog{width:min(36rem,94vw)}
+.totals .sub{display:block;color:var(--muted);font-size:12px}

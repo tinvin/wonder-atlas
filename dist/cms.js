@@ -8,7 +8,8 @@
     '/cutaway-core.js', '/cutaway-data.js', '/how-it-works-data.js', '/core-data.js'];
   var TOKEN_KEY = 'atlas-cms-token';
   var $ = function (id) { return document.getElementById(id); };
-  var state = {rows: [], shown: [], sort: 'type', dir: 'asc', page: 0, selected: {}, release: '', tab: 'items', flags: [], flagsLoaded: false, orphanFlags: []};
+  var state = {rows: [], shown: [], sort: 'type', dir: 'asc', page: 0, selected: {}, release: '', tab: 'items', flags: [], flagsLoaded: false, orphanFlags: [],
+    road: {plan: null, rows: [], sort: 'position', dir: 'asc', loading: false}};
   var typeLabel = {};
   C.TYPES.forEach(function (t) { typeLabel[t.id] = t.label; });
 
@@ -337,6 +338,202 @@
     }, function (error) { status((sent ? 'Flagged ' + sent + ', then: ' : '') + error.message, true); });
   }
 
+  // ---------- roadmap ----------
+  var KIND_LABEL = {story: 'Story', tranche: 'Card tranche', feature: 'Feature'};
+  function loadRoadmap() {
+    if (state.road.loading) return Promise.resolve();
+    state.road.loading = true;
+    return api('roadmap').then(function (plan) {
+      state.road.plan = plan;
+      state.road.rows = C.roadmap(plan, state.rows);
+      state.road.loading = false;
+      renderRoadmap();
+    }, function (error) {
+      state.road.loading = false;
+      $('road-table').tBodies[0].innerHTML = '<tr><td colspan="9" class="status error">' + esc(error.message) + '</td></tr>';
+    });
+  }
+  function roadmapTab() {
+    if (state.road.plan) { renderRoadmap(); return; }
+    if (!token()) {
+      $('road-table').tBodies[0].innerHTML = '<tr><td colspan="9" class="muted">The roadmap needs an editor key. <button type="button" data-key>Enter key</button></td></tr>';
+      $('road-table').tBodies[0].onclick = function (event) {
+        if (event.target.dataset && event.target.dataset.key != null) askToken().then(function (k) { if (k) loadRoadmap(); });
+      };
+      return;
+    }
+    $('road-table').tBodies[0].innerHTML = '<tr><td colspan="9" class="muted">Loading the roadmap…</td></tr>';
+    loadRoadmap();
+  }
+  function roadFiltered() {
+    var q = $('road-q').value.trim().toLowerCase(), kind = $('road-kind').value, st = $('road-status').value, chk = $('road-check').value;
+    var rows = state.road.rows.filter(function (r) {
+      if (kind && r.kind !== kind) return false;
+      if (st === 'open' ? r.status === 'finished' : st && r.status !== st) return false;
+      if (chk === 'flag' && !r.raw.fixes && r.priority !== 'flag') return false;
+      if (chk === 'problem' && !r.check) return false;
+      if (q) {
+        var hay = [r.id, r.title, r.pitch, r.note, r.category, r.section, r.priority, r.holder].join('\n').toLowerCase();
+        if (q.split(/\s+/).some(function (t) { return hay.indexOf(t) < 0; })) return false;
+      }
+      return true;
+    });
+    var key = state.road.sort, sign = state.road.dir === 'desc' ? -1 : 1;
+    var val = function (r) {
+      if (key === 'position') return r.position || 1e9;
+      if (key === 'topics' || key === 'liveCount') return r[key];
+      if (key === 'live') return r.liveCount;
+      return String(r[key] || '').toLowerCase();
+    };
+    return rows.sort(function (a, b) {
+      var x = val(a), y = val(b);
+      var c = typeof x === 'number' ? x - y : x < y ? -1 : x > y ? 1 : 0;
+      return c * sign || (a.kind < b.kind ? -1 : a.kind > b.kind ? 1 : (a.position || 1e9) - (b.position || 1e9));
+    });
+  }
+  function renderRoadmap() {
+    var all = state.road.rows;
+    var tally = {};
+    all.forEach(function (r) { var k = r.kind + ':' + r.status; tally[k] = (tally[k] || 0) + 1; });
+    $('road-totals').innerHTML = ['story', 'tranche', 'feature'].map(function (k) {
+      return '<div><b>' + ((tally[k + ':planned'] || 0) + (tally[k + ':claimed'] || 0)) + '</b>' + esc(KIND_LABEL[k]) + ' open' +
+        '<span class="sub">' + (tally[k + ':claimed'] || 0) + ' claimed · ' + (tally[k + ':finished'] || 0) + ' finished</span></div>';
+    }).join('') + '<div><b>' + all.filter(function (r) { return r.check; }).length + '</b>need a look' +
+      '<span class="sub">finished but not live, or live but open</span></div>';
+    var rows = roadFiltered();
+    state.road.shown = rows;
+    $('road-table').tBodies[0].innerHTML = rows.length ? rows.map(function (r, i) {
+      return '<tr data-index="' + i + '"><td class="num">' + (r.position || '') + '</td>' +
+        '<td><span class="type">' + esc(KIND_LABEL[r.kind] || r.kind) + '</span></td>' +
+        '<td class="title"><b>' + esc(r.title) + (r.priority ? '<span class="prio">' + esc(r.priority) + '</span>' : '') + '</b><small>' + esc(r.id) +
+        (r.pitch ? ' · ' + esc(r.pitch) : '') + '</small></td>' +
+        '<td><span class="status-pill ' + esc(r.status) + '">' + esc(r.status) + '</span>' +
+        (r.holder ? '<small class="muted"> ' + esc(r.holder) + '</small>' : '') + '</td>' +
+        '<td>' + esc(r.category) + '</td><td>' + esc(r.section) + '</td><td class="num">' + (r.topics || '') + '</td>' +
+        '<td>' + (r.live ? '<span class="' + (r.liveCount ? 'yes' : 'no') + '">' + esc(r.live) + '</span>' : '') + '</td>' +
+        '<td>' + (r.check ? '<span class="issue">' + esc(r.check) + '</span>' : '') + '</td></tr>';
+    }).join('') : '<tr><td colspan="9" class="muted">Nothing matches.</td></tr>';
+    document.querySelectorAll('#road-table th[data-sort]').forEach(function (th) {
+      th.className = th.dataset.sort === state.road.sort ? 'sorted-' + state.road.dir : '';
+    });
+    var plan = state.road.plan || {};
+    $('road-notes').textContent = JSON.stringify(plan.notes || {}, null, 2);
+    var removed = (plan.removed || []).slice().reverse();
+    $('road-removed-count').textContent = '(' + removed.length + ')';
+    $('road-removed').innerHTML = removed.map(function (t) {
+      return '<div class="removal"><b>' + esc(t.title || t.id) + '</b> <span class="muted">' + esc(KIND_LABEL[t.kind] || t.kind) + ' · ' + esc(t.id) + '</span>' +
+        '<div class="muted small">' + esc(t.removed && t.removed.reason || '') + ' · ' + esc(t.removed && t.removed.by || '') + ' · ' +
+        esc(String(t.removed && t.removed.at || '').slice(0, 10)) + '</div></div>';
+    }).join('');
+  }
+  function showRoad(r) {
+    var dl = [['Kind', KIND_LABEL[r.kind]], ['ID', r.id], ['Status', r.status + (r.holder ? ' by ' + r.holder + ' until ' + r.expiresAt.slice(11, 16) : '')],
+      ['Queue position', r.position], ['Priority', r.priority], ['Category', r.category], ['Section', r.section], ['Pitch', r.pitch], ['Note', r.note],
+      ['Topics', (r.raw.topics || []).map(function (t) { return typeof t === 'string' ? t : t.title || t.cardId; }).join(', ')],
+      ['Live', r.live], ['Check', r.check], ['Release', r.releaseId && r.releaseId.slice(0, 12)],
+      ['Last released', r.lastRelease && (r.lastRelease.reason + ' (' + String(r.lastRelease.at).slice(0, 10) + ')')]]
+      .filter(function (e) { return e[1] !== '' && e[1] != null && e[1] !== 0; });
+    $('detail').innerHTML = '<h2>' + esc(r.title) + '</h2><dl>' + dl.map(function (e) {
+      return '<dt>' + esc(e[0]) + '</dt><dd>' + esc(e[1]) + '</dd>'; }).join('') + '</dl>' +
+      '<div class="actions">' + (r.available ? '<button type="button" data-act="edit">Edit…</button>' +
+        '<button type="button" data-act="top">Move to top</button><button type="button" data-act="bottom">Move to bottom</button>' +
+        '<button type="button" class="danger" data-act="drop">Remove…</button>' : '<span class="muted">Only planned, unclaimed items can be changed.</span>') +
+      (r.liveCount ? '<button type="button" data-act="items">Show live content</button>' : '') +
+      '<button type="button" data-act="json">Copy JSON</button></div><h3>Raw</h3><pre>' + esc(JSON.stringify(r.raw, null, 2)) + '</pre>';
+    $('detail').onclick = function (event) {
+      var act = event.target.dataset && event.target.dataset.act;
+      if (act === 'edit') roadForm(r);
+      if (act === 'top' || act === 'bottom') roadPost('move', {kind: r.kind, id: r.id, to: act}, 'Moved to the ' + act + '.');
+      if (act === 'drop') {
+        var reason = window.prompt('Why remove “' + r.title + '” from the roadmap?');
+        if (reason && reason.trim()) roadPost('remove', {kind: r.kind, id: r.id, reason: reason.trim()}, 'Removed from the roadmap.')
+          .then(function () { $('drawer').hidden = true; });
+      }
+      if (act === 'json') copy(JSON.stringify(r.raw, null, 2), 'the roadmap item');
+      if (act === 'items') {
+        FIELDS.forEach(function (f) { $(f).value = ''; });
+        state.types = [];
+        if (r.kind === 'tranche' && !r.raw.fixes) { $('section').value = r.section; state.types = ['card']; }
+        else $('q').value = r.raw.fixes ? r.raw.fixes.target : r.id;
+        $('drawer').hidden = true; tab('items'); fillFilters(); if (r.kind === 'tranche') $('section').value = r.section; state.page = 0; render();
+      }
+    };
+    $('drawer').hidden = false;
+  }
+  function roadPost(action, body, done) {
+    return api('roadmap/' + action, {method: 'POST', body: JSON.stringify(body)}).then(function (result) {
+      status(done);
+      return loadRoadmap().then(function () {
+        var r = state.road.rows.filter(function (x) { return x.kind === body.kind && x.id === body.id; })[0];
+        if (r && !$('drawer').hidden) showRoad(r);
+        return result;
+      });
+    }, function (error) { status(error.message, true); throw error; });
+  }
+  function roadForm(r) {
+    var raw = r ? r.raw : {};
+    var topicText = (raw.topics || []).map(function (t) { return typeof t === 'string' ? t : t.title || t.cardId; }).join('\n');
+    $('road-dialog-title').textContent = r ? 'Edit roadmap item' : 'Add to the roadmap';
+    $('rd-kind').value = r ? r.kind : ($('road-kind').value || 'story');
+    $('rd-kind').disabled = $('rd-id').disabled = Boolean(r);
+    $('rd-id').value = r ? r.id : '';
+    $('rd-title').value = raw.title || '';
+    $('rd-pitch').value = raw.pitch || '';
+    $('rd-category').value = raw.category || '';
+    $('rd-priority').value = raw.priority || '';
+    $('rd-section').value = raw.sectionId || '';
+    $('rd-parent').value = raw.parent || '';
+    $('rd-topics').value = topicText;
+    $('rd-note').value = raw.note || '';
+    $('rd-top').checked = false;
+    $('road-error').textContent = '';
+    var kindChanged = function () {
+      document.querySelectorAll('#road-form .tranche-only').forEach(function (el) { el.hidden = $('rd-kind').value !== 'tranche'; });
+    };
+    $('rd-kind').onchange = kindChanged;
+    kindChanged();
+    $('road-save').onclick = function (event) {
+      event.preventDefault();
+      if (!$('road-form').reportValidity()) return;
+      var kind = $('rd-kind').value, id = $('rd-id').value.trim();
+      if (!r && state.road.rows.some(function (x) { return x.kind === kind && x.id === id; })) {
+        $('road-error').textContent = 'A ' + kind + ' with that ID is already on the roadmap.'; return;
+      }
+      var item = {};
+      Object.keys(raw).forEach(function (k) { if (['kind', 'id', 'status', 'lease'].indexOf(k) < 0) item[k] = raw[k]; });
+      var set = function (key, value) { if (value) item[key] = value; else delete item[key]; };
+      set('title', $('rd-title').value.trim());
+      set('pitch', $('rd-pitch').value.trim());
+      set('category', $('rd-category').value.trim());
+      set('priority', $('rd-priority').value.trim());
+      set('note', $('rd-note').value.trim());
+      if (kind === 'tranche') {
+        set('sectionId', $('rd-section').value.trim());
+        set('parent', $('rd-parent').value.trim());
+        if ($('rd-topics').value !== topicText) {
+          set('topics', $('rd-topics').value.split('\n').map(function (t) { return t.trim(); }).filter(Boolean));
+        }
+      }
+      var top = $('rd-top').checked;
+      $('road-save').disabled = true;
+      api('roadmap/put', {method: 'POST', body: JSON.stringify({kind: kind, id: id, item: item})}).then(function () {
+        return top ? api('roadmap/move', {method: 'POST', body: JSON.stringify({kind: kind, id: id, to: 'top'})}) : null;
+      }).then(function () {
+        $('road-save').disabled = false;
+        $('road-dialog').close();
+        status(r ? 'Saved.' : 'Added to the roadmap.');
+        return loadRoadmap().then(function () {
+          var row = state.road.rows.filter(function (x) { return x.kind === kind && x.id === id; })[0];
+          if (row) showRoad(row);
+        });
+      }, function (error) {
+        $('road-save').disabled = false;
+        $('road-error').textContent = error.message;
+      });
+    };
+    $('road-dialog').showModal();
+  }
+
   // ---------- removal ----------
   function confirmRemove(rows) {
     var removable = rows.filter(function (r) { return r.deletable; });
@@ -448,7 +645,8 @@
   function tab(name) {
     state.tab = name;
     document.querySelectorAll('.tabs button').forEach(function (b) { b.setAttribute('aria-selected', String(b.dataset.tab === name)); });
-    ['items', 'coverage', 'flags', 'removed'].forEach(function (t) { $('tab-' + t).hidden = t !== name; });
+    ['items', 'coverage', 'flags', 'roadmap', 'removed'].forEach(function (t) { $('tab-' + t).hidden = t !== name; });
+    if (name === 'roadmap') roadmapTab();
     if (name === 'flags') flagsTab();
     if (name === 'coverage') coverage();
     if (name === 'removed') removals();
@@ -514,6 +712,23 @@
     };
     $('remove').onclick = function () { confirmRemove(selectedRows()); };
     $('flag').onclick = function () { confirmFlag(selectedRows()); };
+    $('road-filters').addEventListener('input', function () { if (state.road.plan) renderRoadmap(); });
+    $('road-filters').addEventListener('submit', function (event) { event.preventDefault(); });
+    $('road-add').onclick = function () {
+      if (!token()) { askToken().then(function (k) { if (k) { loadRoadmap(); roadForm(null); } }); return; }
+      roadForm(null);
+    };
+    document.querySelector('#road-table thead').onclick = function (event) {
+      var key = event.target.dataset && event.target.dataset.sort;
+      if (!key) return;
+      if (state.road.sort === key) state.road.dir = state.road.dir === 'asc' ? 'desc' : 'asc';
+      else { state.road.sort = key; state.road.dir = ['topics', 'live'].indexOf(key) >= 0 ? 'desc' : 'asc'; }
+      renderRoadmap();
+    };
+    $('road-table').tBodies[0].addEventListener('click', function (event) {
+      var tr = event.target.closest('tr[data-index]');
+      if (tr) showRoad(state.road.shown[Number(tr.dataset.index)]);
+    });
     $('token-button').onclick = function () { askToken(); };
     $('close').onclick = function () { $('drawer').hidden = true; };
     document.addEventListener('keydown', function (event) { if (event.key === 'Escape') $('drawer').hidden = true; });

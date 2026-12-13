@@ -23,8 +23,8 @@ export async function roadmapOperation(store, credential, action, input) {
     check(await store.put(key,JSON.stringify(input),null),409,'Roadmap is already initialized.');
     return {items:input.items.length};
   }
-  check(['claim','renew','release','complete','put','notes','remove'].includes(action),404,'Unknown roadmap operation.');
-  const {kind,id,lease,release,item,reason,scope,notes,expected} = input ?? {};
+  check(['claim','renew','release','complete','put','notes','remove','move'].includes(action),404,'Unknown roadmap operation.');
+  const {kind,id,lease,release,item,reason,scope,notes,expected,to} = input ?? {};
   if (action === 'notes') {
     check(['series','stories','features'].includes(scope) && notes && typeof notes==='object' && !Array.isArray(notes) &&
       !Object.hasOwn(notes,'items') && !Object.hasOwn(notes,'lease') && JSON.stringify(notes).length<=100000,422,'Invalid scoped notes.');
@@ -56,6 +56,16 @@ export async function roadmapOperation(store, credential, action, input) {
       plan.items.splice(index,1);
       plan.removed = [...(plan.removed ?? []).filter(old=>old.kind!==kind || old.id!==id),removed];
       if (await store.put(key,JSON.stringify(plan),object.version)) return removed;
+      continue;
+    }
+    if (action==='move') {
+      // Claims take the first available task of a kind, so position in the plan is priority.
+      check(task,404,'Roadmap task unavailable.');
+      check(available(task),409,'Only available tasks can be moved.');
+      check(to==='top' || to==='bottom',422,'Move a task to the top or bottom.');
+      plan.items.splice(index,1);
+      if (to==='top') plan.items.unshift(task); else plan.items.push(task);
+      if (await store.put(key,JSON.stringify(plan),object.version)) return task;
       continue;
     }
     if (action==='put') {
