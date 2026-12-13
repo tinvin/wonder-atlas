@@ -43,7 +43,9 @@ working directory: they quote content and readers' free text.
    `npm run flags:review -- --flags <private>/flags.json --out <private>/flag-reviews`
    (never `--ack`). Without it, spawn ONE Haiku agent with the triage prompt
    below. Group flags by item (`kind` + `target`): several reports on one story
-   become one fix.
+   become one fix. A `title` flag names a spoken title's recording: `target` is
+   its narration clip ID (`heading:<text>` or `section:<route>`, with spaces as
+   `-`) and `audio` the clip. Fix it by recording the title again.
 4. Act on each verdict:
    - `ok`: the report is not supported. Clear it: `npm run flags:review -- --clear <key>`.
    - `replace` / `remove`: write `<private>/fix.json` and queue it:

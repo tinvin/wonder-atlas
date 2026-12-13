@@ -1,6 +1,6 @@
 // Reader reports ("flags") on any piece of content: a picture card, a story scene, a quiz question,
-// a reading lesson or book page, or an explorer stop. A flag names the content by kind and stable ID
-// and says what looked wrong. It is stored as one object in the private R2 bucket under flags/, a
+// a reading lesson or book page, an explorer stop, or a spoken title (kind `title`, named by its
+// narration clip ID). A flag names the content by kind and stable ID and says what looked wrong. It is stored as one object in the private R2 bucket under flags/, a
 // review queue for a maintainer, and never changes content by itself. Nothing is sent to GitHub.
 //
 // Public surface: POST /api/atlas-flags (same-origin, small, capped; uncapped and marked `owner`
@@ -11,7 +11,7 @@ import {ContentError, check, sha256} from './content-store/catalog.mjs';
 import {r2Store} from './content-store/r2.mjs';
 import {agentWithScope} from './content-store/http.mjs';
 
-export const flagKinds = ['card', 'story', 'quiz', 'lesson', 'book', 'scale', 'cutaway'];
+export const flagKinds = ['card', 'story', 'quiz', 'lesson', 'book', 'scale', 'cutaway', 'title'];
 export const flagReasons = ['wrong-picture', 'not-relevant', 'low-quality', 'wrong-fact', 'sounds-wrong', 'not-for-kids', 'other'];
 export const flagLimits = {perDevicePerDay: 20, perDay: 250, bodyBytes: 6144};
 const targetText = /^[A-Za-z0-9][A-Za-z0-9_.:-]{0,119}$/;

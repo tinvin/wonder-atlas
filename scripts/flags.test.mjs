@@ -158,6 +158,12 @@ test('every content screen mounts the shared report control and the page defines
     assert.match(source, new RegExp("kind: ?'" + kind + "'"), name + ' does not report ' + kind);
     assert.ok(flagKinds.includes(kind));
   }
+  // Spoken titles are reported by holding their sound icon, not with a separate flag control.
+  const titles = await read('heading-audio.js');
+  assert.match(titles, /AtlasReport\?\.hold\(/);
+  assert.match(titles, /kind:'title'/);
+  assert.ok(flagKinds.includes('title'));
+  assert.match(report, /hold,/);
 });
 
 test('editor reports from older pages join the private R2 queue and start no GitHub workflow', async () => {

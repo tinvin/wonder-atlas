@@ -1,5 +1,5 @@
 // Reporting a problem with any piece of content: a picture card, a story scene, a quiz question, a
-// reading lesson or book page, or an explorer stop. The control is a small, faint flag that needs a
+// reading lesson or book page, an explorer stop, or a spoken title. The control is a small, faint flag that needs a
 // one-second press and hold (keyboard and assistive-technology activation open it directly), then a
 // chosen reason and an explicit send, so a stray tap sends nothing. Reports go to /api/atlas-flags,
 // a private review queue in R2. Nothing about the reader is sent except a random per-browser ID.
@@ -86,10 +86,14 @@
     button.tipTimer = setTimeout(() => button.classList.remove('show-tip'), 2200);
   }
 
+  // Opens the form for `button`'s content. Returns false when there is nothing new to report.
   function open(button) {
-    if (dialog.open) return;
+    if (dialog.open) return false;
     const report = normalize(button.reportTarget());
-    if (!report || reported().has(reportKey(report))) return refreshButton(button);
+    if (!report || reported().has(reportKey(report))) {
+      if (buttons.has(button)) refreshButton(button);
+      return false;
+    }
     current = report;
     origin = button;
     form.reset();
@@ -110,6 +114,7 @@
     if (dialog.parentElement !== host) host.appendChild(dialog);
     dialog.showModal();
     reasonsBox.querySelector('input').focus();
+    return true;
   }
 
   function cancelHold(button) {
@@ -158,6 +163,41 @@
     buttons.add(el);
     refreshButton(el);
     return el;
+  }
+
+  // Adds a long press to a control that already does something on a tap, such as a title's sound
+  // icon: holding `element` for `ms` reports what `target` returns, and the tap that ends the hold
+  // does nothing else. `hotspot` (a child of the control) limits where the hold starts. The element
+  // gets the class `is-holding` while the hold runs. `onDone(opened)` runs when the hold completes.
+  function hold(element, target, {hotspot = element, ms = 1500, onDone = () => {}} = {}) {
+    let press = null;
+    const stop = () => {
+      if (!press) return;
+      clearTimeout(press.timer);
+      press = null;
+      element.classList.remove('is-holding');
+    };
+    hotspot.addEventListener('pointerdown', event => {
+      if (!event.isPrimary || event.button !== 0 || dialog.open) return;
+      if (!normalize(target())) return;
+      stop();
+      press = {id: event.pointerId, x: event.clientX, y: event.clientY, timer: setTimeout(() => {
+        stop();
+        // The press ends after the form opens: swallow the click it makes, wherever it lands.
+        const swallow = click => { click.preventDefault(); click.stopImmediatePropagation(); };
+        const disarm = () => window.removeEventListener('click', swallow, {capture: true});
+        window.addEventListener('click', swallow, {capture: true, once: true});
+        window.addEventListener('pointerup', () => setTimeout(disarm, 50), {capture: true, once: true});
+        element.reportTarget = target;
+        onDone(open(element));
+      }, ms)};
+      element.classList.add('is-holding');
+    });
+    hotspot.addEventListener('pointermove', event => {
+      if (press?.id === event.pointerId && Math.hypot(event.clientX - press.x, event.clientY - press.y) > 12) stop();
+    });
+    for (const name of ['pointerup', 'pointercancel', 'pointerleave']) hotspot.addEventListener(name, stop);
+    hotspot.addEventListener('contextmenu', event => event.preventDefault());
   }
 
   // Pages call this after they change what is on screen, so each control shows its current state.
@@ -237,7 +277,7 @@
     }
   });
 
-  window.AtlasReport = {button, refresh, isOpen: () => dialog.open};
+  window.AtlasReport = {button, hold, refresh, isOpen: () => dialog.open};
   // Older page scripts asked this before handling keys.
   window.AtlasFeedback = {isOpen: () => dialog.open};
 })();

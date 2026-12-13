@@ -28,7 +28,7 @@ const maxImageBytes = 5 * 1024 * 1024;
 const mediaTypes = {webp: 'image/webp', png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif'};
 
 export const reviewPrompt = `You check one item in a learning site for children aged 5 to 8: a picture card, a story scene,
-a quiz question, a reading lesson or book page, or an explorer stop. You see its text, and its picture when it has one.
+a quiz question, a reading lesson or book page, an explorer stop, or a spoken title. You see its text, and its picture when it has one.
 A reader has reported a problem with it. Decide whether the report is justified. Judge only what you can see and read.
 
 Answer with one JSON object and nothing else:

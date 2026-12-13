@@ -63,6 +63,11 @@ function enhanceHeading(heading) {
   button.append(label);
   button.insertAdjacentHTML('beforeend',headingIcon);
   heading.append(button);
+  // Holding the sound icon reports a problem with the title's recording.
+  window.AtlasReport?.hold(button,()=>titleReport(button),{
+    hotspot:button.querySelector('.heading-audio-icon'),
+    onDone:opened=>{ if (!opened) get('notice').textContent = 'This title is already reported. Thank you!'; }
+  });
   preloadHeading?.observe(button);
 }
 
@@ -104,6 +109,14 @@ function readHeading(button) {
   const clip = headingRecording(button,text)?.clip ?? button.parentElement.dataset.headingFallback;
   if (clip) playHeadingAudio(button,clip);
   else get('notice').textContent = 'This heading has no recording yet.';
+}
+
+// What a report on a title names: its recording, by clip ID. Titles without one have nothing to report.
+function titleReport(button) {
+  const text = button.querySelector('.heading-text').textContent.trim();
+  const recording = headingRecording(button,text);
+  if (!recording) return null;
+  return {kind:'title',id:recording.clip,title:text,audio:'audio/'+recording.file,spoken:true};
 }
 
 function clearRecordedHeading() {
