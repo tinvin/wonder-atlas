@@ -5,10 +5,10 @@
    scripts/feature-narration.mjs, which records the lines.
 
    trip = {
-     traveller: 'Name',
      map: {photo: '/media/…', alt, credit, page},          equirectangular world picture (optional)
      countries: [{code: 'xx', flag: '🏳️', name: 'Name', lat, lon, nudge: [dx, dy]}],
-     places: [{id, name, country: 'xx', lat, lon, say, unsure?, photos: [{file, alt, credit, page}]}],
+     places: [{id, name, country: 'xx', lat, lon, say, unsure?, photos: [{file, alt, credit, page, say}]}],
+                                                            say: a fact about that picture
      visits: [{year: 2020, place: 'id'}]                    in the order they happened
    } */
 (function (global) {
@@ -35,7 +35,10 @@
       if (!own(countries, p.country)) out.push('Place in an unknown country: ' + p.id);
       if (!p.name || !p.say) out.push('Place without a name or words: ' + p.id);
       if (!p.photos || !p.photos.length) out.push('Place without a picture: ' + p.id);
-      (p.photos || []).forEach(function (ph) { if (!ph || !ph.file || !ph.alt || !ph.credit) out.push('Picture without file, alt or credit: ' + p.id); });
+      (p.photos || []).forEach(function (ph) {
+        if (!ph || !ph.file || !ph.alt || !ph.credit) out.push('Picture without file, alt or credit: ' + p.id);
+        else if (!ph.say) out.push('Picture without a fact: ' + p.id);
+      });
     });
     if (!trip.visits || !trip.visits.length) out.push('No visits.');
     (trip.visits || []).forEach(function (v) {
@@ -92,12 +95,17 @@
   function countryClip(c) { return 'voyage-country-' + c.code; }
   function yearClip(year) { return 'voyage-year-' + year; }
 
-  // Every line the trip can say, {clip id: words}: each place, each country and each year.
+  function factClip(p, i) { return 'voyage-fact-' + p.id + '-' + (i + 1); }
+
+  // Every line the trip can say, {clip id: words}: each place, each picture's fact, each country and each year.
   function narration(trip) {
     var out = {};
     trip = trip || core.trip;
     if (!trip) return out;
-    (trip.places || []).forEach(function (p) { out[placeClip(p)] = clean(p.name) + ' ' + clean(p.say); });
+    (trip.places || []).forEach(function (p) {
+      out[placeClip(p)] = clean(p.name) + ' ' + clean(p.say);
+      (p.photos || []).forEach(function (ph, i) { if (ph && ph.say) out[factClip(p, i)] = clean(ph.say); });
+    });
     countriesInOrder(trip).forEach(function (c) { out[countryClip(c)] = clean(c.name.replace(/^\w/, function (l) { return l.toUpperCase(); })).replace(/\.$/, '!'); });
     years(trip).forEach(function (y) {
       var n = y.visits.length;
@@ -110,7 +118,7 @@
     trip: null,
     use: function (trip) { core.trip = trip; return core; },
     problems: problems, years: years, placesInOrder: placesInOrder, countriesInOrder: countriesInOrder,
-    mapPoint: mapPoint, placeClip: placeClip, countryClip: countryClip, yearClip: yearClip, narration: narration
+    mapPoint: mapPoint, placeClip: placeClip, factClip: factClip, countryClip: countryClip, yearClip: yearClip, narration: narration
   };
   global.VoyageCore = core;
   if (typeof module !== 'undefined' && module.exports) module.exports = core;

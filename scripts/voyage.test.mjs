@@ -10,9 +10,8 @@ globalThis.VoyageCore = core;
 const page = require('../dist/voyage.js');
 const read = file => readFileSync(new URL('../' + file, import.meta.url), 'utf8');
 
-const photo = name => ({file: '/media/voyage/' + name + '.webp', alt: 'A picture of ' + name, credit: 'Invented credit'});
+const photo = name => ({file: '/media/voyage/' + name + '.webp', alt: 'A picture of ' + name, credit: 'Invented credit', say: 'A fact about ' + name});
 const trip = {
-  traveller: 'Sam',
   map: {photo: '/media/voyage/world.webp', alt: 'The world', credit: 'Invented map'},
   countries: [
     {code: 'aa', flag: '🏳️', name: 'the hill land', lat: 10, lon: 20},
@@ -30,8 +29,9 @@ test('a trip is checked before it is shown', () => {
   const bad = structuredClone(trip);
   bad.places[0].photos[0].credit = '';
   bad.visits.push({year: 20.5, place: 'nowhere'});
+  bad.places[1].photos[0].say = '';
   bad.places.push({id: 'Bad Id'});
-  assert.deepEqual(core.problems(bad), ['Picture without file, alt or credit: hill-town', 'Place with a bad id.',
+  assert.deepEqual(core.problems(bad), ['Picture without file, alt or credit: hill-town', 'Picture without a fact: sea-port', 'Place with a bad id.',
     'Visit to an unknown place: nowhere', 'Visit with a bad year: nowhere']);
 });
 
@@ -45,11 +45,15 @@ test('years, places and countries come in the order they happened', () => {
   assert.deepEqual(core.mapPoint(90, -180), {x: 0, y: 0});
 });
 
-test('every place, country and year has a line to record', () => {
+test('every place, picture, country and year has a line to record', () => {
   assert.deepEqual(core.narration(trip), {
     'voyage-place-hill-town': 'Hill Town. A town on a hill.',
+    'voyage-fact-hill-town-1': 'A fact about hill.',
+    'voyage-fact-hill-town-2': 'A fact about hill-2.',
     'voyage-place-sea-port': 'Sea Port. Boats in a harbour!',
+    'voyage-fact-sea-port-1': 'A fact about port.',
     'voyage-place-far-isle': 'Far Isle. A tiny island.',
+    'voyage-fact-far-isle-1': 'A fact about isle.',
     'voyage-country-aa': 'The hill land!',
     'voyage-country-bb': 'Sea Land!',
     'voyage-year-2020': '2020! One place.',
@@ -73,19 +77,26 @@ test('the passport is pictures, flags and speaker buttons', () => {
   assert.ok(!page.passportHtml(hostile).includes('<img onerror'));
 });
 
-test('a postcard shows the place and says it, with arrows to the next places', () => {
-  const html = page.postcardHtml(trip, 'hill-town');
-  assert.match(html, /href="#voyage\/far-isle"[^>]*class|class="voyage-arrow is-prev" href="#voyage\/far-isle"/);
-  assert.match(html, /class="voyage-arrow is-next" href="#voyage\/sea-port"/);
-  assert.equal((html.match(/class="voyage-dot"/g) || []).length, 2);
+test('a place shows all its pictures at once; each says its own fact', () => {
+  const html = page.placeHtml(trip, 'hill-town');
+  assert.equal((html.match(/class="voyage-picture"/g) || []).length, 2);
+  assert.match(html, /data-say="voyage-fact-hill-town-1" aria-expanded="false" aria-label="A picture of hill"/);
+  assert.match(html, /data-say="voyage-fact-hill-town-2"/);
+  assert.equal((html.match(/class="voyage-star"/g) || []).length, 2);
+  assert.doesNotMatch(html, /voyage-arrow|#voyage\/sea-port/, 'no slideshow arrows');
   assert.match(html, /<span class="voyage-year-badge">2020<\/span><span class="voyage-year-badge">2022<\/span>/);
-  assert.deepEqual(page.postcardTracks(trip, 'hill-town'), ['voyage-place-hill-town', 'voyage-again']);
-  assert.deepEqual(page.postcardTracks(trip, 'far-isle'), ['voyage-place-far-isle', 'voyage-unsure']);
-  assert.equal(page.postcardHtml(trip, 'nowhere'), '');
-  assert.equal(page.postcardHtml(null, 'hill-town'), '');
+  assert.deepEqual(page.placeTracks(trip, 'hill-town'), ['voyage-place-hill-town', 'voyage-again', 'voyage-tap']);
+  assert.deepEqual(page.placeTracks(trip, 'far-isle'), ['voyage-place-far-isle', 'voyage-unsure', 'voyage-tap']);
+  assert.equal(page.placeHtml(trip, 'nowhere'), '');
+  assert.equal(page.placeHtml(null, 'hill-town'), '');
   assert.deepEqual(page.parseRoute('#voyage/sea-port'), {open: true, place: 'sea-port'});
   assert.deepEqual(page.parseRoute('#voyage'), {open: true, place: ''});
   assert.deepEqual(page.parseRoute('#passport'), {open: false, place: ''});
+});
+
+test('the passport names nobody', () => {
+  assert.match(page.passportHtml({...trip, traveller: 'Sam'}), /<h2 id="voyage-title" tabindex="-1">My travels<\/h2>/);
+  assert.ok(!page.passportHtml({...trip, traveller: 'Sam'}).includes('Sam'));
 });
 
 test('the page is wired in and keeps the trip out of the repository', () => {
