@@ -13,3 +13,43 @@ export function commandDetail(error) {
     : '';
   return kind && (scene ? 'scene ' + scene + ': ' : '') + kind;
 }
+
+const networkCodes = /^(ENOTFOUND|ECONNRESET|ECONNREFUSED|EAI_AGAIN|ETIMEDOUT|EPIPE|UND_ERR_[A-Z_]+)$/;
+const isNetwork = error => error?.name==='TypeError' && /fetch failed/.test(error.message) ||
+  networkCodes.test(error?.code ?? '') || networkCodes.test(error?.cause?.code ?? '');
+
+// The fixed failure category reported to the publishing queue. Never raw text.
+export function failureReason(error) {
+  if (error?.name==='TimeoutError' || error?.name==='AbortError') return 'timeout';
+  if (error && ('stderr' in error || 'signal' in error)) return 'command_failed';
+  const message = String(error?.message ?? '');
+  if (/^Publishing API returned HTTP \d+\.$/.test(message)) return 'api_error';
+  if (message==='Some submitted images could not be prepared.') return 'image_preparation';
+  if (/^(Invalid|Unknown|No cards|Card needs|Use an existing|Split large)/.test(message)) return 'invalid_input';
+  if (message==='Feature narration is incomplete.') return 'narration_missing';
+  if (message==='Workflow identity unavailable.') return 'identity_unavailable';
+  if (isNetwork(error)) return 'network_error';
+  if (error?.code==='ENOENT') return 'file_missing';
+  return 'unexpected';
+}
+
+// Reasons a queue deployed before failureReason grew may not accept yet.
+export const newerReasons = new Set(['identity_unavailable','network_error','file_missing']);
+
+// A short, fixed detail for the public log: an HTTP status, a system error code, the error's class and
+// where in this repository's scripts it was thrown. Messages, paths of content and URLs are never logged.
+export function errorDetail(error) {
+  const command = commandDetail(error);
+  if (command) return command;
+  const parts = [];
+  const status = /^Publishing API returned HTTP (\d{3})\.$/.exec(String(error?.message ?? ''))?.[1];
+  if (status) parts.push('HTTP '+status);
+  for (const code of [error?.code,error?.cause?.code]) {
+    if (typeof code==='string' && /^[A-Z][A-Z0-9_]{1,40}$/.test(code) && !parts.includes(code)) parts.push(code);
+  }
+  const name = error?.name;
+  if (typeof name==='string' && /^[A-Za-z]{1,40}$/.test(name) && name!=='Error') parts.push(name);
+  const frame = /(?:scripts|worker)\/[a-z0-9-]+\.m?js:\d+/.exec(String(error?.stack ?? ''))?.[0];
+  if (frame) parts.push('at '+frame);
+  return parts.join(', ');
+}

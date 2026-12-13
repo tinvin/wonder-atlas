@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {commandDetail} from './publish-diagnostics.mjs';
+import {commandDetail, errorDetail, failureReason, newerReasons} from './publish-diagnostics.mjs';
 
 const failed = stderr => Object.assign(new Error('Command failed'), {stderr: Buffer.from(stderr)});
 
@@ -19,4 +19,29 @@ test('other command failures map to fixed phrases', () => {
 test('unknown output and non-command errors add nothing', () => {
   assert.equal(commandDetail(failed('Something about a named place went wrong')), '');
   assert.equal(commandDetail(new Error('HTTP 500')), '');
+});
+
+const at = (error, frame) => Object.assign(error, {stack: error.name + ': ' + error.message + '\n    at clips (file:///home/runner/work/wonder-atlas/wonder-atlas/' + frame + ':15)'});
+
+test('publisher failures get a specific category instead of unexpected', () => {
+  assert.equal(failureReason(new Error('Publishing API returned HTTP 500.')), 'api_error');
+  assert.equal(failureReason(new Error('Workflow identity unavailable.')), 'identity_unavailable');
+  assert.equal(failureReason(Object.assign(new TypeError('fetch failed'), {cause: {code: 'ECONNRESET'}})), 'network_error');
+  assert.equal(failureReason(Object.assign(new Error('ENOENT: no such file, open /tmp/x/secret.mp3'), {code: 'ENOENT'})), 'file_missing');
+  assert.equal(failureReason(Object.assign(new Error('x'), {name: 'TimeoutError'})), 'timeout');
+  assert.equal(failureReason(new Error('Some submitted images could not be prepared.')), 'image_preparation');
+  assert.equal(failureReason(new Error('anything else')), 'unexpected');
+  assert.ok(newerReasons.has('network_error') && !newerReasons.has('unexpected'));
+});
+
+test('the log detail names status, code, class and location but never the message', () => {
+  assert.equal(errorDetail(at(new Error('Publishing API returned HTTP 413.'), 'scripts/atlas-actions-publish.mjs:93')),
+    'HTTP 413, at scripts/atlas-actions-publish.mjs:93');
+  const missing = at(Object.assign(new Error('ENOENT: open /tmp/run/secret-story.mp3'), {code: 'ENOENT'}), 'scripts/atlas-actions-publish.mjs:93');
+  const detail = errorDetail(missing);
+  assert.equal(detail, 'ENOENT, at scripts/atlas-actions-publish.mjs:93');
+  assert.doesNotMatch(detail, /secret/);
+  assert.equal(errorDetail(at(new SyntaxError('Unexpected token < in "secret"'), 'scripts/x.mjs:4')), 'SyntaxError, at scripts/x.mjs:4');
+  assert.equal(errorDetail(new Error('a named place')).includes('place'), false);
+  assert.equal(errorDetail(failed('TypeError: fetch failed')), 'network error');
 });

@@ -8,7 +8,7 @@ import {createHash} from 'node:crypto';
 import {publishContent} from './atlas-publish-content.mjs';
 import {publishQuiz, readQuiz} from './atlas-quiz.mjs';
 import {publishReading, readReading} from './atlas-reading.mjs';
-import {commandDetail} from './publish-diagnostics.mjs';
+import {errorDetail, failureReason, newerReasons} from './publish-diagnostics.mjs';
 import {readPack, readStory} from './sources.mjs';
 import {cardSpeech, headingSpeech, sectionSpeech, recordingInput, speechHash, speechPlans, storyNarrationHash, storySpeech} from './narration-text.mjs';
 import {legacyNarration} from './supplemental-narration.mjs';
@@ -353,15 +353,7 @@ function readStructure(source,active) {
 }
 
 // Fixed vocabulary: never emit raw exceptions, source text, filenames or stderr.
-function reason(error) {
-  if (error?.name==='TimeoutError' || error?.name==='AbortError') return 'timeout';
-  if ('stderr' in error || 'signal' in error) return 'command_failed';
-  if (/^Publishing API returned HTTP \d+\.$/.test(error.message)) return 'api_error';
-  if (error.message==='Some submitted images could not be prepared.') return 'image_preparation';
-  if (/^(Invalid|Unknown|No cards|Card needs|Use an existing|Split large)/.test(error.message)) return 'invalid_input';
-  if (error.message==='Feature narration is incomplete.') return 'narration_missing';
-  return 'unexpected';
-}
+const reason = failureReason;
 
 // Stories whose new recording fell outside their approved pacing in this run (prepareStoryNarration).
 const storySkips = new Set();
@@ -374,6 +366,8 @@ export async function publishJob(id) {
       await request('queue/'+id+'/progress',{method:'POST',
         body:JSON.stringify({stage,status,reason}),headers:jsonHeaders,timeoutMs:10000});
     } catch {
+      // A queue not yet deployed with the newer reasons refuses them: report the generic one instead.
+      if (newerReasons.has(reason)) return progress(status,'unexpected');
       // A progress write must never stop content publication (including during a rolling deploy).
       console.warn(id,'progress unavailable',stage);
     }
@@ -456,7 +450,7 @@ export async function publishJob(id) {
     return {ok:true};
   } catch (error) {
     const code=reason(error);
-    const detail=commandDetail(error);
+    const detail=errorDetail(error);
     console.error(id,'failed at',stage+':',code+(detail?' ('+detail+')':''));
     await progress('failed',code);
     process.exitCode = 1;
@@ -516,6 +510,7 @@ if (process.argv[1] && resolve(process.argv[1])===fileURLToPath(import.meta.url)
     }
   }
 } catch (error) {
-  console.error('Publisher queue failed:',reason(error));
+  const detail=errorDetail(error);
+  console.error('Publisher queue failed:',reason(error)+(detail?' ('+detail+')':''));
   process.exitCode = 1;
 }
