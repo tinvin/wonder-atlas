@@ -63,6 +63,8 @@
     'voyage-again': 'You went here more than one time!',
     'voyage-unsure': 'Did we go here? Ask a grown-up!',
     'voyage-empty': 'Your trips are on the way.',
+    'voyage-tap': 'Tap a picture to hear about it!',
+    'voyage-all': 'You heard every picture! Great exploring!',
 
     // Learn to Read instructions (reading-ui.js, reading-games.js, reading-lesson.js, reading-books.js),
     // played as 'reading-<prompt id>'. Isolated sounds, words and sentences are reading data with their

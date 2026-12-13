@@ -45,8 +45,8 @@ const bankItems = [
 const quizBank = '// Generated\nconst atlasQuizBank = ' + JSON.stringify({version: 2, items: bankItems, stats: {},
   versus: {size: ['Which one is bigger?', 'Which one is smaller?']}, ui: {pipRight1: 'Hoo! You got it!', boss: 'Boss question!'}}) + ';\n';
 const stories = 'window.WonderStoryData = ' + JSON.stringify([{id: 'night-walk', title: 'The Night Walk', scenes: []}], null, 2) + ';\n';
-const voyage = 'VoyageCore.use(' + JSON.stringify({traveller: 'Sam', countries: [{code: 'zz', flag: '🏳️', name: 'the land of hills', lat: 1, lon: 2}],
-  places: [{id: 'hill-town', name: 'Hill Town', country: 'zz', lat: 1, lon: 2, say: 'A town on a hill', photos: [{file: '/media/voyage/hill.webp', alt: 'A hill', credit: 'Invented'}]}],
+const voyage = 'VoyageCore.use(' + JSON.stringify({countries: [{code: 'zz', flag: '🏳️', name: 'the land of hills', lat: 1, lon: 2}],
+  places: [{id: 'hill-town', name: 'Hill Town', country: 'zz', lat: 1, lon: 2, say: 'A town on a hill', photos: [{file: '/media/voyage/hill.webp', alt: 'A hill', credit: 'Invented', say: 'Goats live on the hill'}]}],
   visits: [{year: 2020, place: 'hill-town'}]}) + ');\n';
 const data = {'voyage-data.js': voyage, 'cutaway-data.js': cutaways, 'how-it-works-data.js': machines, 'scale-data.js': scale, 'quiz-bank.js': quizBank, 'stories-data.js': stories};
 
@@ -76,6 +76,7 @@ test('every line a child hears in the features is a feature line', () => {
   assert.equal(lines['reading-hub'], voice.LINES['reading-hub']);
   // Voyage places, countries and years, from the private trip.
   assert.equal(lines['voyage-place-hill-town'], 'Hill Town. A town on a hill.');
+  assert.equal(lines['voyage-fact-hill-town-1'], 'Goats live on the hill.');
   assert.equal(lines['voyage-country-zz'], 'The land of hills!');
   assert.equal(lines['voyage-year-2020'], '2020! One place.');
   assert.equal(lines['voyage-intro'], voice.LINES['voyage-intro']);
@@ -350,7 +351,7 @@ test('every line the features play by id is a recorded feature line', () => {
   grab('dist/scale.js', /'(scale-ui-[a-z-]+)'/g);
   grab('dist/passport.js', /'(passport-page(?:-empty)?)'/g);
   grab('dist/passport-store.js', /'(passport-(?:have|hub-stories))'/g);
-  grab('dist/voyage.js', /'(voyage-(?:intro|map|again|unsure|empty))'/g);
+  grab('dist/voyage.js', /'(voyage-(?:intro|map|again|unsure|empty|tap|all))'/g);
   grab('dist/reading-ui.js', /play\('(reading-[a-z-]+)'\)/g);
   for (const kind of ['shelf', 'quiz', 'story']) used.add('passport-todo-' + kind);
   for (const id of used) assert.ok(Object.hasOwn(lines, id), id + ' has words to record');
