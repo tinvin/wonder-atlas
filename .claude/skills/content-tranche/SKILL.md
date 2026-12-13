@@ -13,7 +13,7 @@ the public-content checks; this skill only adds the loop.
 
 | Setting | Value | Meaning |
 |---|---|---|
-| `UNIT` | `story` | One roadmap item per unit. Alternative: `images:N` = a pack of N images (use `npm run next -- tranche`). |
+| `UNIT` | `any` | One roadmap item per unit, of any kind, in this order: `tranche` (encyclopedia card packs, `npm run next -- tranche`) first, then `story`, then `feature`. A worker that finds no item of a kind tries the next. Alternative: `images:N` = a pack of N images. |
 | `TRANCHE_UNITS` | 1 | Units per tranche, run before stopping. |
 | `PARALLELISM` | 3 | Workers running at once. Claims are leased, so workers never collide; each extra worker multiplies spend. |
 | `WORKER_MODEL` | `haiku` | Model for workers. Pack front matter `model:` must be the real ID (`claude-haiku-5-5`). |
