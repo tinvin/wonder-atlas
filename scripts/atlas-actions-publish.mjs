@@ -240,7 +240,12 @@ async function storyAudio(folder,dist,story,texts,files) {
     scene.end = duration;
   }
   if (duration<story.durationRange[0] || duration>story.durationRange[1] ||
-      duration/story.scenes.length>25) throw new Error('Recorded story is outside the approved pacing.');
+      duration/story.scenes.length>25) {
+    // Numbers only: enough to fix the story's length without logging any of its text.
+    console.error('recorded story',Math.round(duration),'s for',story.scenes.length,'scenes;',
+      'allowed',story.durationRange.join('-'),'s and at most 25 s a scene');
+    throw new Error('Recorded story is outside the approved pacing.');
+  }
   for (const chapter of story.chapters) chapter.start = story.scenes.find(scene=>scene.chapter===chapter.id).start;
   const input = join(folder,'story.pcm');
   const audio = join(folder,'story.mp3');

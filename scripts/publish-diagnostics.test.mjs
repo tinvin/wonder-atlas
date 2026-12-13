@@ -30,6 +30,7 @@ test('publisher failures get a specific category instead of unexpected', () => {
   assert.equal(failureReason(Object.assign(new Error('ENOENT: no such file, open /tmp/x/secret.mp3'), {code: 'ENOENT'})), 'file_missing');
   assert.equal(failureReason(Object.assign(new Error('x'), {name: 'TimeoutError'})), 'timeout');
   assert.equal(failureReason(new Error('Some submitted images could not be prepared.')), 'image_preparation');
+  assert.equal(failureReason(new Error('Recorded story is outside the approved pacing.')), 'narration_pacing');
   assert.equal(failureReason(new Error('anything else')), 'unexpected');
   assert.ok(newerReasons.has('network_error') && !newerReasons.has('unexpected'));
 });

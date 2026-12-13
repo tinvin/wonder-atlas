@@ -27,6 +27,7 @@ export function failureReason(error) {
   if (message==='Some submitted images could not be prepared.') return 'image_preparation';
   if (/^(Invalid|Unknown|No cards|Card needs|Use an existing|Split large)/.test(message)) return 'invalid_input';
   if (message==='Feature narration is incomplete.') return 'narration_missing';
+  if (message==='Recorded story is outside the approved pacing.') return 'narration_pacing';
   if (message==='Workflow identity unavailable.') return 'identity_unavailable';
   if (isNetwork(error)) return 'network_error';
   if (error?.code==='ENOENT') return 'file_missing';
@@ -34,7 +35,7 @@ export function failureReason(error) {
 }
 
 // Reasons a queue deployed before failureReason grew may not accept yet.
-export const newerReasons = new Set(['identity_unavailable','network_error','file_missing']);
+export const newerReasons = new Set(['identity_unavailable','network_error','file_missing','narration_pacing']);
 
 // A short, fixed detail for the public log: an HTTP status, a system error code, the error's class and
 // where in this repository's scripts it was thrown. Messages, paths of content and URLs are never logged.
