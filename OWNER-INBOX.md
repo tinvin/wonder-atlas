@@ -24,20 +24,23 @@ files or docs involved, say what is blocked until it's done, and end with
 
 ### 2026-12-10 — Put the Learn to Read sources in R2 and publish
 
-The ported Learn to Read app expects `window.ReadingData` built by
-`node scripts/reading.mjs build` from the private sources (curriculum, lexicon,
-lessons, books, audio lock and review). Those sources are not in R2 or any
-branch agents can reach, and the live `/reading-data.js` is still the older
-two-lesson pilot, which the current app does not read, so `#learn-to-read`
-shows "Reading missions are on the way". Roadmap milestone
-`reading-foundations` added stages, reference mapping, irregular segments and
-an audition gate (see [docs/learn-to-read.md](docs/learn-to-read.md)); the credential steps are:
+On Dec 13 the current authoring tree from commit `395c4e9` was exported to
+restricted R2. The verified archive is the media attachment on catalog record
+`legacy-f08d064cd3184af9bb2ec95681e8fd3cd68e096fe455864e45ada85396d05954`.
+With a read credential, fetch the record via `GET /api/atlas-content/records/{id}`
+and download the hash in `revision.document.media[0]` via
+`GET /api/atlas-content/records/{id}/media/{hash}`. Extract the archive to recover
+`reading/` with the curriculum, lexicon, lessons, books, audio lock and review.
 
-- put the private sources in R2 and record where, so agents can build from them;
-- once the roadmap milestone's sequence review and clip audition are done,
-  build `reading-data.js` and queue it as a `reading` job, with clips first.
+The active `reading-data.js` serves 70 lessons and 25 books. All of its referenced
+clips, book illustrations and lexicon appear in the current offline inventory.
+The strict check on current sources still reports missing sequence mappings and
+439 missing and 532 pending pilot clips. Once the `reading-foundations` milestone
+has a reviewed sequence and approved clips, build the next release and publish
+the clips first, then queue the `reading` job. See
+[Learn to Read foundations](docs/learn-to-read.md).
 
-Status: open
+Status: open (publication blocked on sequence review and recorded, auditioned audio)
 
 ### 2026-12-10 — Off-bucket backup of R2
 
