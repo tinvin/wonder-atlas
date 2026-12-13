@@ -1,0 +1,15 @@
+/* Connection status pill and first-load message (network-status.js, index.html). */
+.net-status{position:fixed;left:max(14px,env(safe-area-inset-left));bottom:max(14px,env(safe-area-inset-bottom));z-index:2147483000;display:inline-flex;align-items:center;gap:9px;max-width:min(430px,calc(100vw - 28px));min-height:44px;margin:0;padding:9px 16px 9px 12px;border:1px solid var(--line,#354356);border-radius:999px;background:#142232f2;color:var(--paper,#fff8e9);font:600 .95rem/1.35 system-ui,sans-serif;text-align:left;box-shadow:0 8px 26px #0008;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);animation:net-rise .25s ease-out}
+.net-status.expanded{border-radius:18px;font-weight:500}
+.net-status-icon{display:grid;place-items:center;flex:none;width:26px;height:26px;border-radius:50%;background:#ffffff14;font-size:.95rem;line-height:1}
+.net-status-offline{border-color:#c98b4a}.net-status-offline .net-status-icon{background:#c98b4a;color:#20180d}
+.net-status-slow{border-color:#7d8fa6}
+.net-status-back{border-color:#83d6a8}.net-status-back .net-status-icon{background:#83d6a8;color:#0b1320}
+img.net-missing{object-fit:cover;background:#1b2a3c}
+@keyframes net-rise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+@media print{.net-status{display:none}}
+
+.atlas-loading{display:flex;align-items:center;justify-content:center;gap:12px;min-height:120px;padding:24px;color:var(--dim,#bdc8d4);text-align:center;animation:net-appear .3s .8s both}
+.atlas-loading-dot{flex:none;width:18px;height:18px;border:3px solid #ffffff2a;border-top-color:var(--gold,#ffd183);border-radius:50%;animation:net-spin 1s linear infinite}
+@keyframes net-appear{from{opacity:0}to{opacity:1}}
+@keyframes net-spin{to{transform:rotate(1turn)}}

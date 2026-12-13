@@ -10,6 +10,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="stylesheet" href="/feedback.css?v=b0a94d48a5b9">
+<link rel="stylesheet" href="/network-status.css">
 <link rel="icon" type="image/png" sizes="192x192" href="/icons/atlas-192.png">
 <link rel="apple-touch-icon" sizes="152x152" href="/icons/atlas-152.png">
 <link rel="apple-touch-icon" sizes="167x167" href="/icons/atlas-167.png">
@@ -59,6 +60,8 @@ main{padding:50px 0 70px}.section-head{display:flex;align-items:end;justify-cont
 </nav>
 <section class="hero"><div class="hero-art" aria-hidden="true"></div><div class="hero-planet" aria-hidden="true"></div><div class="wrap"><span class="kicker">Field guide</span><h1>Wonder <em>Atlas</em></h1><p>Jump to a faraway galaxy, crack open Earth, and look for crystals. Where will you go first?</p><div class="actions"><button class="btn" id="welcome-audio">🔊 Listen</button><button class="btn" id="surprise">🎲 Surprise me</button><a class="btn" href="#quiz">🧩 Quiz</a><a class="btn" href="#passport">📔 My Passport</a></div></div></section>
 <main class="wrap">
+<div id="atlas-loading" class="atlas-loading" role="status"><span class="atlas-loading-dot" aria-hidden="true"></span><span id="atlas-loading-text">Opening the atlas…</span></div>
+<script>(function(){var t=setTimeout(function(){var e=document.getElementById('atlas-loading-text');if(e)e.textContent=navigator.onLine===false?'No internet, and part of the atlas is not saved on this device yet. It will finish opening when you are online.':'Still loading: the internet is slow right now. Next time the atlas opens faster from this device.';},6000);document.addEventListener('DOMContentLoaded',function(){clearTimeout(t);var e=document.getElementById('atlas-loading');if(e)e.parentNode.removeChild(e);});})();</script>
 
 <section id="worlds" aria-label="Home"><section id="whats-new" class="whats-new" aria-labelledby="whats-new-title" hidden></section></section>
 <section id="picture-shelves" aria-labelledby="shelves-title" hidden>
@@ -144,6 +147,7 @@ main{padding:50px 0 70px}.section-head{display:flex;align-items:end;justify-cont
 <audio id="narrator" preload="none"></audio>
 <script src="/vendor/dialog-polyfill-0.5.6.js?v=7d5b4a5c45b6"></script>
 <script src="/legacy-dialogs.js?v=a6ac5d8b9c16"></script>
+<script src="/network-status.js"></script>
 <script src="/feedback.js?v=bedc75a6a173"></script>
 <script src="images.js?v=0e7021a9f768"></script>
 <script src="expansion-photos.js?v=282cb28aa7e3"></script>

@@ -202,7 +202,7 @@ function isQuotaError(error) {
 }
 
 var AtlasOfflineSW = { parseRange: parseRange, rangeResponse: rangeResponse, isAsset: isAsset,
-  isPriority: isPriority, parseManifest: parseManifest, planDeploy: planDeploy, missingFiles: missingFiles,
+  isPriority: isPriority, isVersioned: isVersioned, parseManifest: parseManifest, planDeploy: planDeploy, missingFiles: missingFiles,
   pickEvictions: pickEvictions, capBudget: capBudget, DEFAULT_BUDGET: DEFAULT_BUDGET };
 
 /* ---------- service worker ---------- */
@@ -494,8 +494,14 @@ function shellMatch(request) {
   });
 }
 
+function offlineNow() {
+  return !!(self.navigator && self.navigator.onLine === false);
+}
+
 function handleNavigation(request) {
-  return withTimeout(fetch(request), NAVIGATION_TIMEOUT).catch(function (error) {
+  // With no connection at all, open from the cache at once instead of waiting out the timeout.
+  var network = offlineNow() ? Promise.reject(new Error('offline')) : withTimeout(fetch(request), NAVIGATION_TIMEOUT);
+  return network.catch(function (error) {
     return caches.open(SHELL_CACHE).then(function (cache) {
       return cache.match('/');
     }).then(function (hit) {
@@ -505,10 +511,29 @@ function handleNavigation(request) {
   });
 }
 
+// A ?v= version is the file's content hash (scripts/stamp-build.mjs, and the Worker refuses a
+// catalog script whose hash differs), so a cached copy under the exact same URL is the same bytes.
+function isVersioned(url) {
+  return /(?:^|[?&])v=[0-9a-f]{6,}(?:&|$)/.test(url.search.slice(1));
+}
+
 function handleShell(request) {
-  // Network first: several shell files keep their names between builds (stories.js?v=...),
-  // so online pages always get the deployed copy; the precache is the offline fallback.
-  return withTimeout(fetch(request), ASSET_TIMEOUT).then(function (response) {
+  var url = new URL(request.url);
+  if (isVersioned(url)) {
+    // Cache first: on a slow or flaky connection the page starts from this device instead of
+    // waiting on every script. A version this build did not precache goes to the network.
+    return caches.open(SHELL_CACHE).then(function (cache) { return cache.match(request); })
+      .catch(function () { return null; })
+      .then(function (hit) { return hit || shellFromNetwork(request); });
+  }
+  return shellFromNetwork(request);
+}
+
+function shellFromNetwork(request) {
+  // Network first for files without a content version (/, the manifest, icons), so online pages
+  // always get the deployed copy; the precache, or an older version of the file, is the fallback.
+  var network = offlineNow() ? Promise.reject(new Error('offline')) : withTimeout(fetch(request), ASSET_TIMEOUT);
+  return network.then(function (response) {
     if (response.status >= 500) {
       return shellMatch(request).then(function (hit) { return hit || response; });
     }
