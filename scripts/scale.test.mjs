@@ -47,6 +47,14 @@ dataTest('every checkpoint has a drawing in scale-art.js', () => {
   runInNewContext(readFileSync(new URL('../dist/scale-art.js', import.meta.url), 'utf8'), sandbox);
   for (const c of cps) assert.ok(sandbox.ScaleArt.has(c.id), `${c.id} has no drawing`);
 });
+dataTest('every photo is a cropped release picture with a credit, a licence and a source page', () => {
+  for (const c of cps.filter(c => c.photo)) {
+    assert.equal(c.photo.file, `media/scale/${c.id}.webp`, c.id);
+    assert.match(c.photo.credit, /, (public domain|CC [A-Z-]+( \d\.\d)?( [A-Z]+)?)$/, c.id);
+    assert.match(c.photo.source, /^https:\/\/(commons\.wikimedia\.org|images\.nasa\.gov|www\.inaturalist\.org)\//, c.id);
+  }
+  assert.ok(cps.filter(c => c.photo).length >= 25, 'most checkpoints have a real photo');
+});
 dataTest('displayed sizes are produced from the stored measurement, with the right units', () => {
   const size = id => core.sizeText(cps.find(c => c.id === id));
   assert.equal(size('proton'), 'about 1.7 fm');
@@ -123,6 +131,9 @@ test('the explorer speaks with recorded clips only, through the shared narrator'
   // The children's slider: arrow keys and VoiceOver swipes move a whole checkpoint, and letting go lands on one.
   assert.match(source, /id="scale-kid-slider"/);
   assert.match(source, /kid\.addEventListener\('keydown'/);
+  // Photos are credited on screen and fall back to the drawing when they cannot load.
+  assert.match(source, /'Photo: ' \+ photo\.credit/);
+  assert.match(source, /host\.addEventListener\('error', function \(event\) \{/);
   assert.match(source, /if \(!kidPointer && i === kidFrom && p !== kidFrom\)/);
 });
 test('the measurement review gate needs a reviewer and date before it says the facts were checked', () => {

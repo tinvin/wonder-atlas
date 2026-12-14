@@ -125,3 +125,11 @@
 @media(max-width:540px){.scale-kid-slide{grid-template-columns:30px 1fr 30px;gap:6px}.scale-kid-end{width:30px;height:30px;font-size:24px}}
 .scale-kid-me-pic{display:block;width:44px;height:44px}
 @media(max-width:540px){.scale-kid-dots i{width:5px;height:5px;margin-left:-2.5px;top:-2.5px}}
+/* Real photos: a rounded square frame, cropped to fill it. */
+.scale-photo{position:relative;border-radius:18%;overflow:hidden;background:#0b1422;box-shadow:0 0 0 2px #ffffff22,0 6px 16px #0007}
+.scale-photo img{display:block;width:100%;height:100%;object-fit:cover;-webkit-user-drag:none;user-select:none}
+.scale-kid-thumb .scale-photo,.scale-kid-me-pic .scale-photo{border-radius:50%}
+.scale-kid-thumb{padding:3px}
+.scale-icon{padding:0;overflow:hidden}
+.scale-credit{margin:-6px 0 0;text-align:center;color:var(--dim);font-size:.75rem;opacity:.8;overflow-wrap:anywhere}.scale-credit:empty{display:none}
+.scale-source .scale-credit,#scale-credit{text-align:left;margin:0;font-size:inherit}

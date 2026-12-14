@@ -1,7 +1,7 @@
 /* Scale explorer UI. Needs scale-core.js and its data, scale-data.js. Plain ES2017 for Safari 15.
    For children who cannot read yet: a stage with the current thing as a big picture and the one before it drawn
    to scale beside it, big picture buttons for the smaller and bigger neighbours, a big slider that zooms through
-   every checkpoint, and a row of every picture. The pictures are shaded drawings from scale-art.js.
+   every checkpoint, and a row of every picture. The pictures are real photos where one exists (credited on screen), else drawings from scale-art.js.
    Grown-ups open 'Numbers' for the log-scale slider, the ruler of powers of ten, sizes and sources.
    Narration plays recorded clips only (dist/feature-voice.js): 'scale-<id>' for each checkpoint, recorded by the
    publisher from the checkpoint's name and words, and the page's own lines. The page says what it is when it opens
@@ -16,11 +16,21 @@
   if (!core || !host || !core.checkpoints || !core.checkpoints.length) return;
 
   var cps = core.checkpoints;
-  // Shaded drawings from scale-art.js; a checkpoint with no drawing keeps its emoji.
+  // A real photo when the checkpoint has one (c.photo.file, a media path in the release, with its credit);
+  // otherwise, and whenever a photo fails to load (offline, missing), the drawing from scale-art.js, and
+  // without that the data's emoji. Things too small to photograph (a proton, an atom) keep their drawing.
   var art = window.ScaleArt;
-  function pic(c, cls) {
+  function drawing(c, cls) {
     return art ? art.svg(c, cls) : '<span class="scale-art scale-art-emoji' + (cls ? ' ' + cls : '') + '">' + escape(c.icon) + '</span>';
   }
+  function photoOf(c) { return c && c.photo && /^media\/[a-z0-9][a-z0-9/_.-]*\.(?:webp|jpe?g|png|avif)$/.test(c.photo.file || '') ? c.photo : null; }
+  function pic(c, cls) {
+    var photo = photoOf(c);
+    if (!photo) return drawing(c, cls);
+    return '<span class="scale-art scale-photo' + (cls ? ' ' + cls : '') + '" data-id="' + escape(c.id) + '"><img src="' + escape(photo.file) +
+      '" alt="" decoding="async" draggable="false"></span>';
+  }
+  function creditOf(c) { var photo = photoOf(c); return photo && photo.credit ? 'Photo: ' + photo.credit : ''; }
   var progress, built = false;
   function load() {
     var raw = null;
@@ -74,6 +84,7 @@
         '<span class="scale-kid-end" aria-hidden="true">' + pic(cps[cps.length - 1]) + '</span>' +
       '</div>' +
       '<p class="scale-kid-name" id="scale-kid-name"></p>' +
+      '<p class="scale-credit" id="scale-kid-credit"></p>' +
       '<div class="scale-kid-tools">' +
         '<button type="button" class="btn primary scale-kid-listen" id="scale-kid-listen"><span aria-hidden="true">🔊</span></button>' +
         '<button type="button" class="btn scale-kid-me" id="scale-kid-me" aria-label="Back to a person"><span aria-hidden="true">🧍</span></button>' +
@@ -105,7 +116,7 @@
         '<div class="scale-slider-ends" aria-hidden="true"><span>Smallest</span><span>Biggest</span></div></div>' +
       '<div class="scale-tools"><button type="button" class="btn primary scale-listen" id="scale-listen"><span aria-hidden="true">🔊</span> Listen</button>' +
         '<button type="button" class="btn" id="scale-person-go">🧍 Back to me</button></div>' +
-      '<div class="scale-source"><p id="scale-note"></p><p id="scale-source"></p><p id="scale-say"></p>' +
+      '<div class="scale-source"><p id="scale-note"></p><p id="scale-source"></p><p id="scale-credit"></p><p id="scale-say"></p>' +
         (checked ? '<p class="scale-checked">' + escape(checked) + '</p>' : '') + '</div>' +
       '<h3 class="scale-list-title" id="scale-list-title">All the checkpoints, smallest to biggest</h3>' +
       '<ol class="scale-list" id="scale-list" aria-labelledby="scale-list-title"></ol>' +
@@ -113,11 +124,11 @@
       '<div id="scale-status" class="sr" role="status"></div>';
     ['intro','card','icon','measure','name','size','alt','prev','person','ruler','ticks','marks','here','slider','listen','note','source','say','list','status',
      'smaller','bigger','down10','up10','person-go','go-down','go-up','go-down-pic','go-up-pic','stage','stage-small','stage-big','kid-name',
-     'kid-listen','kid-me','trail','kid-slider','kid-thumb','kid-dots'].forEach(function (id) { nodes[id] = document.getElementById('scale-' + id); });
+     'kid-listen','kid-me','trail','kid-slider','kid-thumb','kid-dots','kid-credit','credit'].forEach(function (id) { nodes[id] = document.getElementById('scale-' + id); });
     // A quiet report control for the checkpoint on screen (see feedback.js).
     if (window.AtlasReport) nodes.card.appendChild(window.AtlasReport.button(function () {
       var c = cps[current];
-      return c ? { kind: 'scale', id: c.id, title: c.name, text: [c.measure, core.sizeText(c), c.say, c.note].filter(Boolean).join(' ') } : null;
+      return c ? { kind: 'scale', id: c.id, title: c.name, text: [c.measure, core.sizeText(c), c.say, c.note, creditOf(c)].filter(Boolean).join(' ') } : null;
     }, { noun: 'checkpoint', className: 'report-corner' }));
     nodes.list.innerHTML = cps.map(function (c, i) {
       return '<li><button type="button" class="scale-item" data-i="' + i + '"><span class="scale-item-icon" aria-hidden="true">' + pic(c) + '</span>' +
@@ -202,6 +213,17 @@
       var b = event.target.closest('.scale-mark');
       if (b) setLog(core.logOf(cps[Number(b.getAttribute('data-i'))].meters), true, true);
     });
+    // A photo that cannot load (offline, not yet published) is swapped for the drawing. 'error' does
+    // not bubble, so listen while it travels down.
+    host.addEventListener('error', function (event) {
+      var img = event.target, box = img && img.tagName === 'IMG' && img.parentNode;
+      if (!box || !box.classList || !box.classList.contains('scale-photo')) return;
+      var c = cps.filter(function (x) { return x.id === box.getAttribute('data-id'); })[0];
+      if (!c) return;
+      var keep = box.className.replace(/\bscale-art\b|\bscale-photo\b/g, '').trim(), wrap = document.createElement('span');
+      wrap.innerHTML = drawing(c, keep);
+      box.parentNode.replaceChild(wrap.firstChild, box);
+    }, true);
     built = true;
   }
 
@@ -265,6 +287,7 @@
     nodes.person.textContent = person.text;
     nodes.note.textContent = c.note || '';
     nodes.source.textContent = 'Source: ' + c.source;
+    nodes.credit.textContent = creditOf(c);
     nodes.say.textContent = 'Narration: ' + c.say;
     nodes.listen.setAttribute('aria-label', 'Listen to ' + c.name);
     if (window.AtlasReport) window.AtlasReport.refresh();
@@ -298,6 +321,7 @@
     nodes['go-down'].setAttribute('aria-label', p ? 'Smaller: ' + p.name : 'This is the smallest');
     nodes['go-up'].setAttribute('aria-label', n ? 'Bigger: ' + n.name : 'This is the biggest');
     nodes['kid-name'].textContent = c.name;
+    nodes['kid-credit'].textContent = creditOf(c);
     nodes['kid-listen'].setAttribute('aria-label', 'Listen to ' + c.name);
     var items = nodes.trail.querySelectorAll('.scale-trail-item');
     Array.prototype.forEach.call(items, function (b, i) {
