@@ -144,6 +144,13 @@
         position: part ? 'Part ' + (selected + 1) : st ? 'Step ' + (current + 1) : '',
         text: [el('#cutaway-detail-title').textContent, el('#cutaway-detail-text').textContent].filter(Boolean).join(': ') || p.intro, alt: p.alt };
     }, { noun: 'drawing', className: 'report-corner' }));
+    // A tall picture (the body) keeps to the height of the screen instead of filling the width.
+    if (vb[1] > vb[0]) {
+      var tall = el('.cutaway-stage');
+      tall.style.maxWidth = 'min(100%, ' + Math.round(62 * vb[0] / vb[1]) + 'vh)';
+      tall.style.width = '100%';
+      tall.style.margin = '0 auto';
+    }
     place();
     applyLayers();
     select(-1, false);
@@ -350,7 +357,9 @@
     all('.cutaway-layer[data-layer]').forEach(function (b) {
       b.addEventListener('click', function () {
         var id = b.getAttribute('data-layer');
-        layers[id] = !layers[id];
+        // A picture with layerChoice shows exactly one layer (organs or bones); tapping another switches to it.
+        if (pilot.layerChoice) Object.keys(layers).forEach(function (k) { layers[k] = k === id; });
+        else layers[id] = !layers[id];
         applyLayers();
         var layer = (pilot.layers || []).filter(function (l) { return l.id === id; })[0];
         if (layer && voice) say(voice.layerClip(pilot, layer));
