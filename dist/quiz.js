@@ -467,7 +467,10 @@ function finishQuizQuestion(earned,first) {
   next.hidden = false;
   next.setAttribute('aria-label',round.index===round.size-1 ? 'Finish' : 'Next question');
   const index = round.index;
-  const clips = earned>0 ? [pipLine(['pipRight1','pipRight2','pipRight3'],'cheer'),quizLine(q.why)] : [quizUi('reveal'),quizLine(q.why)];
+  // The result ends by repeating the answer (a card's name, or yes/no), so it is the last thing heard.
+  const answer = q.type==='order' || q.type==='sort' ? null : quizAnswer(q);
+  const again = answer==='yes' || answer==='no' ? quizClip(answer==='yes' ? 'qz-yes' : 'qz-no') : answer && quizCards.has(answer) ? quizLine(quizCard(answer).name) : null;
+  const clips = (earned>0 ? [pipLine(['pipRight1','pipRight2','pipRight3'],'cheer'),quizLine(q.why)] : [quizUi('reveal'),quizLine(q.why)]).concat(again ? [again] : []);
   quizSpeak(clips,()=>{ if (earned>0) setTimeout(()=>{ if (quizRound===round && round.index===index && round.done && !quiz.hidden && !pictureReader.open && !round.over) nextQuizQuestion(); },1500); });
 }
 // A reference picture (child, house) drawn to the same scale as the line-up.
