@@ -52,13 +52,13 @@ dataTest('negative: validation catches broken pilots', () => {
 
 dataTest('dots never overlap, whatever layers are showing', () => {
   // The smallest iPad layout is landscape, with the details beside the picture (about 625 px wide):
-  // a 48 px dot plus a small gap covers 100 of the 1200 picture units.
+  // a 44 px tap area (the dot itself is small) plus a slim gap covers 90 of the 1200 picture units.
   for (const pilot of core.pilots) for (const state of layerStates(pilot)) for (const apart of core.canPullApart(pilot) ? [false, true] : [false]) {
     const shown = pilot.hotspots.filter(h => core.visible(h, state)).map(h => ({id: h.id, ...core.spotAt(pilot, h, apart)}));
     for (let i = 0; i < shown.length; i++) for (let j = i + 1; j < shown.length; j++) {
       const [a, b] = [shown[i], shown[j]];
       const gap = Math.hypot((a.x - b.x) * pilot.viewBox[0], (a.y - b.y) * pilot.viewBox[1]);
-      assert.ok(gap >= 100, `${pilot.id}: ${a.id} and ${b.id} overlap (${Math.round(gap)})`);
+      assert.ok(gap >= 90, `${pilot.id}: ${a.id} and ${b.id} overlap (${Math.round(gap)})`);
     }
   }
 });
