@@ -15,9 +15,17 @@ Set `ATLAS_SITE_ORIGIN=https://dj-wonder-atlas.vinm286.chatgpt.site`. Inject
 base64url string; where the session's proxy injects the real credential, any
 placeholder of that shape passes the local check. The CLIs restart themselves with
 `NODE_USE_ENV_PROXY=1` when `HTTPS_PROXY` is set, so a `401` that curl does not
-reproduce means the token is wrong, not the proxy. In ChatGPT, the owner
-can use Wonder Atlas's `content_access_token` tool. In Claude or a shell, use the
-registered credential supplied by the owner. A publishing credential needs
+reproduce means the token is wrong, not the proxy. In a Claude cloud session the
+proxy injects the credential for the site host: set the token to 43 `A`s and go on;
+unset variables are not a blocker. In ChatGPT, the owner can use Wonder Atlas's
+`content_access_token` tool. Elsewhere, use the registered credential supplied by
+the owner.
+
+Read live files (story data, card data, pictures, narration) only with
+`npm run atlas:get -- <site-path> <output-file>`, which goes through the content
+API. Never `curl` bare site paths such as `/stories-data.js` or `/media/...`:
+they are behind the reader passcode, and their `401 Unlock Wonder Atlas first.`
+says nothing about your token. A publishing credential needs
 `read`, `write`, `upload`, `preview`, and `review`. The Actions runner uses
 GitHub OIDC automatically.
 
@@ -26,7 +34,8 @@ GitHub OIDC automatically.
 - `npm run next -- list` reads the roadmap from R2.
 - `npm run next -- story` selects and claims the next available story. Use
   `tranche` or `feature` for other tasks. Add an ID to claim a specific item or
-  `--no-claim` to inspect without claiming.
+  `--no-claim` to inspect without claiming. Never run a claiming command to read
+  its usage; `npm run next -- --help` prints it without contacting the server.
 - Keep the returned `lease.id` private. Claims last 90 minutes. Renew while
   working, release when pausing, and complete only after verifying the live
   release.
