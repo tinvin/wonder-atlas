@@ -20,3 +20,6 @@ img.img-loading{background:linear-gradient(100deg,#1b2a3c 30%,#26394f 50%,#1b2a3
 .asset-loading{position:relative;cursor:progress}
 .asset-loading::after{content:"";position:absolute;right:-3px;top:-3px;width:14px;height:14px;box-sizing:border-box;border:2px solid #ffffff2a;border-top-color:var(--gold,#ffd183);border-radius:50%;background:#0b1320cc;pointer-events:none;animation:net-spin .9s linear infinite}
 @media (prefers-reduced-motion:reduce){img.img-loading{animation:none}.atlas-loading-dot{animation-duration:2.4s}}
+.img-host-static{position:relative}
+.img-host-loading::after{content:"";position:absolute;left:50%;top:50%;width:22px;height:22px;margin:-11px 0 0 -11px;box-sizing:border-box;border:2px solid #ffffff2a;border-top-color:var(--gold,#ffd183);border-radius:50%;pointer-events:none;z-index:3;animation:net-spin .9s linear infinite}
+@media (prefers-reduced-motion:reduce){.img-host-loading::after{animation-duration:2.4s}}

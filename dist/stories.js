@@ -152,7 +152,9 @@ function chooseImage(index,instant){
   const active=b.dataset.chapter===cue.chapter;b.setAttribute('aria-current',active?'true':'false');
  });
  // Load into a detached image first. A late decode may not replace a newer seek.
+ const stage=view.querySelector('.story-stage');if(stage)stage.classList.add('img-host-loading');
  const loading=new Image();loading.onload=function(){
+  if(stage)stage.classList.remove('img-host-loading');
   if(token!==request||!story)return;
   const pictures=view.querySelectorAll('.story-stage img');
   const next=pictures[1-layer],previous=pictures[layer];
@@ -163,7 +165,7 @@ function chooseImage(index,instant){
   el('story-image-error').hidden=true;
   placeCenterControls();
   lookahead=new Image();if(story.scenes[index+1])lookahead.src=story.scenes[index+1].image.file;
- };loading.onerror=function(){if(token===request){el('story-image-error').hidden=false;status('This picture could not load. Narration and chapters still work.');}};
+ };loading.onerror=function(){if(stage)stage.classList.remove('img-host-loading');if(token===request){el('story-image-error').hidden=false;status('This picture could not load. Narration and chapters still work.');}};
  loading.src=cue.image.file;
 }
 function sync(time,instant){

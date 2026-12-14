@@ -256,9 +256,16 @@ function mediaEnd(el) {
   el._netTrigger = null;
 }
 
+// The picture's own box often has no size yet, so the spinner sits on its container.
+function hostOf(img) { return img.closest('.picture-button,.world,figure,.stage,.scale-art,.story-stage,li,button') || img.parentElement; }
 function markPicture(img) {
   if (!img || img.tagName !== 'IMG' || img.complete || !img.getAttribute('src') || img.classList.contains('net-missing')) return;
   img.classList.add('img-loading');
+  var host = hostOf(img);
+  if (host && host !== doc.body) {
+    if (root.getComputedStyle(host).position === 'static') host.classList.add('img-host-static');
+    host.classList.add('img-host-loading');
+  }
 }
 function scanPictures(node) {
   if (!node || node.nodeType !== 1) return;
@@ -267,7 +274,10 @@ function scanPictures(node) {
 }
 function picturesDone(event) {
   var el = event.target;
-  if (el && el.tagName === 'IMG') el.classList.remove('img-loading');
+  if (!el || el.tagName !== 'IMG') return;
+  el.classList.remove('img-loading');
+  var host = hostOf(el);
+  if (host && !host.querySelector('img.img-loading')) host.classList.remove('img-host-loading', 'img-host-static');
 }
 doc.addEventListener('load', picturesDone, true);
 doc.addEventListener('error', picturesDone, true);
