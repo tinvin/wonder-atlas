@@ -46,9 +46,8 @@ function renderPictureShelves(location) {
   const feature = get('shelf-feature');
   const children = atlasTaxonomy.children[route] ?? [];
   const hasMap = location.id==='galaxy';
-  const intro = location.section?.intro;
-  feature.hidden = !hasMap && !children.length && !intro;
-  const description = intro ? '<p class="collection-roster-note">'+esc(intro)+'</p>' : '';
+  feature.hidden = !hasMap && !children.length;
+  const description = '';
   const mapEntrance = hasMap ? collectionEntrance('galaxy','Star Map',[mapCover]) : '';
   const entranceCards = children.map(child=>{
     const world = shelfWorlds.get(child);

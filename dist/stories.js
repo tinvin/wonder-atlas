@@ -292,7 +292,7 @@ function showcase(matchesRoute,returnTo){
  return '<section class="picture-shelf story-showcase" aria-label="Illustrated stories"><div class="shelf-row-heading"><h3>Illustrated Stories</h3></div>'+
   '<div class="shelf-strip">'+related.map(s=>
    '<a class="shelf-card story-shelf-card" href="'+routeFor(s)+'" data-story-return="'+h(returnTo)+'">'+
-   '<img src="'+h(s.scenes[0].image.file)+'" alt="" loading="lazy" decoding="async" draggable="false">'+
+   '<span class="story-thumb"><img src="'+h(s.scenes[0].image.file)+'" alt="" loading="lazy" decoding="async" draggable="false"></span>'+
    '<span class="shelf-card-label">'+h(s.title)+'<span class="shelf-speaker" aria-hidden="true">▶ '+Math.max(1,Math.round(s.duration/60))+' min</span></span></a>'
   ).join('')+'</div></section>';
 }
