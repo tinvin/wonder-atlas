@@ -24,6 +24,9 @@
     'passport-todo-story': 'To get this stamp, listen to the whole story.',
     'passport-hub-stories': 'Stories.',
 
+    // Stories page title (dist/stories.js); the page has no section clip of its own.
+    'stories-title': 'Illustrated Stories.',
+
     // Quiz screens the shell draws itself (dist/quiz.js). Question lines come from the quiz bank.
     'qz-home': 'Pick a game! Tap a picture to play.',
     'qz-mix': 'Mystery mix! Here we go.',

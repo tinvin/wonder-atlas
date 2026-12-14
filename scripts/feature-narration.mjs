@@ -30,7 +30,7 @@ export const featureDataScripts = ['cutaway-data.js', 'how-it-works-data.js', 's
 // Datasets added after the Worker's publisher allowlist was set: until a Worker that lists them is
 // deployed, the publisher is refused them, and their lines wait for the next run instead of failing it.
 export const newerDataScripts = new Set(['voyage-data.js']);
-export const featureClip = /^(?:passport|cutaway|scale|qz|reading|voyage)-[a-z0-9]+(?:-[a-z0-9]+)*$/;
+export const featureClip = /^(?:passport|cutaway|scale|qz|reading|voyage|stories)-[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const routeId = /^[a-z0-9][a-z0-9-]{0,95}$/;
 const clipName = /^[a-z0-9][a-z0-9_-]*\.mp3$/;
 // A spoken label: one line of plain text, as atlasHeadingNarration keys it.
