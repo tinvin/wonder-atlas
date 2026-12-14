@@ -358,7 +358,7 @@ test('every line the features play by id is a recorded feature line', () => {
   grab('dist/passport.js', /'(passport-page(?:-empty)?)'/g);
   grab('dist/passport-store.js', /'(passport-(?:have|hub-stories))'/g);
   grab('dist/stories.js', /data-heading-fallback="(stories-title)"/g);
-  grab('dist/voyage.js', /'(voyage-(?:intro|map|again|unsure|empty|tap|all))'/g);
+  grab('dist/voyage.js', /'(voyage-(?:intro|map|loves|home|again|unsure|empty|tap|all))'/g);
   grab('dist/reading-ui.js', /play\('(reading-[a-z-]+)'\)/g);
   for (const kind of ['shelf', 'quiz', 'story']) used.add('passport-todo-' + kind);
   for (const id of used) assert.ok(Object.hasOwn(lines, id), id + ' has words to record');

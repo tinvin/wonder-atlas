@@ -62,7 +62,9 @@
     // Voyage travel passport (dist/voyage.js). Place, flag and year lines come from its private data
     // (VoyageCore.narration()).
     'voyage-intro': 'This is your travel passport! Every picture is a place you have been. Tap one to see it!',
-    'voyage-map': 'Here is the whole world. Every flag is a country you have visited. Tap a flag!',
+    'voyage-map': 'Here is the whole world. Drag it to move. Pinch to zoom. Tap a flag or a picture!',
+    'voyage-loves': 'These are the things you love! Tap one to see pictures!',
+    'voyage-home': 'These places are close to home. Some friends and family live far away!',
     'voyage-again': 'You went here more than one time!',
     'voyage-unsure': 'Did we go here? Ask a grown-up!',
     'voyage-empty': 'Your trips are on the way.',
