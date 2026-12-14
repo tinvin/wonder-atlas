@@ -96,7 +96,7 @@
 .qz-check-mark{position:absolute;left:10px;top:8px;font-size:1.4rem}
 .qz-dests{display:grid;grid-template-columns:repeat(auto-fill,minmax(clamp(150px,28vw,230px),1fr));gap:14px}
 .qz-dest{position:relative;display:block;aspect-ratio:1.3;overflow:hidden;border-radius:20px;border:4px solid #4c5f77;background:#0d1725;color:#fff;text-decoration:none}
-.qz-dest-art{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:blur(calc((3 - var(--reveal)) * 5px)) grayscale(calc((3 - var(--reveal)) / 3))}
+.qz-dest-art{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;}
 .qz-dest-name{position:absolute;left:0;right:0;top:0;padding:6px 10px;background:#0d1929d9}
 .qz-dest-trail{position:absolute;left:8px;right:8px;bottom:8px;display:flex;gap:3px;justify-content:center;padding:6px;border-radius:12px;background:#0d1929d9}
 .qz-dest-trail i{width:9px;height:9px;border-radius:50%;background:#3b4e66}
@@ -181,3 +181,5 @@
 .tile-foil,.shelf-card.foil{box-shadow:0 0 0 3px #ffd84d,0 0 14px #ffd84daa}
 @keyframes qz-shine{to{background-position:-150% 0}}
 @media (prefers-reduced-motion:reduce){.pip,.pip *,.qz-chest,.qz-sticker::after,.qz-bar i,.qz-combo.hot,.qz-rank,.qz-big-sticker{animation:none!important}}
+
+.qz-reset{display:block;margin:22px auto 6px;padding:8px 16px;border-radius:999px;border:2px solid #4c5f77;background:transparent;color:#aab8cb;font:inherit;font-size:.85rem}

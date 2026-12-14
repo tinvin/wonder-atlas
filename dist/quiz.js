@@ -128,9 +128,6 @@ function renderQuizHeader() {
   const stars = get('quiz-stars');
   stars.querySelector('b').textContent = S.stars;
   stars.setAttribute('aria-label',S.stars+(S.stars===1?' star':' stars'));
-  const sfx = get('qz-sfx');
-  sfx.querySelector('span').textContent = S.settings.sfx ? '🔔' : '🔕';
-  sfx.setAttribute('aria-pressed',String(!S.settings.sfx));
 }
 function renderQuizCombo() {
   const combo = get('qz-combo'), n = quizRound?.combo ?? 0;
@@ -622,7 +619,8 @@ function quizHome() {
   const champs = Object.entries(S.fighters).filter(([id,f])=>f.wins>0 && quizCards.has(id)).sort((a,b)=>b[1].wins-a[1].wins).slice(0,5);
   quizScreen.innerHTML = '<div class="qz-modes">'+modes+'</div>'+(dests ? '<div class="qz-dests">'+dests+'</div>' : '<div class="qz-empty"><span aria-hidden="true">🦉📚</span></div>')+
     (champs.length ? '<div class="qz-champs" aria-label="Champions"><span aria-hidden="true">🏆</span>'+champs.map(([id,f])=>
-      '<span class="qz-champ">'+picture(photo(quizCard(id)),'','qz-champ-art')+'<b>'+f.wins+'</b></span>').join('')+'</div>' : '');
+      '<span class="qz-champ">'+picture(photo(quizCard(id)),'','qz-champ-art')+'<b>'+f.wins+'</b></span>').join('')+'</div>' : '')+
+    '<button type="button" class="qz-reset" data-quiz-reset>Reset quiz progress</button>';
   quizMascot.pose('idle');
 }
 
@@ -789,6 +787,12 @@ quizBoard.addEventListener('keydown',event=>{
   const basket = event.target.closest?.('.qz-basket');
   if (basket && (event.key==='Enter' || event.key===' ')) { event.preventDefault(); quizBasketTap(Number(basket.dataset.basket)); }
 });
+quizScreen.addEventListener('click',event=>{
+  if (!event.target.closest('[data-quiz-reset]')) return;
+  if (!confirm('Reset all quiz progress? Stars, stickers, levels and streaks will be erased.')) return;
+  quizStore.reset();
+  location.reload();
+});
 get('qz-subject').addEventListener('click',event=>{ if (event.target.closest('[data-quiz-clip]')) playQuizClip(); });
 quizScreen.addEventListener('click',event=>{
   if (event.target.closest('.qz-mode.locked')) { quizSfx.play('tap'); quizSpeak([quizClip('qz-locked')]); return; }
@@ -819,14 +823,7 @@ get('qz-explain').addEventListener('click',event=>{
   if (see) openQuizCard(see.dataset.quizSee);
   else if (event.target.closest('[data-quiz-why]')) quizSpeak([quizLine(quizRound.q.why)]);
 });
-get('qz-grownup').addEventListener('click',event=>{
-  const on = !quiz.classList.contains('qz-grownup');
-  quiz.classList.toggle('qz-grownup',on);
-  event.currentTarget.setAttribute('aria-pressed',String(on));
-  S.settings.grownUp = on; quizStore.save();
-});
-get('qz-sfx').addEventListener('click',()=>{ S.settings.sfx = !S.settings.sfx; quizStore.save(); renderQuizHeader(); quizSfx.play('tap'); });
-if (S.settings.grownUp) { quiz.classList.add('qz-grownup'); get('qz-grownup').setAttribute('aria-pressed','true'); }
+quiz.classList.add('qz-grownup');
 quizMascot.mount(get('qz-pip'));
 quiz.addEventListener('pointerdown',()=>quizMascot.wake());
 quizMascot.hooks.sleepy = ()=>quizSpeak([quizUi('sleepy')]);
