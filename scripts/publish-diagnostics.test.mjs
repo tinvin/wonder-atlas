@@ -31,6 +31,8 @@ test('publisher failures get a specific category instead of unexpected', () => {
   assert.equal(failureReason(Object.assign(new Error('x'), {name: 'TimeoutError'})), 'timeout');
   assert.equal(failureReason(new Error('Some submitted images could not be prepared.')), 'image_preparation');
   assert.equal(failureReason(new Error('Recorded story is outside the approved pacing.')), 'narration_pacing');
+  assert.equal(failureReason(new Error('Use the release ID you reviewed as expected. The active release changed or is unavailable.')), 'release_changed');
+  assert.equal(failureReason(new Error('The release changed before the published bundle could be verified.')), 'release_changed');
   assert.equal(failureReason(new Error('anything else')), 'unexpected');
   assert.ok(newerReasons.has('network_error') && !newerReasons.has('unexpected'));
 });

@@ -458,9 +458,13 @@ export async function publishJob(id) {
       readBinding(base,'const atlasContentSections'),taxonomy,report)
       : await prepareStory(request,folder,dist,file,taxonomy,job.review,report);
     await report('publish');
+    // Preparing pictures and narration takes minutes, and other publishers put releases live meanwhile.
+    // Card and story deltas are merged onto the live catalog and checked against it, so they go onto
+    // whatever release is live by now, as narration does.
+    const latest = job.kind==='card' || job.kind==='story' ? await (await request('browser-release')).json() : active;
     const result = job.kind==='quiz' ? await publishQuiz(request,edits,active.id,id)
       : job.kind==='reading' ? await publishReading(request,edits,active.id,id)
-      : await publishContent(request,{...edits,expected:active.id,kind:job.kind,source:id,
+      : await publishContent(request,{...edits,expected:latest?.id,kind:job.kind,source:id,
         provenance:{...edits.provenance,source:id}},dist);
     await report('complete-job');
     await request('queue/'+id,{method:'POST',body:JSON.stringify({release:result.release}),headers:jsonHeaders});
