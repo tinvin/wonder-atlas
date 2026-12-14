@@ -97,7 +97,8 @@ dataTest('artwork is self-contained SVG with balanced groups and no ids', () => 
   for (const pilot of core.pilots) {
     const svg = core.svg(pilot);
     assert.ok(!/\sid="/.test(svg), pilot.id);
-    assert.ok(!/(?:href|src)="(?!#)/.test(svg), `${pilot.id} must not load files`);
+    // Embedded pictures (data: addresses) are allowed; nothing may be fetched from a path or a site.
+    assert.ok(!/(?:href|src)="(?!#|data:image\/(?:webp|jpeg|png);base64,)/.test(svg), `${pilot.id} must not load files`);
     assert.equal((svg.match(/<g\b/g) || []).length, (svg.match(/<\/g>/g) || []).length, pilot.id);
     // A repeated attribute is silently dropped by the browser, losing the intended colour.
     for (const tag of svg.match(/<[a-z]+\s[^>]*>/g)) {
@@ -171,14 +172,13 @@ test('the viewer plays only recorded clips through the shared narrator, never th
   assert.match(source, /say\(core\.introClip\(p\), mechanism \? 'cutaway-ui-steps' : 'cutaway-ui-dots'\);/);
   assert.match(source, /say\(voice\.layerClip\(pilot, layer\)\)/);
   assert.match(source, /say\(apart \? 'cutaway-ui-apart' : 'cutaway-ui-together'\)/);
-  assert.match(source, /say\('cutaway-ui-reset'\)/);
 });
 
 // ---- How it works: exploded diagrams and numbered sequences ----
 
-dataTest('ships at least three how-it-works machines with numbered steps', () => {
+dataTest('ships at least two how-it-works machines with numbered steps', () => {
   const ids = machines.map(p => p.id);
-  for (const id of ['jet-engine', 'pin-lock', 'rocket-stages']) assert.ok(ids.includes(id), id);
+  for (const id of ['jet-engine', 'rocket-stages']) assert.ok(ids.includes(id), id);
   for (const p of machines) {
     assert.ok(p.steps.length >= 3, p.id);
     assert.ok(core.canPullApart(p), p.id + ' pulls apart');
@@ -204,24 +204,20 @@ dataTest('pulling apart moves dots and leader targets with their component', () 
   const apart = core.spotAt(jet, fan, true);
   assert.equal(apart.x, fan.ex);
   assert.ok(Math.abs(apart.tx - (fan.tx - 100 / 1200)) < 1e-9 && Math.abs(apart.ty - (fan.ty + 250 / 900)) < 1e-9);
-  const lock = core.find('pin-lock');
-  const housing = lock.hotspots.find(h => h.id === 'housing');
-  assert.equal(core.spotAt(lock, housing, true).tx, housing.tx, 'a part without a shift stays put');
+  const rocket = core.find('rocket-stages');
+  const chamber = rocket.hotspots.find(h => h.id === 'combustion-chamber');
+  assert.equal(core.spotAt(rocket, chamber, true).tx, chamber.tx, 'a part without a shift stays put');
 });
 
 dataTest('steps light their parts and switch layers without losing the others', () => {
-  const lock = core.find('pin-lock');
-  const start = core.initialLayers(lock);
-  assert.deepEqual({...core.stepLayers(lock, 0, start)}, {key: false});
-  assert.deepEqual({...start}, {key: true}, 'the caller state is not changed');
-  assert.deepEqual(Object.keys(core.stepParts(lock, 0)).sort(), ['driver-pins', 'shear-line', 'springs']);
-  const key = lock.hotspots.find(h => h.id === 'key');
-  assert.equal(core.visible(key, core.stepLayers(lock, 0, start)), false);
-  assert.equal(core.visible(key, core.stepLayers(lock, 1, start)), true);
-  assert.equal(core.layerOn('without-key', {key: false}), true);
-  assert.equal(core.layerOn('without-key', {key: true}), false);
   const rocket = core.find('rocket-stages');
-  assert.equal(core.stepLayers(rocket, 1, core.initialLayers(rocket)).flame, true);
+  const start = core.initialLayers(rocket);
+  assert.deepEqual({...core.stepLayers(rocket, 0, start)}, {flame: false});
+  assert.deepEqual({...core.stepLayers(rocket, 1, start)}, {flame: true});
+  assert.deepEqual({...start}, {flame: false}, 'the caller state is not changed');
+  assert.deepEqual(Object.keys(core.stepParts(rocket, 0)).sort(), ['fuel-tank', 'oxygen-tank']);
+  assert.equal(core.layerOn('without-flame', {flame: false}), true);
+  assert.equal(core.layerOn('without-flame', {flame: true}), false);
 });
 
 dataTest('step narration has its own clip ids and says the step number', () => {
@@ -232,16 +228,19 @@ dataTest('step narration has its own clip ids and says the step number', () => {
 });
 
 dataTest('negative: validation catches broken machines', () => {
-  const lock = core.find('pin-lock');
-  const step = lock.steps[0];
+  const rocket = core.find('rocket-stages');
+  const step = rocket.steps[0];
   const saved = step.parts;
+  const chamber = rocket.hotspots.find(h => h.id === 'combustion-chamber');
   try {
     step.parts = ['no-such-part'];
     assert.ok(core.validate().some(e => e.includes('unknown part no-such-part')));
-    step.parts = ['key'];
-    assert.ok(core.validate().some(e => e.includes('part key is hidden during the step')));
+    step.parts = ['combustion-chamber'];
+    chamber.layer = 'flame';
+    assert.ok(core.validate().some(e => e.includes('part combustion-chamber is hidden during the step')));
   } finally {
     step.parts = saved;
+    delete chamber.layer;
   }
   const fan = core.find('jet-engine').hotspots[0];
   const ey = fan.ey;
@@ -261,16 +260,16 @@ dataTest('negative: validation catches broken machines', () => {
   assert.deepEqual([...core.validate()], []);
 });
 
-test('the viewer offers pull apart, reset and a step list, and motion is reduced-motion safe', () => {
+test('the viewer offers pull apart, one row of Prev and Next, and motion is reduced-motion safe', () => {
   const source = read('cutaways.js');
   assert.match(source, /id="cutaway-apart" aria-pressed="false"/);
-  assert.match(source, /id="cutaway-reset"/);
-  assert.match(source, /class="btn cutaway-step" data-step=/);
+  assert.match(source, /id="cutaway-prev"/);
+  assert.match(source, /id="cutaway-next"/);
+  assert.ok(!/cutaway-find|cutaway-parts|cutaway-reset/.test(source), 'one quiet row of Prev and Next, no extra controls');
   assert.match(source, /tile\.querySelectorAll\('\[data-cutaway-layer\]'\)/, 'thumbnails start with the default layers');
   assert.match(source, /say\(core\.stepClip\(pilot, st\)\)/);
   const css = read('cutaways.css');
   // Transitions for parts and dots live only inside the no-preference block.
   const outside = css.replace(/@media\(prefers-reduced-motion:no-preference\)\{[\s\S]*?\n\}/g, '');
   assert.ok(!/transition|animation:/.test(outside), 'motion outside the no-preference block');
-  assert.match(css, /\.cutaway-step\{[^}]*min-width/);
 });
