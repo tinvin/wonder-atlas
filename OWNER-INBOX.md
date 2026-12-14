@@ -22,6 +22,11 @@ files or docs involved, say what is blocked until it's done, and end with
 
 ## Open
 
+### 2026-12-14 — Open the site release to its audience
+The active browser release (`54865398e1c6e4cc60cd56ba9125c47daff078b2667021c602d45a52de5ec35f` when filed) has audience `owner`, so the whole site, including the new photographic cutaways, is visible only to the owner. The content API cannot change a release's audience (`worker/content-store/browser.mjs`, "A browser release cannot change its audience"). Needs the activation flow in [docs/atlas-storage.md](docs/atlas-storage.md#browser-access): deploy `ATLAS_BROWSER_PASSCODE_ACCESS=1` with `ATLAS_BROWSER_APPROVED_RELEASE` set to the release to approve, then POST its ID to `/_atlas-activate-release` from a valid browser session. Cutaway changes since the last public release: castle, volcano, moon rocket and body are photographs; the lock, jet engine and rocket-stages machines are removed; Prev/Next navigation with small dots. Blocked until done: public readers see none of this.
+
+Status: open
+
 ## Done
 
 - 2026-12-13 — Learn to Read publication canceled at the owner’s request. The item was retired from the roadmap and the frontend removal merged in `a9a648f`. The restricted source archive remains recoverable from catalog record `legacy-f08d064cd3184af9bb2ec95681e8fd3cd68e096fe455864e45ada85396d05954`.
