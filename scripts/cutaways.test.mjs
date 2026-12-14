@@ -23,9 +23,10 @@ const core = hydrated ? sandbox.CutawayCore : undefined;
 const machines = core?.pilots.filter(p => core.isMechanism(p));
 const dataTest = (name, fn) => test(name, {skip: !hydrated && 'hydrate private R2 data for content validation'}, fn);
 
-// Every combination of a pilot's layer toggles, plus the default.
+// Every combination of a pilot's layer toggles, plus the default. A pilot with layerChoice shows one layer at a time.
 function layerStates(pilot) {
   const ids = pilot.layers.map(l => l.id);
+  if (pilot.layerChoice) return ids.map(on => Object.fromEntries(ids.map(id => [id, id === on])));
   return Array.from({length: 1 << ids.length}, (_, mask) =>
     Object.fromEntries(ids.map((id, i) => [id, Boolean(mask >> i & 1)])));
 }
@@ -52,13 +53,14 @@ dataTest('negative: validation catches broken pilots', () => {
 
 dataTest('dots never overlap, whatever layers are showing', () => {
   // The smallest iPad layout is landscape, with the details beside the picture (about 625 px wide):
-  // a 44 px tap area (the dot itself is small) plus a slim gap covers 90 of the 1200 picture units.
+  // a 44 px tap area (the dot itself is small) plus a slim gap covers 90 of 1200 picture units, so
+  // 7.5% of the picture's width, whatever its shape.
   for (const pilot of core.pilots) for (const state of layerStates(pilot)) for (const apart of core.canPullApart(pilot) ? [false, true] : [false]) {
     const shown = pilot.hotspots.filter(h => core.visible(h, state)).map(h => ({id: h.id, ...core.spotAt(pilot, h, apart)}));
     for (let i = 0; i < shown.length; i++) for (let j = i + 1; j < shown.length; j++) {
       const [a, b] = [shown[i], shown[j]];
       const gap = Math.hypot((a.x - b.x) * pilot.viewBox[0], (a.y - b.y) * pilot.viewBox[1]);
-      assert.ok(gap >= 90, `${pilot.id}: ${a.id} and ${b.id} overlap (${Math.round(gap)})`);
+      assert.ok(gap >= 0.075 * pilot.viewBox[0], `${pilot.id}: ${a.id} and ${b.id} overlap (${Math.round(gap)})`);
     }
   }
 });
@@ -68,6 +70,7 @@ dataTest('default view shows every part that is not drawn only with the picture 
     const state = core.initialLayers(pilot);
     for (const h of pilot.hotspots) {
       if (h.layer === 'outside' || /^without-/.test(h.layer || '')) assert.equal(core.visible(h, state), false, h.id);
+      else if (pilot.layerChoice && h.layer && !state[h.layer]) assert.equal(core.visible(h, state), false, `${pilot.id}: ${h.id} belongs to a layer that starts hidden`);
       else assert.equal(core.visible(h, state), true, `${pilot.id}: ${h.id}`);
     }
   }
