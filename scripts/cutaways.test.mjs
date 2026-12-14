@@ -176,9 +176,9 @@ test('the viewer plays only recorded clips through the shared narrator, never th
 
 // ---- How it works: exploded diagrams and numbered sequences ----
 
-dataTest('ships at least two how-it-works machines with numbered steps', () => {
-  const ids = machines.map(p => p.id);
-  for (const id of ['jet-engine', 'rocket-stages']) assert.ok(ids.includes(id), id);
+// Machines are optional: none are published right now. The behaviour of steps, layers, pulling apart and
+// validation is tested on an invented machine in explorer-core.test.mjs; these checks cover any that ship.
+dataTest('every published how-it-works machine has numbered steps and pulls apart', () => {
   for (const p of machines) {
     assert.ok(p.steps.length >= 3, p.id);
     assert.ok(core.canPullApart(p), p.id + ' pulls apart');
@@ -186,7 +186,7 @@ dataTest('ships at least two how-it-works machines with numbered steps', () => {
   assert.equal(core.isMechanism(core.find('volcano')), false);
 });
 
-dataTest('every component is its own artwork part, and every part is used by a step or a dot', () => {
+dataTest('every machine component is its own artwork part, and every part is used by a step or a dot', () => {
   for (const p of machines) {
     const art = core.svg(p);
     const parts = [...art.matchAll(/data-cutaway-part="([^"]+)"/g)].map(m => m[1]);
@@ -197,59 +197,7 @@ dataTest('every component is its own artwork part, and every part is used by a s
   }
 });
 
-dataTest('pulling apart moves dots and leader targets with their component', () => {
-  const jet = core.find('jet-engine');
-  const fan = jet.hotspots.find(h => h.id === 'fan');
-  assert.deepEqual({...core.spotAt(jet, fan, false)}, {x: fan.x, y: fan.y, tx: fan.tx, ty: fan.ty});
-  const apart = core.spotAt(jet, fan, true);
-  assert.equal(apart.x, fan.ex);
-  assert.ok(Math.abs(apart.tx - (fan.tx - 100 / 1200)) < 1e-9 && Math.abs(apart.ty - (fan.ty + 250 / 900)) < 1e-9);
-  const rocket = core.find('rocket-stages');
-  const chamber = rocket.hotspots.find(h => h.id === 'combustion-chamber');
-  assert.equal(core.spotAt(rocket, chamber, true).tx, chamber.tx, 'a part without a shift stays put');
-});
-
-dataTest('steps light their parts and switch layers without losing the others', () => {
-  const rocket = core.find('rocket-stages');
-  const start = core.initialLayers(rocket);
-  assert.deepEqual({...core.stepLayers(rocket, 0, start)}, {flame: false});
-  assert.deepEqual({...core.stepLayers(rocket, 1, start)}, {flame: true});
-  assert.deepEqual({...start}, {flame: false}, 'the caller state is not changed');
-  assert.deepEqual(Object.keys(core.stepParts(rocket, 0)).sort(), ['fuel-tank', 'oxygen-tank']);
-  assert.equal(core.layerOn('without-flame', {flame: false}), true);
-  assert.equal(core.layerOn('without-flame', {flame: true}), false);
-});
-
-dataTest('step narration has its own clip ids and says the step number', () => {
-  const jet = core.find('jet-engine');
-  const clips = core.narration();
-  assert.equal(clips['cutaway-jet-engine-step-suck'], 'Step 1. Suck. ' + jet.steps[0].text);
-  assert.equal(core.stepClip(jet, jet.steps[2]), 'cutaway-jet-engine-step-bang');
-});
-
-dataTest('negative: validation catches broken machines', () => {
-  const rocket = core.find('rocket-stages');
-  const step = rocket.steps[0];
-  const saved = step.parts;
-  const chamber = rocket.hotspots.find(h => h.id === 'combustion-chamber');
-  try {
-    step.parts = ['no-such-part'];
-    assert.ok(core.validate().some(e => e.includes('unknown part no-such-part')));
-    step.parts = ['combustion-chamber'];
-    chamber.layer = 'flame';
-    assert.ok(core.validate().some(e => e.includes('part combustion-chamber is hidden during the step')));
-  } finally {
-    step.parts = saved;
-    delete chamber.layer;
-  }
-  const fan = core.find('jet-engine').hotspots[0];
-  const ey = fan.ey;
-  fan.ey = 1.2;
-  try {
-    assert.ok(core.validate().some(e => e.includes('pulled-apart dot')));
-  } finally {
-    fan.ey = ey;
-  }
+dataTest('negative: validation catches pilots that claim steps without being machines', () => {
   const volcano = core.find('volcano');
   volcano.steps = [];
   try {
