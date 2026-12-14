@@ -11,19 +11,26 @@ function addedTime(value){
 
 // Groups dated entries into batches by `group`, newest batch first. Each batch keeps its newest
 // `perBatch` entries (newest first) and the full count. Ties keep the input order, so a stable
-// source order gives a stable page.
+// source order gives a stable page. Options: `since` (ms time floor), `seen` (a Set of entry
+// `key`s to leave out), `max` (keep only the newest `max` entries overall, before grouping).
 function recentAdditions(entries,options){
  options=options||{};
  var limit=options.limit||6,perBatch=options.perBatch||12;
  var since=typeof options.since==='number'?options.since:-Infinity;
- var batches=new Map();
+ var batches=new Map(),kept=[];
+ var seen=options.seen||null,max=options.max||0;
  entries.forEach(function(entry,order){
   var time=addedTime(entry.at);
   if(time===null||time<since||!entry.group)return;
-  var batch=batches.get(entry.group);
-  if(!batch){batch={group:entry.group,time:time,entries:[]};batches.set(entry.group,batch);}
-  if(time>batch.time)batch.time=time;
-  batch.entries.push({entry:entry,time:time,order:order});
+  if(seen&&entry.key!==undefined&&seen.has(entry.key))return;
+  kept.push({entry:entry,time:time,order:order});
+ });
+ if(max&&kept.length>max)kept=kept.sort(function(a,b){return b.time-a.time||a.order-b.order;}).slice(0,max);
+ kept.forEach(function(x){
+  var batch=batches.get(x.entry.group);
+  if(!batch){batch={group:x.entry.group,time:x.time,entries:[]};batches.set(x.entry.group,batch);}
+  if(x.time>batch.time)batch.time=x.time;
+  batch.entries.push(x);
  });
  return Array.from(batches.values()).sort(function(a,b){
   return b.time-a.time||a.entries[0].order-b.entries[0].order;

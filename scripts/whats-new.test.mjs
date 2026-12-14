@@ -48,3 +48,13 @@ test('labels', () => {
   // Late evening UTC is still the previous day in the atlas's time zone.
   assert.equal(core.dateLabel('2026-03-05T02:00:00Z', now), 'Mar 4');
 });
+
+test('seen keys drop entries and max keeps the newest overall', () => {
+  const keyed = entries.map((e, i) => ({ ...e, key: 'k' + i }));
+  const seen = new Set(['k2']);
+  const names = core.recentAdditions(keyed, { seen }).flatMap(b => b.entries.map(e => e.name));
+  assert.ok(!names.includes('newt') && names.includes('reed'));
+  const capped = core.recentAdditions(entries, { max: 2 });
+  assert.ok(capped.flatMap(b => b.entries.map(e => e.name)).includes('newt'));
+  assert.equal(capped.reduce((n, b) => n + b.count, 0), 2);
+});
