@@ -22,8 +22,13 @@ const clean = task=>{
 try {
   const args = process.argv.slice(2);
   const [command,target,id,lease,release] = args;
-  if (!command || command==='--help') {
+  // Never send a request for a help or unknown option: `story <id> --help` once
+  // claimed the story because the option fell through to the claim branch.
+  const options = args.filter(arg=>arg.startsWith('-'));
+  if (!command || options.some(arg=>['--help','-h','help'].includes(arg)) || command==='help') {
     console.log(usage);
+  } else if (options.some(arg=>arg!=='--no-claim') || (options.length && !kinds.includes(command))) {
+    throw new Error('Unknown option ' + options.join(' ') + '. Nothing was claimed or changed.\n' + usage);
   } else {
     const request = client(process.env.ATLAS_SITE_ORIGIN,process.env.ATLAS_CONTENT_TOKEN);
     const post = async (path,value)=>(await request('roadmap/'+path,{method:'POST',
@@ -53,7 +58,12 @@ try {
         const {items} = await (await request('roadmap')).json();
         result = items.find(item=>item.kind===command && (named ? item.id===named :
           item.status==='planned' && !(item.lease?.expiresAt>Date.now()))) ?? null;
-      } else result = await post('claim',{kind:command,id:named});
+      } else {
+        result = await post('claim',{kind:command,id:named});
+        if (result?.lease?.id) console.error('Claimed ' + command + ' ' + result.id + '. Keep lease.id ' +
+          'from the JSON above; to give it back: npm run next -- release ' + command + ' ' + result.id +
+          ' <lease-id> "<reason>"');
+      }
     } else if (command==='list' && args.length===1) {
       result = await (await request('roadmap')).json();
     } else throw new Error(usage);
