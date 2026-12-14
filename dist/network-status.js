@@ -233,10 +233,28 @@ function onError(event) {
 
 /* ----- subtle loading indicators: pictures that are still arriving, and narration that is buffering ----- */
 
-var pendingMedia = [];
-function syncMediaBar() { doc.documentElement.classList.toggle('media-loading', pendingMedia.length > 0); }
-function mediaStart(el) { if (pendingMedia.indexOf(el) < 0) { pendingMedia.push(el); syncMediaBar(); } }
-function mediaEnd(el) { var i = pendingMedia.indexOf(el); if (i >= 0) { pendingMedia.splice(i, 1); syncMediaBar(); } }
+var lastTrigger = null, lastTriggerAt = 0;
+doc.addEventListener('click', function (event) {
+  var t = event.target && event.target.closest ? event.target.closest('button,[role="button"],a') : null;
+  if (t) { lastTrigger = t; lastTriggerAt = Date.now(); }
+}, true);
+// The control that started this recording shows a small spinner until sound arrives.
+function triggerFor(el) {
+  if (el.id === 'story-narrator') return doc.getElementById('story-play');
+  return lastTrigger && Date.now() - lastTriggerAt < 15000 && doc.contains(lastTrigger) ? lastTrigger : null;
+}
+function mediaStart(el) {
+  if (el._netTrigger) return;
+  var t = triggerFor(el);
+  if (!t) return;
+  el._netTrigger = t;
+  t.classList.add('asset-loading');
+}
+function mediaEnd(el) {
+  if (!el._netTrigger) return;
+  el._netTrigger.classList.remove('asset-loading');
+  el._netTrigger = null;
+}
 
 function markPicture(img) {
   if (!img || img.tagName !== 'IMG' || img.complete || !img.getAttribute('src') || img.classList.contains('net-missing')) return;

@@ -9,15 +9,14 @@ img.net-missing{object-fit:cover;background:#1b2a3c}
 @keyframes net-rise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
 @media print{.net-status{display:none}}
 
-.atlas-loading{display:flex;align-items:center;justify-content:center;gap:12px;min-height:120px;padding:24px;color:var(--dim,#bdc8d4);text-align:center;animation:net-appear .3s .8s both}
+.atlas-loading{display:flex;align-items:center;justify-content:center;gap:12px;min-height:50vh;padding:24px;color:var(--dim,#bdc8d4);text-align:center;animation:net-appear .2s both}
 .atlas-loading-dot{flex:none;width:18px;height:18px;border:3px solid #ffffff2a;border-top-color:var(--gold,#ffd183);border-radius:50%;animation:net-spin 1s linear infinite}
 @keyframes net-appear{from{opacity:0}to{opacity:1}}
 @keyframes net-spin{to{transform:rotate(1turn)}}
 
-/* Subtle loading cues: a soft shimmer on pictures still arriving, a thin bar while narration buffers. */
+/* Subtle loading cues: a soft shimmer on pictures still arriving, a spinner on the button whose narration is buffering. */
 img.img-loading{background:linear-gradient(100deg,#1b2a3c 30%,#26394f 50%,#1b2a3c 70%) 0 0/200% 100%;animation:net-shimmer 1.6s ease-in-out infinite}
 @keyframes net-shimmer{from{background-position:200% 0}to{background-position:-200% 0}}
-html.media-loading::before{content:"";position:fixed;left:0;top:0;height:3px;width:100%;z-index:2147483001;pointer-events:none;background:linear-gradient(90deg,transparent,var(--gold,#ffd183),transparent) 0 0/40% 100% no-repeat;opacity:0;animation:net-appear .3s .5s forwards,net-bar 1.3s ease-in-out infinite}
-@keyframes net-bar{from{background-position:-60% 0}to{background-position:160% 0}}
-@media (prefers-reduced-motion:reduce){img.img-loading{animation:none}.atlas-loading-dot{animation-duration:2.4s}html.media-loading::before{animation:net-appear .3s .5s forwards;background-size:100% 100%;background-position:0 0;opacity:.6}}
-@media print{html.media-loading::before{display:none}}
+.asset-loading{position:relative;cursor:progress}
+.asset-loading::after{content:"";position:absolute;right:-3px;top:-3px;width:14px;height:14px;box-sizing:border-box;border:2px solid #ffffff2a;border-top-color:var(--gold,#ffd183);border-radius:50%;background:#0b1320cc;pointer-events:none;animation:net-spin .9s linear infinite}
+@media (prefers-reduced-motion:reduce){img.img-loading{animation:none}.atlas-loading-dot{animation-duration:2.4s}}
