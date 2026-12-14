@@ -115,6 +115,14 @@ working directory: they quote content and readers' free text.
    that creates it, usually the `-a` pack) by ID and run it, then retry the
    story. If no tranche exists, queue one with `npm run next -- put`. A story
    with no `durationRange` uses `[480,600]`.
+   Exception, owner decision (2026-12-14): a job that fails only with
+   `failed at images: command_failed (HTTP 403)` (an image host refusing the
+   publisher runner, seen with fan-wiki images) is not a stop. Keep refilling.
+   Retry that item once, a few minutes later: the next worker claims it by ID.
+   If it gets the same 403 again, skip it: add its ID
+   to the skip list in later worker prompts (those workers list the roadmap and
+   claim the first planned item not on the list, by ID) and name it in the
+   summary as left for a human. Any other failure still stops the loop.
 5. After the tranche, print: flags fixed/cleared/left for a human, units
    done/failed, item IDs, release hashes, and the next roadmap item. If `AUTO_CONTINUE` is false, stop and wait.
 
@@ -152,6 +160,10 @@ working directory: they quote content and readers' free text.
 > - Publisher: dispatch only if no `atlas-content` run is in progress (a run
 >   drains the whole queue). If a job fails, copy its `failed at` log line into
 >   the report, `cancel` the job and `release` the lease.
+>   For an images 403, release with the reason `publisher image 403`.
+> - Tools: use only Bash, Read, Write, Edit, Grep and Glob. No MCP or connector
+>   tools of any kind (sessions, triggers, messages, docs, artifacts); the
+>   orchestrator handles those.
 > - Fan wikis (`*.fandom.com`): the HTML pages answer with a bot challenge
 >   (403), but the wiki's own MediaWiki API works. Read pages with
 >   `api.php?action=parse&page=<Title>&prop=wikitext|images&format=json`, find
