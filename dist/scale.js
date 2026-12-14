@@ -60,8 +60,7 @@
 
   function build() {
     var max = core.SLIDER_MAX;
-    // Children first: a stage with the thing as a big picture and the one before it drawn to scale beside
-    // it, two big picture buttons (the smaller and the bigger neighbour), a row of every picture, and
+    // Children first: a stage with the thing as one big picture, two big picture buttons (the smaller and the bigger neighbour), a row of every picture, and
     // Listen / Me. Nothing on it needs reading. Numbers, ruler, slider and sources are under 'Numbers'.
     host.innerHTML =
       '<div class="scale-head"><h2 id="scale-title" tabindex="-1">Scale Explorer</h2>' +
@@ -69,7 +68,6 @@
       '<div class="scale-kid">' +
         '<button type="button" class="scale-go scale-go-down" id="scale-go-down"><span class="scale-go-arrow" aria-hidden="true">◀</span><span class="scale-go-pic" id="scale-go-down-pic" aria-hidden="true"></span></button>' +
         '<div class="scale-stage" id="scale-stage" aria-hidden="true">' +
-          '<span class="scale-stage-small" id="scale-stage-small"></span>' +
           '<span class="scale-stage-big" id="scale-stage-big"></span>' +
         '</div>' +
         '<button type="button" class="scale-go scale-go-up" id="scale-go-up"><span class="scale-go-pic" id="scale-go-up-pic" aria-hidden="true"></span><span class="scale-go-arrow" aria-hidden="true">▶</span></button>' +
@@ -92,7 +90,7 @@
       '<ol class="scale-trail" id="scale-trail" aria-label="Everything, from the smallest to the biggest"></ol>' +
       '<details class="scale-grownup"><summary><span aria-hidden="true">🔢</span> Numbers</summary>' +
       '<p class="scale-lead">Slide from the smallest thing we can measure to the whole universe. Every step to the right is bigger. ' +
-        'The small picture beside the big one is drawn to scale; when it is too small to see, a ring shows where it is.</p>' +
+        'Tap the small picture to go smaller and the big one to go bigger.</p>' +
       '<div class="scale-card" id="scale-card" aria-live="off">' +
         '<div class="scale-icon" id="scale-icon" aria-hidden="true"></div>' +
         '<div class="scale-card-text">' +
@@ -123,7 +121,7 @@
       '</details>' +
       '<div id="scale-status" class="sr" role="status"></div>';
     ['intro','card','icon','measure','name','size','alt','prev','person','ruler','ticks','marks','here','slider','listen','note','source','say','list','status',
-     'smaller','bigger','down10','up10','person-go','go-down','go-up','go-down-pic','go-up-pic','stage','stage-small','stage-big','kid-name',
+     'smaller','bigger','down10','up10','person-go','go-down','go-up','go-down-pic','go-up-pic','stage','stage-big','kid-name',
      'kid-listen','kid-me','trail','kid-slider','kid-thumb','kid-dots','kid-credit','credit'].forEach(function (id) { nodes[id] = document.getElementById('scale-' + id); });
     // A quiet report control for the checkpoint on screen (see feedback.js).
     if (window.AtlasReport) nodes.card.appendChild(window.AtlasReport.button(function () {
@@ -298,22 +296,14 @@
     });
   }
 
-  // The stage: the thing big, and the one before it at its true size next to it. Anything drawn
-  // smaller than SPECK px gets a ring so a child can find it; below DOT px it is a dot.
-  var BIG = 1, SPECK = 26, DOT = 5, motion = '';
-  function bigPx() { return nodes.stage.clientHeight ? Math.min(nodes.stage.clientHeight * 0.66, 200) : 160; }
+  // The stage: one big picture of the thing. Its neighbours are on the picture buttons either side.
+  var motion = '';
+  function bigPx() { return nodes.stage.clientHeight ? Math.min(nodes.stage.clientHeight * 0.86, 260) : 200; }
   function renderStage() {
     var c = cps[current], p = current > 0 ? cps[current - 1] : null, n = current < cps.length - 1 ? cps[current + 1] : null;
-    var big = bigPx() * BIG;
+    var big = bigPx();
     nodes['stage-big'].innerHTML = pic(c);
     nodes['stage-big'].style.width = nodes['stage-big'].style.height = nodes['stage-big'].style.fontSize = Math.round(big) + 'px';
-    var small = nodes['stage-small'];
-    if (p) {
-      var px = big / (c.meters / p.meters);
-      small.className = 'scale-stage-small' + (px < SPECK ? ' is-speck' : '') + (px < DOT ? ' is-dot' : '');
-      small.innerHTML = px < DOT ? '<i></i>' : '<b style="width:' + px.toFixed(2) + 'px;height:' + px.toFixed(2) + 'px;font-size:' + px.toFixed(2) + 'px">' + pic(p) + '</b>';
-      small.hidden = false;
-    } else small.hidden = true;
     nodes['go-down'].disabled = !p;
     nodes['go-up'].disabled = !n;
     nodes['go-down-pic'].innerHTML = p ? pic(p) : '';

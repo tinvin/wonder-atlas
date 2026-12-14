@@ -3,7 +3,7 @@
    ScaleCore.use. Plain ES2017 for Safari 15.
    Every checkpoint stores one measurement in metres. The size shown on screen is always produced from
    that number by formatLength(), so the label and the data cannot disagree. The pictures in the UI
-   (scale-art.js) show what a thing looks like; only the stage compares two of them at true scale. */
+   are photos or drawings (scale-art.js) of what a thing looks like, not to scale. */
 (function (root) {
   'use strict';
 
