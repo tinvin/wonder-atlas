@@ -128,7 +128,10 @@ function titleReport(button) {
   const text = button.querySelector('.heading-text').textContent.trim();
   const recording = headingRecording(button,text);
   if (!recording) return null;
-  return {kind:'title',id:recording.clip,title:text,audio:'audio/'+recording.file,spoken:true};
+  // Nearly every report on a spoken title is a mispronunciation, so the form starts with that chosen.
+  return {kind:'title',id:recording.clip,title:text,audio:'audio/'+recording.file,spoken:true,
+    choices:[['sounds-wrong','It says a word wrong'],['other','Something else']],
+    noteLabel:'Which word? (optional)'};
 }
 
 function clearRecordedHeading() {

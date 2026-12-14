@@ -15,6 +15,8 @@
   const note = document.getElementById('report-note');
   const status = document.getElementById('report-status');
   const send = document.getElementById('report-send');
+  const noteLabel = form.querySelector('label[for="report-note"]');
+  const noteText = noteLabel.textContent;
   const buttons = new Set();
   let current = null, origin = null, sending = false;
 
@@ -89,7 +91,8 @@
   // Opens the form for `button`'s content. Returns false when there is nothing new to report.
   function open(button) {
     if (dialog.open) return false;
-    const report = normalize(button.reportTarget());
+    const raw = button.reportTarget();
+    const report = normalize(raw);
     if (!report || reported().has(reportKey(report))) {
       if (buttons.has(button)) refreshButton(button);
       return false;
@@ -99,21 +102,27 @@
     form.reset();
     status.textContent = '';
     reasonsBox.querySelectorAll('label').forEach(label => label.remove());
-    for (const [value, text, applies] of reasons) {
-      if (!applies(report)) continue;
+    // A short form (raw.choices: [[reason, label], …], the first one chosen) suits a report that is
+    // almost always the same, such as a spoken title that says a word wrong.
+    const preset = (Array.isArray(raw.choices) ? raw.choices : []).filter(([value]) => reasons.some(([known]) => known === value));
+    const quick = preset.length > 0;
+    const choices = quick ? preset : reasons.filter(([, , applies]) => applies(report));
+    for (const [value, text] of choices) {
       const label = document.createElement('label');
       label.innerHTML = '<input type="radio" name="report-reason"> <span></span>';
       label.firstChild.value = value;
       label.lastChild.textContent = text;
       reasonsBox.appendChild(label);
     }
+    if (quick) reasonsBox.querySelector('input').checked = true;
+    noteLabel.textContent = quick && raw.noteLabel ? raw.noteLabel : noteText;
     context.textContent = [report.title, report.position].filter(Boolean).join(' · ');
     // A modal opened from inside a full-screen element must live in it to be visible.
     const fullscreen = document.fullscreenElement || document.webkitFullscreenElement;
     const host = fullscreen || document.body;
     if (dialog.parentElement !== host) host.appendChild(dialog);
     dialog.showModal();
-    reasonsBox.querySelector('input').focus();
+    (quick ? send : reasonsBox.querySelector('input')).focus();
     return true;
   }
 

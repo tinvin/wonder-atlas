@@ -162,6 +162,9 @@ test('every content screen mounts the shared report control and the page defines
   const titles = await read('heading-audio.js');
   assert.match(titles, /AtlasReport\?\.hold\(/);
   assert.match(titles, /kind:'title'/);
+  // Its form is the short one, with a mispronounced word already chosen.
+  assert.match(titles, /choices:\[\['sounds-wrong'/);
+  assert.match(report, /raw\.choices/);
   assert.ok(flagKinds.includes('title'));
   assert.match(report, /hold,/);
 });
