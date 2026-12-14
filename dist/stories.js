@@ -289,13 +289,12 @@ function route(){
 function showcase(matchesRoute,returnTo){
  const related=data.filter(s=>s.relatedWorlds?.some(matchesRoute));
  if(!related.length)return '';
- return '<details class="story-showcase" aria-label="Illustrated stories"><summary><h3>Illustrated Stories <span class="story-showcase-count">('+related.length+')</span></h3></summary>'+
-  '<ul class="story-showcase-grid">'+related.map(s=>
-   '<li><a class="story-showcase-card" href="'+routeFor(s)+'" data-story-return="'+h(returnTo)+'">'+
-   '<img src="'+h(s.scenes[0].image.file)+'" alt="" loading="lazy" decoding="async">'+
-   '<span class="story-showcase-label"><strong>'+h(s.title)+'</strong>'+
-   '<span><span aria-hidden="true">▶ </span>'+Math.max(1,Math.round(s.duration/60))+' min</span></span></a></li>'
-  ).join('')+'</ul></details>';
+ return '<section class="picture-shelf story-showcase" aria-label="Illustrated stories"><div class="shelf-row-heading"><h3>Illustrated Stories</h3></div>'+
+  '<div class="shelf-strip">'+related.map(s=>
+   '<a class="shelf-card story-shelf-card" href="'+routeFor(s)+'" data-story-return="'+h(returnTo)+'">'+
+   '<img src="'+h(s.scenes[0].image.file)+'" alt="" loading="lazy" decoding="async" draggable="false">'+
+   '<span class="shelf-card-label">'+h(s.title)+'<span class="shelf-speaker" aria-hidden="true">▶ '+Math.max(1,Math.round(s.duration/60))+' min</span></span></a>'
+  ).join('')+'</div></section>';
 }
 function updatePlayButton(){
  const button=el('story-play');
