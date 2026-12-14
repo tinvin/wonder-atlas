@@ -492,13 +492,28 @@ function offlineNow() {
   return !!(self.navigator && self.navigator.onLine === false);
 }
 
+var NAVIGATION_PATIENCE = 600;
+
 function handleNavigation(request) {
   // With no connection at all, open from the cache at once instead of waiting out the timeout.
   var network = offlineNow() ? Promise.reject(new Error('offline')) : withTimeout(fetch(request), NAVIGATION_TIMEOUT);
-  return network.catch(function (error) {
-    return caches.open(SHELL_CACHE).then(function (cache) {
-      return cache.match('/');
-    }).then(function (hit) {
+  var saved = caches.open(SHELL_CACHE).then(function (cache) { return cache.match('/'); }).catch(function () { return null; });
+  // A saved copy that the network does not beat within a moment opens right away, so launch never
+  // waits on a slow connection. The fresh page is saved for the next launch.
+  var settled = network.then(function (response) {
+    if (response && response.ok) {
+      var copy = response.clone();
+      caches.open(SHELL_CACHE).then(function (cache) { return cache.put('/', copy); }).catch(function () {});
+    }
+    return response;
+  });
+  var fast = saved.then(function (hit) {
+    if (!hit) return settled;
+    return Promise.race([settled.catch(function () { return hit; }),
+      new Promise(function (resolve) { setTimeout(function () { resolve(hit); }, NAVIGATION_PATIENCE); })]);
+  });
+  return fast.catch(function (error) {
+    return saved.then(function (hit) {
       if (hit) return hit;
       throw error;
     });

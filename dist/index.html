@@ -9,8 +9,8 @@
 <meta name="apple-mobile-web-app-title" content="Wonder Atlas">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <link rel="manifest" href="/manifest.webmanifest">
-<link rel="stylesheet" href="/feedback.css?v=b0a94d48a5b9">
-<link rel="stylesheet" href="/network-status.css">
+<link rel="stylesheet" href="/feedback.css?v=b0a94d48a5b9" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="/network-status.css" media="print" onload="this.media='all'">
 <link rel="icon" type="image/png" sizes="192x192" href="/icons/atlas-192.png">
 <link rel="apple-touch-icon" sizes="152x152" href="/icons/atlas-152.png">
 <link rel="apple-touch-icon" sizes="167x167" href="/icons/atlas-167.png">
@@ -33,13 +33,18 @@ main{padding:50px 0 70px}.section-head{display:flex;align-items:end;justify-cont
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 .release-times{font-size:.75rem;color:var(--dim)}
 .release-times time:not(:empty){margin-left:.6em}.release-times time:empty,.item-provenance:empty{display:none}
+#atlas-loading{position:fixed;inset:0;z-index:2147483600;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:#0b1320;color:#bdc8d4;text-align:center;padding:24px;transition:opacity .25s}
+#atlas-loading .atlas-splash-mark{font-size:2.6rem;color:#ffd183;line-height:1}#atlas-loading .atlas-splash-name{font:750 1.5rem/1.2 system-ui,sans-serif;color:#fff8e9;letter-spacing:-.02em}
+#atlas-loading .atlas-loading-dot{width:26px;height:26px;border:3px solid #ffffff2a;border-top-color:#ffd183;border-radius:50%;animation:splash-spin 1s linear infinite}
+#atlas-loading-text{max-width:30ch;min-height:2.6em;font-size:.9rem}#atlas-loading.done{opacity:0;pointer-events:none}
+@keyframes splash-spin{to{transform:rotate(1turn)}}
 </style>
-<link rel="stylesheet" href="pictures.css?v=cd6fc8a811e3">
-<link rel="stylesheet" href="tablet.css?v=0de977190648">
+<link rel="stylesheet" href="pictures.css?v=cd6fc8a811e3" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="tablet.css?v=0de977190648" media="print" onload="this.media='all'">
 <link rel="stylesheet" href="quiz.css?v=dedda6f0e974" media="print" onload="this.media='all'">
-<link rel="stylesheet" href="picture-shelves.css?v=c2b1e4163bf6">
+<link rel="stylesheet" href="picture-shelves.css?v=c2b1e4163bf6" media="print" onload="this.media='all'">
 <link rel="stylesheet" href="heading-audio.css?v=982e1021e7cc" media="print" onload="this.media='all'">
-<link rel="stylesheet" href="touch.css?v=f146bfb3ec03">
+<link rel="stylesheet" href="touch.css?v=f146bfb3ec03" media="print" onload="this.media='all'">
 <link rel="stylesheet" href="stories.css?v=2c6493a50685" media="print" onload="this.media='all'">
 <link rel="stylesheet" href="scale.css" media="print" onload="this.media='all'">
 <link rel="stylesheet" href="cutaways.css" media="print" onload="this.media='all'">
@@ -47,6 +52,8 @@ main{padding:50px 0 70px}.section-head{display:flex;align-items:end;justify-cont
 <link rel="stylesheet" href="voyage.css" media="print" onload="this.media='all'">
 </head>
 <body id="top">
+<div id="atlas-loading" role="status" aria-live="polite"><span class="atlas-splash-mark" aria-hidden="true">✦</span><span class="atlas-splash-name">Wonder Atlas</span><span class="atlas-loading-dot" aria-hidden="true"></span><span id="atlas-loading-text">Opening the atlas…</span></div>
+<script>(function(){var t=setTimeout(function(){var e=document.getElementById('atlas-loading-text');if(e)e.textContent=navigator.onLine===false?'No internet, and part of the atlas is not saved on this device yet. It will finish opening when you are online.':'Still loading: the internet is slow right now. Next time the atlas opens faster from this device.';},6000);function hide(){clearTimeout(t);var e=document.getElementById('atlas-loading');if(!e)return;e.className='done';setTimeout(function(){if(e.parentNode)e.parentNode.removeChild(e);},300);}var dom=false;function check(){if(!dom)return;if(document.querySelector('link[rel=stylesheet][media=print]')){setTimeout(check,100);return;}hide();}document.addEventListener('DOMContentLoaded',function(){dom=true;check();});setTimeout(hide,12000);})();</script>
 <header><div class="wrap bar"><a class="brand" href="#top"><span class="compass" aria-hidden="true">✦</span> Wonder Atlas</a><button id="journal-open" class="btn" aria-label="Open bookmarks" title="Bookmarks"><span aria-hidden="true">★</span><span id="count" class="journal-count">0</span></button></div></header>
 <nav class="atlas-navigation" aria-label="Explore the Atlas">
   <div class="atlas-nav-row">
@@ -57,8 +64,6 @@ main{padding:50px 0 70px}.section-head{display:flex;align-items:end;justify-cont
 </nav>
 <section class="hero"><div class="hero-art" aria-hidden="true"></div><div class="hero-planet" aria-hidden="true"></div><div class="wrap"><span class="kicker">Field guide</span><h1>Wonder <em>Atlas</em></h1><p>Jump to a faraway galaxy, crack open Earth, and look for crystals. Where will you go first?</p><div class="actions"><button class="btn" id="welcome-audio">🔊 Listen</button><button class="btn" id="surprise">🎲 Surprise me</button><a class="btn" href="#quiz">🧩 Quiz</a><a class="btn" href="#passport">📔 My Passport</a></div></div></section>
 <main class="wrap">
-<div id="atlas-loading" class="atlas-loading" role="status"><span class="atlas-loading-dot" aria-hidden="true"></span><span id="atlas-loading-text">Opening the atlas…</span></div>
-<script>(function(){var t=setTimeout(function(){var e=document.getElementById('atlas-loading-text');if(e)e.textContent=navigator.onLine===false?'No internet, and part of the atlas is not saved on this device yet. It will finish opening when you are online.':'Still loading: the internet is slow right now. Next time the atlas opens faster from this device.';},6000);document.addEventListener('DOMContentLoaded',function(){clearTimeout(t);var e=document.getElementById('atlas-loading');if(e)e.parentNode.removeChild(e);});})();</script>
 
 <section id="worlds" aria-label="Home"><section id="whats-new" class="whats-new" aria-labelledby="whats-new-title" hidden></section></section>
 <section id="picture-shelves" aria-labelledby="shelves-title" hidden>
