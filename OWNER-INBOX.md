@@ -22,6 +22,16 @@ files or docs involved, say what is blocked until it's done, and end with
 
 ## Open
 
+### 2026-12-14 — Upload the iPhone and iPad launch pictures to R2
+
+The installed app shows a black screen at startup until the page paints. `dist/index.html` now links
+launch pictures (`apple-touch-startup-image`) for current iPhone and iPad sizes. They are binaries, so
+they are not in Git: run `node scripts/make-splash.mjs`, then upload the 30 files it writes to
+`dist/icons/` (`splash-<width>x<height>.png`) to the same R2 location as the other `/icons/` files.
+Until they are served, iOS falls back to the black screen. After the first launch with them, remove
+the app from the home screen and add it again, because iOS keeps the launch picture it first saw.
+Status: open
+
 ## Done
 
 - 2026-12-14 — Verified passcode access to the active Atlas release and photographic cutaways from a fresh, signed-out session. The live release was already enabled, and the deployed passcode access flag permitted browser sessions to read it.
