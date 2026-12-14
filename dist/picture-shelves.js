@@ -59,6 +59,8 @@ function renderPictureShelves(location) {
   feature.innerHTML = description+links;
   get('shelf-story-showcase').innerHTML = storyShowcase(route,'#'+route);
   shelfResize.disconnect();
+  const dexItems = dexCards(location);
+  if (dexItems.length) return renderDex(dexItems);
   shelfRows.innerHTML = shelfGroups.map((shelf,i)=>{
     const id = 'shelf-row-'+i;
     const label = esc(shelf.label);
@@ -75,6 +77,36 @@ function renderPictureShelves(location) {
     shelfResize.observe(strip);
     updateShelfControls(strip);
   }
+}
+
+// Numbered-collection layout: a section with layout "dex" lists its cards in number order.
+// Each card's dex block is {number, types[], category, height, weight, stage}; cards without
+// a number fall back to the ordinary shelves.
+const dexCards = location => location.section?.layout==='dex' ?
+  Object.values(location.groups).flat().filter(item=>Number.isInteger(item.dex?.number))
+    .sort((a,b)=>a.dex.number-b.dex.number) : [];
+const dexNumber = n => '#'+String(n).padStart(4,'0');
+const dexKind = name => String(name).toLowerCase().replace(/[^a-z]/g,'');
+const dexTypes = dex => (dex.types ?? []).map(type=>'<span class="dex-type" data-kind="'+dexKind(type)+'">'+esc(type)+'</span>').join('');
+
+function dexCard(item) {
+  const {dex} = item;
+  const foil = item.id && typeof quizStore!=='undefined' && QuizLogic.isFoil(quizStore.state,item.id) ? ' foil' : '';
+  const kinds = (dex.types ?? []).map(dexKind);
+  const facts = [dex.category,dex.height,dex.weight].filter(Boolean).map(esc).join(' · ');
+  return '<button type="button" class="dex-card'+foil+'" data-shelf-item="'+item.track+'" data-shelf-group="0" data-kind="'+(kinds[0] ?? '')+'"'+
+    (kinds[1] ? ' data-kind2="'+kinds[1]+'"' : '')+'>'+
+    '<span class="dex-head"><span class="dex-name">'+esc(item.name)+'</span><span class="dex-stage">'+esc(dex.stage ?? '')+'</span></span>'+
+    '<span class="dex-art">'+shelfPicture(item)+'</span>'+
+    '<span class="dex-types">'+dexTypes(dex)+'</span>'+
+    (facts ? '<span class="dex-facts">'+facts+'</span>' : '')+
+    '<span class="dex-foot"><span class="dex-number">'+dexNumber(dex.number)+'</span><span class="shelf-speaker" aria-hidden="true">▶</span></span></button>';
+}
+
+function renderDex(items) {
+  shelfGroups = [{label:'All entries',items}];
+  shelfRows.innerHTML = '<section class="picture-shelf dex-shelf" aria-label="Entries in number order"><p class="dex-count">'+
+    items.length+' entries, in number order</p><div class="dex-grid">'+items.map(dexCard).join('')+'</div></section>';
 }
 
 function featuredCards(location) {
@@ -247,7 +279,7 @@ function renderShelfPage() {
   shelfReaderImage.innerHTML = art ? '<div class="zoom-stage">'+picture(art,art.title ?? item.name)+'</div>' : '';
   shelfZoom.hidden = !art;
   pictureReader.scrollTop = 0;
-  get('shelf-reader-description').textContent = item.description;
+  get('shelf-reader-description').textContent = (item.dex ? dexNumber(item.dex.number)+' · '+(item.dex.types ?? []).join(' / ')+'. ' : '')+item.description;
   get('shelf-reader-fact').textContent = item.fact;
   get('shelf-reader-provenance').textContent = itemProvenanceLabel(item);
   const source = get('shelf-reader-source');

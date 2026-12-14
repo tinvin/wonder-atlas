@@ -255,7 +255,7 @@ const managedWorlds = atlasContentSections.map(section=>{
       const item = {
         id:card.id,name:card.title,description:card.description,fact:card.fact ?? '',
         link:card.source,artwork:{...card.image,title:card.image.alt,page:card.image.source},
-        updatedAt:card.updatedAt,
+        updatedAt:card.updatedAt,dex:card.dex,
         narrationFile:card.narrationFile,legacyJournalKey:card.legacyJournalKey,provenance:card.provenance,track:catalog.length
       };
       catalog.push({location,topic:shelf.title,i,item});
