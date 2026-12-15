@@ -99,3 +99,26 @@ test('an open picture closes with a downward swipe unless zoomed or scrolled', (
   assert.match(js, /pictureZoom\.zoomed \|\| pictureReader\.scrollTop>0/);
   assert.match(js, /pictureReader\.close\(\)/);
 });
+
+test('type fight rounds are valid, varied and fully spoken', () => {
+  const lines = core.lines();
+  for (let n = 0; n < 300; n++) {
+    const game = core.makeGame(8);
+    assert.equal(game.length, 8);
+    for (const r of game) {
+      for (const id of [...core.questionClips(r), ...core.answerClips(r)]) assert.ok(lines[id], id);
+      if (r.type === 'best') {
+        assert.equal(r.choices.length, 3);
+        assert.equal(new Set(r.choices).size, 3);
+        assert.deepEqual(r.choices.filter(c => core.multiplier(c, r.defender) === 2), [r.answer]);
+      } else {
+        const m = core.multiplier(r.attacker, r.defender);
+        assert.equal(r.answer, m === 2 ? 'double' : m === 1 ? 'normal' : m === 0.5 ? 'half' : 'none');
+      }
+    }
+  }
+  const quiz = read('dist/quiz.js');
+  assert.match(quiz, /tile\('#quiz\/typefight'/);
+  assert.match(quiz, /part==='typefight'/);
+  assert.match(read('dist/quiz.css'), /data-screen=typefight/);
+});

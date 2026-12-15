@@ -97,7 +97,17 @@
     'types-says-grid': 'The big chart. Pick a row to attack. Tap a square to hear who wins.',
     'types-says-switch-attack': 'Tap the sword to see what this type attacks well.',
     'types-says-switch-defend': 'Tap the shield to see what hurts this type.',
-    'types-says-none-here': 'Nothing here.'
+    'types-says-none-here': 'Nothing here.',
+    // Type fight (quiz game)
+    'types-says-fight': 'Type fight! Who wins the fight?',
+    'types-says-normal-group': 'A normal hit.',
+    'types-says-q-attacks': 'attacks',
+    'types-says-q-how': 'How hard is the hit? Tap a picture.',
+    'types-says-q-best-a': 'Who hits',
+    'types-says-q-best-b': 'extra hard? Tap it!',
+    'types-says-yes': 'Yes! That is right!',
+    'types-says-no': 'Not quite. Here is the answer.',
+    'types-says-end': 'You finished the type fight! Great job! Tap the round arrow to fight again.'
   };
 
   function list(ids) {
@@ -132,7 +142,60 @@
     return ['types-' + attacker, 'types-says-' + how, 'types-' + defender];
   }
 
-  var api = { KINDS: KINDS, CHART: CHART, kindId: kindId, known: known, kind: kind, nameOf: nameOf, multiplier: multiplier,
+  // ---- the type fight game ----
+  var ANSWERS = { 2: 'double', 1: 'normal', 0.5: 'half', 0: 'none' };
+  function shuffle(list, rng) {
+    var a = list.slice();
+    for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(rng() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; }
+    return a;
+  }
+  function pickOne(list, rng) { return list[Math.floor(rng() * list.length)]; }
+  function allIds() { return KINDS.map(function (k) { return k.id; }); }
+  // One question. 'how': how hard does attacker hit defender (answer double|normal|half|none). 'best': which of three
+  // attackers hits the defender extra hard (exactly one does).
+  function makeRound(rng, kindWanted) {
+    rng = rng || Math.random;
+    var ids = allIds(), type = kindWanted || (rng() < 0.5 ? 'best' : 'how');
+    if (type === 'best') {
+      var d = pickOne(ids, rng), strong = defending(d).double;
+      if (strong.length) {
+        var answer = pickOne(strong, rng);
+        var others = ids.filter(function (x) { return multiplier(x, d) !== 2; });
+        var weak = others.filter(function (x) { return multiplier(x, d) < 1; });
+        var pool = weak.length >= 2 ? weak : others;
+        var two = shuffle(pool, rng).slice(0, 2);
+        return { type: 'best', defender: d, answer: answer, choices: shuffle([answer].concat(two), rng) };
+      }
+    }
+    var a = pickOne(ids, rng), t;
+    if (rng() < 0.75) {
+      var odd = ids.filter(function (x) { return multiplier(a, x) !== 1; });
+      t = pickOne(odd.length ? odd : ids, rng);
+    } else t = pickOne(ids, rng);
+    return { type: 'how', attacker: a, defender: t, answer: ANSWERS[multiplier(a, t)] };
+  }
+  // n different questions, never the same pair twice in a row.
+  function makeGame(n, rng) {
+    var out = [], seen = {}, tries = 0;
+    while (out.length < n && tries++ < n * 30) {
+      var r = makeRound(rng);
+      var key = r.type + ':' + (r.attacker || '') + ':' + r.defender + ':' + (r.answer || '');
+      if (seen[key]) continue;
+      seen[key] = 1; out.push(r);
+    }
+    return out;
+  }
+  // Clips that read a round's question aloud.
+  function questionClips(r) {
+    return r.type === 'best' ? ['types-says-q-best-a', 'types-' + r.defender, 'types-says-q-best-b']
+      : ['types-' + r.attacker, 'types-says-q-attacks', 'types-' + r.defender, 'types-says-q-how'];
+  }
+  // Clips that say the right answer to a round.
+  function answerClips(r) {
+    return r.type === 'best' ? matchupClips(r.answer, r.defender) : matchupClips(r.attacker, r.defender);
+  }
+
+  var api = { makeRound: makeRound, makeGame: makeGame, questionClips: questionClips, answerClips: answerClips, KINDS: KINDS, CHART: CHART, kindId: kindId, known: known, kind: kind, nameOf: nameOf, multiplier: multiplier,
     against: against, attacking: attacking, defending: defending, lines: lines, matchupClips: matchupClips,
     attackLine: attackLine, defendLine: defendLine };
   root.TypeCore = api;
