@@ -578,7 +578,7 @@
     var back = was.place ? host.querySelector('.voyage-stamp[data-place="' + was.place.replace(/[^a-z0-9-]/g, '') + '"]')
       : was.theme ? host.querySelector('.voyage-love[data-theme="' + was.theme.replace(/[^a-z0-9-]/g, '') + '"]') : null;
     if (back) { back.scrollIntoView({ block: 'center' }); back.focus({ preventScroll: true }); return; }
-    speak([usable(trip()) ? 'voyage-intro' : 'voyage-empty']);
+    if (!was.open && global.FeatureVoice) global.FeatureVoice.opening('voyage', [], [usable(trip()) ? 'voyage-intro' : 'voyage-empty']);
     global.scrollTo(0, 0);
     doc.getElementById('voyage-title').focus({ preventScroll: true });
   }

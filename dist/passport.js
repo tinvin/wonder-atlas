@@ -228,7 +228,8 @@
     }
     render();
     // Opening the page (a tap on My Passport or a page name) says what it is.
-    speak(openingTracks(drawn, current.hub));
+    if (current.hub || !global.FeatureVoice) speak(openingTracks(drawn, current.hub));
+    else if (!was) global.FeatureVoice.opening('passport', [], openingTracks(drawn, ''));
     var target = current.hub ? doc.getElementById(hubAnchor(current.hub) + '-title') : null;
     if (target) {
       target.scrollIntoView({ block: 'start' });

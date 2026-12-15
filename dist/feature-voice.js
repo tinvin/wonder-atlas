@@ -294,8 +294,26 @@
   }
   function playing() { return current; }
 
+  // Explanation mode: each page always says its title, and explains itself on visits 1, 2, 4, 8, 16, …
+  // (exponential back-off), so a new child hears how it works and a regular is not told again every time.
+  var VISITS_KEY = 'wonder-atlas-explained-v1', memoryVisits = {};
+  function explainDue(n) { return n >= 1 && n <= 0x40000000 && n === Math.floor(n) && (n & (n - 1)) === 0; }
+  function visit(page) {
+    var all = memoryVisits;
+    try { all = JSON.parse(root.localStorage.getItem(VISITS_KEY)) || {}; } catch (e) { all = memoryVisits; }
+    var n = (own(all, page) && all[page] > 0 ? Math.floor(all[page]) : 0) + 1;
+    all[page] = n; memoryVisits = all;
+    try { root.localStorage.setItem(VISITS_KEY, JSON.stringify(all)); } catch (e) {}
+    return n;
+  }
+  // Counts one visit to page; plays its title tracks, then its explanation tracks when the visit is due.
+  function opening(page, titleTracks, explainTracks) {
+    var tracks = (titleTracks || []).concat(explainDue(visit(page)) ? explainTracks || [] : []).filter(Boolean);
+    if (tracks.length) play(tracks);
+  }
+
   var api = { LINES: LINES, lines: lines, headings: headings, group: group, scaleClip: scaleClip, scaleSpeech: scaleSpeech, scaleLines: scaleLines,
-    layerClip: layerClip, cutawayLines: cutawayLines, fileFor: fileFor, has: has, play: play, stop: stop, playing: playing };
+    layerClip: layerClip, cutawayLines: cutawayLines, fileFor: fileFor, has: has, explainDue: explainDue, opening: opening, play: play, stop: stop, playing: playing };
   root.FeatureVoice = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

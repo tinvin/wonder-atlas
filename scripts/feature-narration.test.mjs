@@ -390,3 +390,9 @@ test('clip checks retry a slow or conflicting answer before failing the run', as
   const broken = async () => { throw new Error('Publishing API returned HTTP 500.'); };
   await assert.rejects(absentAudio(broken, ['x.mp3'], {pause: 1}), /HTTP 500/);
 });
+
+test('explanation mode explains on visits 1, 2, 4, 8, … only', () => {
+  const due = [];
+  for (let n = 0; n <= 20; n++) if (voice.explainDue(n)) due.push(n);
+  assert.deepEqual(due, [1, 2, 4, 8, 16]);
+});
