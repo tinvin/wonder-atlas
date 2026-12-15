@@ -18,7 +18,7 @@
 .voyage-year{border:3px dashed #e8c27a88;border-radius:24px;padding:clamp(12px,3vw,22px);background:#f4ead433}
 .voyage-year-head{display:flex;align-items:center;gap:14px;margin-bottom:12px}
 .voyage-year-head h3{margin:0;font:800 clamp(2.4rem,8vw,3.4rem)/1 Georgia,serif;color:#f6dc9f}
-.voyage-stamps{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:18px}
+.voyage-stamps{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:18px}
 .voyage-stamps li{display:flex;justify-content:center}
 .voyage-stamp{display:grid;justify-items:center;gap:8px;text-decoration:none;color:var(--paper);transform:rotate(var(--tilt,0deg));transition:transform .15s,opacity .2s}
 .voyage-stamp:hover{transform:rotate(0) scale(1.05)}
@@ -35,7 +35,7 @@
 .voyage-place-bar{display:flex;align-items:center;gap:12px}
 .voyage-place-bar h2{flex:1;margin:0;font:700 clamp(1.6rem,5vw,2.6rem)/1.1 Georgia,serif;color:#f6dc9f}
 .voyage-close{display:grid;place-items:center;width:64px;height:64px;border-radius:50%;background:#ffffff1f;border:3px solid #ffffff66;color:#fff;font-size:1.8rem;text-decoration:none;flex:none}
-.voyage-stars{display:flex;gap:6px;justify-content:center;margin:0;font-size:2.2rem;line-height:1;color:#ffffff30}
+.voyage-stars{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:0;font-size:2.2rem;line-height:1;color:#ffffff30}
 .voyage-star{transition:color .2s,transform .2s}
 .voyage-star.is-lit{color:#ffd183;transform:scale(1.15)}
 .voyage-stars.is-full .voyage-star{animation:voyage-cheer .6s ease-out}
