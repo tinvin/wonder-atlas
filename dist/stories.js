@@ -286,13 +286,17 @@ function route(){
  const found=data.find(s=>routeFor(s)===hash);if(found)open(found);else listing();
  return true;
 }
+function storyBadge(s){
+ const medals=window.WonderMedals,store=window.WonderPassport&&window.WonderPassport.store;
+ return medals&&store?medals.playBadgeHtml(store.playCount('story:'+s.id)):'';
+}
 function showcase(matchesRoute,returnTo){
  const related=data.filter(s=>s.relatedWorlds?.some(matchesRoute));
  if(!related.length)return '';
  return '<section class="picture-shelf story-showcase" aria-label="Illustrated stories"><div class="shelf-row-heading"><h3>Illustrated Stories</h3></div>'+
   '<div class="shelf-strip">'+related.map(s=>
    '<a class="shelf-card story-shelf-card" href="'+routeFor(s)+'" data-story-return="'+h(returnTo)+'">'+
-   '<span class="story-thumb"><img src="'+h(s.scenes[0].image.file)+'" alt="" loading="lazy" decoding="async" draggable="false"></span>'+
+   storyBadge(s)+'<span class="story-thumb"><img src="'+h(s.scenes[0].image.file)+'" alt="" loading="lazy" decoding="async" draggable="false"></span>'+
    '<span class="shelf-card-label">'+h(s.title)+'<span class="shelf-speaker" aria-hidden="true">▶ '+Math.max(1,Math.round(s.duration/60))+' min</span></span></a>'
   ).join('')+'</div></section>';
 }

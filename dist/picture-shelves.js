@@ -66,7 +66,7 @@ function renderPictureShelves(location) {
     const label = esc(shelf.label);
     const cards = shelf.items.map(item=>shelfCard(item,' data-shelf-group="'+i+'"')).join('');
     return '<section class="picture-shelf" aria-labelledby="shelf-label-'+i+'"><div class="shelf-row-heading">'+
-      '<h3 id="shelf-label-'+i+'">'+label+'</h3>'+
+      '<h3 id="shelf-label-'+i+'">'+label+'</h3>'+shelfMedal(shelf)+
       '<div class="shelf-scroll-controls" hidden>'+
       '<button class="shelf-scroll" type="button" data-shelf-scroll="-1" aria-label="Previous '+label+' pictures" aria-controls="'+id+'"><span aria-hidden="true">‹</span></button>'+
       '<button class="shelf-scroll" type="button" data-shelf-scroll="1" aria-label="Next '+label+' pictures" aria-controls="'+id+'"><span aria-hidden="true">›</span></button>'+
@@ -152,9 +152,22 @@ function shelfPicture(item) {
   return image ? '<img loading="lazy" decoding="async" src="'+esc(image.file)+'" alt="" draggable="false">' : '';
 }
 
+// Medals: how often a card was heard (corner badge) and how much of a shelf is done (heading medal).
+function cardBadge(item) {
+  const medals = window.WonderMedals, passport = window.WonderPassport;
+  if (!medals || !passport?.store || !(item.id ?? discovery(item))) return '';
+  return medals.playBadgeHtml(passport.store.playCount(passportCardId(item)));
+}
+function shelfMedal(shelf) {
+  const medals = window.WonderMedals, passport = window.WonderPassport;
+  if (!medals || !passport?.store) return '';
+  const progress = passport.shelfProgress(shelf.items.map(passportCardId),passport.store.state.heardCards);
+  return medals.doneMedalHtml(progress.heard,progress.total);
+}
+
 function shelfCard(item,attributes='') {
   const foil = item.id && typeof quizStore!=='undefined' && QuizLogic.isFoil(quizStore.state,item.id) ? ' foil' : '';
-  return '<button type="button" class="shelf-card'+foil+'" data-shelf-item="'+item.track+'"'+attributes+'>'+shelfPicture(item)+
+  return '<button type="button" class="shelf-card'+foil+'" data-shelf-item="'+item.track+'"'+attributes+'>'+cardBadge(item)+shelfPicture(item)+
     '<span class="shelf-card-label">'+esc(item.name)+'<span class="shelf-speaker" aria-hidden="true">▶</span></span></button>';
 }
 

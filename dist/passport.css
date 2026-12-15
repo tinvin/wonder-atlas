@@ -76,3 +76,21 @@ a.passport-stamp:hover,a.passport-stamp:focus-visible{border-color:var(--gold);b
 @keyframes passport-arrive{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:translateY(0)}}
 @keyframes passport-press{0%{opacity:0;transform:scale(1.7) rotate(-24deg)}60%{opacity:1;transform:scale(.94) rotate(-6deg)}100%{opacity:1;transform:scale(1) rotate(-8deg)}}
 }
+/* Medals (passport-medals.js): tiny badges for heard-count and completion. Colour never carries meaning alone. */
+.medal{display:inline-flex;align-items:center;gap:6px;width:22px;height:22px;flex:none;line-height:0;vertical-align:middle}
+.medal svg{display:block;width:22px;height:22px;filter:drop-shadow(0 1px 2px #0008)}
+.medal-text{font-size:.85rem;line-height:1;color:var(--dim);white-space:nowrap}
+.medal-labelled{width:auto}
+.medal-never,.medal-none{color:#ffffff73}
+.medal-once,.medal-started{color:#c98a52}
+.medal-few,.medal-half{color:#b9c4d2}
+.medal-many{color:#ffd183}
+.medal-lots,.medal-complete{color:#ffbf3c}
+.medal-lots svg,.medal-complete svg{filter:drop-shadow(0 0 4px #ffbf3caa)}
+/* On a card the play badge sits in the picture corner; on headings the medal sits beside the title. */
+.shelf-card{position:relative}
+.shelf-card>.medal-play{position:absolute;top:6px;left:6px;z-index:2;width:24px;height:24px;border-radius:50%;background:#0b1522b3}
+.shelf-card>.medal-play svg{width:24px;height:24px}
+.shelf-row-heading .medal-done,.passport-page-head .medal-done,.passport-head .medal-done{width:auto}
+.shelf-row-heading .medal-done svg{width:26px;height:26px}
+.passport-page-head .medal-done svg{width:34px;height:34px}

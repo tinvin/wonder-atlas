@@ -86,6 +86,15 @@
     return earned === 1 ? 'You have collected 1 stamp here.' : 'You have collected ' + earned + ' stamps here.';
   }
 
+  // The page's completion medal: collected stamps out of all the page offers (retired ones left out).
+  function pageMedal(stamps) {
+    var medals = global.WonderMedals || (typeof require === 'function' && typeof module !== 'undefined' ? require('./passport-medals.js') : null);
+    if (!medals) return '';
+    var earned = 0, total = 0;
+    for (var i = 0; i < stamps.length; i++) { if (stamps[i].retired) continue; total++; if (stamps[i].earned) earned++; }
+    return medals.doneMedalHtml(earned, total, { text: true });
+  }
+
   // One passport page for a hub: {hub, title, stamps}.
   function hubPageHtml(page, number) {
     var anchor = hubAnchor(page.hub), stamps = page.stamps || [];
@@ -95,6 +104,7 @@
       '<span class="passport-kicker">Page ' + number + '</span>' +
       '<h3 class="passport-page-title" id="' + anchor + '-title" tabindex="-1">' + escape(page.title) + '</h3>' +
       hearHtml('data-hear-hub', page.hub, 'Hear this page’s name') +
+      pageMedal(stamps) +
       '<p class="passport-page-count">' + countLine(stamps) + '</p></div>' +
       '<ul class="passport-stamps">' + stamps.map(function (s) {
         return '<li>' + stampHtml(s) + hearHtml('data-hear', s.id, 'Hear about ' + stampTitle(s)) + '</li>';
