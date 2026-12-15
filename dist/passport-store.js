@@ -14,6 +14,7 @@ var KEY='wonder-atlas-passport';
 var VERSION=1;
 var JOURNAL_KEY='wonder-atlas-journal';
 var STORY_PREFIX='atlas-story:';
+var PLAYS_KEY='wonder-atlas-plays';
 
 function fresh(){return {version:VERSION,heardCards:[],quizDone:{},storiesDone:[],stamps:{}};}
 
@@ -220,10 +221,30 @@ function createStore(storage,now){
   list.push(value);save();return true;
  }
 
- function markHeard(cardId){return addTo(state.heardCards,cardId,isId);}
- function markStoryDone(storyId){return addTo(state.storiesDone,storyId,isId);}
+ // How many times each card, story or quiz section was heard or played: {<id>:count}, kept under its own
+ // key so the passport above stays as it is. 'story:<id>' and 'quiz:<section>' prefix the non-cards.
+ // Counts only ever grow; another tab's higher count wins.
+ var plays={};
+ function loadPlays(){
+  var raw=parse(read(PLAYS_KEY)),out={};
+  if(isPlain(raw))for(var k in raw)if(own(raw,k)&&k&&typeof raw[k]==='number'&&isFinite(raw[k])&&raw[k]>0)out[k]=Math.floor(raw[k]);
+  return out;
+ }
+ function bump(id){
+  if(!isId(id))return 0;
+  var saved=loadPlays();
+  for(var k in saved)if(own(saved,k)&&(!own(plays,k)||saved[k]>plays[k]))plays[k]=saved[k];
+  plays[id]=(plays[id]||0)+1;
+  write(PLAYS_KEY,JSON.stringify(plays));
+  return plays[id];
+ }
+ plays=loadPlays();
+
+ function markHeard(cardId){if(isId(cardId))bump(cardId);return addTo(state.heardCards,cardId,isId);}
+ function markStoryDone(storyId){if(isId(storyId))bump('story:'+storyId);return addTo(state.storiesDone,storyId,isId);}
  function markQuizLevel(sectionId,level){
   if(!isId(sectionId)||!isLevel(level))return false;
+  bump('quiz:'+sectionId);
   if(!own(state.quizDone,sectionId))state.quizDone[sectionId]=[];
   return addTo(state.quizDone[sectionId],level,isLevel);
  }
@@ -253,6 +274,8 @@ function createStore(storage,now){
   load:load,
   save:save,
   markHeard:markHeard,
+  playCount:function(id){return own(plays,id)?plays[id]:0;},
+  playCounts:function(){var o={};for(var k in plays)if(own(plays,k))o[k]=plays[k];return o;},
   hasHeard:function(cardId){return state.heardCards.indexOf(cardId)>=0;},
   markQuizLevel:markQuizLevel,
   quizLevels:function(sectionId){return own(state.quizDone,sectionId)?state.quizDone[sectionId].slice():[];},
