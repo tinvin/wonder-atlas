@@ -378,8 +378,8 @@
     if (!built) build();
     setLog(progress.log, false);
     renderStage(); // the stage's size is known only once the explorer is shown
-    // Opening the explorer (a tap on its link) says how to play.
-    say('scale-ui-intro');
+    // Opening the explorer (a tap on its link) says its title, then how to play.
+    say('heading:Scale Explorer', 'scale-ui-intro');
     window.scrollTo(0, 0);
     document.getElementById('scale-title').focus({ preventScroll: true });
   }
