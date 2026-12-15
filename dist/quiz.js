@@ -609,6 +609,7 @@ function quizHome() {
     (due ? tile('#quiz/review','🔁','Try again','<b class="qz-flag">'+due+'</b>') : '')+
     tile('#quiz/lightning','⚡','Lightning round','',level>=L.LIGHTNING_LEVEL ? '' : 'x')+
     (quizFighters().length>=4 ? tile('#quiz/showdown','🥊','Showdown') : '')+
+    (window.TypeCore ? tile('#quiz/typefight','⚔️','Type fight') : '')+
     tile('#quiz/stickers','📖','Sticker book','<b class="qz-flag">'+stickersOwned+'</b>');
   const dests = quizDestinations().map(root=>{
     const first = [...quizCards.values()].find(entry=>quizEntryRoot(entry)===root && photo(entry.item));
@@ -767,11 +768,89 @@ function quizStart(mode,filter='') {
   if (lead) quizSpeak([lead],()=>playQuizQuestion());
   renderQuizQuestion(!lead);
 }
+// ----- Type fight: eight picture questions from the type chart (dist/type-core.js). No reading needed:
+// every question and answer is spoken, and the answers are big pictures. -----
+let quizTf = null;
+const quizTfBadge = (id,extra='') => {
+  const kind = TypeCore.kind(id);
+  return '<span class="types-badge is-big'+extra+'" data-kind="'+kind.id+'" data-tf-say="types-'+kind.id+'"><span class="types-symbol" aria-hidden="true">'+kind.symbol+'</span><span class="types-name">'+esc(kind.name)+'</span></span>';
+};
+const quizTfAnswers = [['double','💥','Extra hard'],['normal','🙂','Normal'],['half','😐','Small'],['none','🚫','No hit']];
+function quizTypeFight() {
+  quizStop(); quizRound = null;
+  quizTf = {rounds:TypeCore.makeGame(8),i:0,stars:0,done:false};
+  quizScreenIs('typefight'); quizShowRound(false);
+  for (const id of ['qz-path','qz-combo','qz-timer']) get(id).hidden = true;
+  get('quiz-question').textContent = 'Type fight';
+  renderQuizHeader();
+  quizTfRound(true);
+  const tf = quizTf;
+  quizSpeak(['types-says-fight'],()=>{ if (quizTf===tf && quizMode==='typefight' && !tf.done) quizSpeak(TypeCore.questionClips(tf.rounds[tf.i])); });
+}
+function quizTfRound(silent=false) {
+  const tf = quizTf, r = tf.rounds[tf.i];
+  tf.done = false;
+  const dots = '<span class="qz-sd-dots" aria-hidden="true">'+tf.rounds.map((_,i)=>'<i class="'+(i<tf.i?'done':i===tf.i?'now':'')+'"></i>').join('')+'</span>';
+  const stage = r.type==='best' ?
+    '<div class="types-fight-stage">'+quizTfBadge(r.defender)+'<span class="types-fight-icon" aria-hidden="true">🛡️</span></div>'+
+    '<div class="types-fight-choices">'+r.choices.map(id=>'<button type="button" class="types-choice" data-tf-choice="'+id+'" aria-label="'+esc(TypeCore.nameOf(id))+'">'+quizTfBadge(id)+'</button>').join('')+'</div>' :
+    '<div class="types-fight-stage">'+quizTfBadge(r.attacker)+'<span class="types-fight-icon" aria-hidden="true">⚔️</span>'+quizTfBadge(r.defender)+'</div>'+
+    '<div class="types-fight-choices">'+quizTfAnswers.map(([key,icon,label])=>'<button type="button" class="types-choice types-answer is-'+key+'" data-tf-answer="'+key+'" aria-label="'+label+'"><span aria-hidden="true">'+icon+'</span></button>').join('')+'</div>';
+  quizScreen.innerHTML = '<div class="qz-sd-head"><span class="qz-stat-icon" aria-hidden="true">⚔️</span>'+dots+'</div><div class="types-fight">'+stage+'</div>'+
+    '<div class="qz-actions"><button type="button" class="qz-round qz-listen" data-tf-hear aria-label="Hear the question again"><span aria-hidden="true">🔊</span></button>'+
+    '<button type="button" class="qz-round qz-next" data-tf-next aria-label="Next" hidden><span aria-hidden="true">➜</span></button></div>';
+  quizMascot.pose('idle');
+  if (!silent) quizSpeak(TypeCore.questionClips(r));
+}
+function quizTfAnswer(button) {
+  const tf = quizTf, r = tf.rounds[tf.i];
+  if (tf.done) return;
+  tf.done = true;
+  const given = button.dataset.tfChoice ?? button.dataset.tfAnswer;
+  const right = given===r.answer;
+  if (right) { tf.stars++; S.stars++; S.xp += 10; quizSfx.play('right'); quizRewards.burst(.5); } else quizSfx.play('wrong');
+  for (const b of quizScreen.querySelectorAll('[data-tf-choice],[data-tf-answer]')) {
+    const value = b.dataset.tfChoice ?? b.dataset.tfAnswer;
+    b.disabled = true;
+    b.classList.toggle('qz-right',value===r.answer);
+    b.classList.toggle('qz-faded',value!==r.answer && value!==given);
+    if (value===given && !right) b.classList.add('qz-wrong');
+  }
+  quizScreen.querySelector('[data-tf-next]').hidden = false;
+  quizStore.save(); renderQuizHeader();
+  quizMascot.pose(right ? 'cheer' : 'oops');
+  quizSpeak([right ? 'types-says-yes' : 'types-says-no',...TypeCore.answerClips(r)]);
+}
+async function quizTfEnd() {
+  const tf = quizTf, before = L.levelFor(S.xp);
+  S.xp += 20; S.rounds++;
+  quizStore.save(); renderQuizHeader();
+  get('quiz-question').textContent = 'Type fight done!';
+  quizScreen.innerHTML = '<div class="qz-end"><p class="qz-end-stars" aria-label="'+tf.stars+' stars out of '+tf.rounds.length+'"><span aria-hidden="true">⭐</span> '+tf.stars+' / '+tf.rounds.length+'</p>'+
+    '<div class="qz-end-actions"><button type="button" class="qz-round qz-again" data-tf-again aria-label="Fight again" title="Fight again"><span aria-hidden="true">↻</span></button>'+
+    '<a class="qz-round qz-small qz-home" href="#quiz" aria-label="Quiz home"><span aria-hidden="true">🏠</span></a></div></div>';
+  quizSfx.play('win'); quizRewards.burst(1.5);
+  quizSpeak(['types-says-end']);
+  const after = L.levelFor(S.xp);
+  if (after>before) await quizRewards.levelUp(after);
+}
+quizScreen.addEventListener('click',event=>{
+  if (quizMode!=='typefight' || !quizTf) return;
+  const t = event.target;
+  const answer = t.closest('[data-tf-choice],[data-tf-answer]');
+  if (answer) { quizTfAnswer(answer); return; }
+  if (t.closest('[data-tf-hear]')) { quizSpeak(quizTf.done ? TypeCore.answerClips(quizTf.rounds[quizTf.i]) : TypeCore.questionClips(quizTf.rounds[quizTf.i])); return; }
+  if (t.closest('[data-tf-next]')) { if (++quizTf.i>=quizTf.rounds.length) quizTfEnd(); else quizTfRound(); return; }
+  if (t.closest('[data-tf-again]')) { quizTypeFight(); return; }
+  const say = t.closest('[data-tf-say]');
+  if (say) quizSpeak([say.dataset.tfSay]);
+});
 function openQuizRoute(part) {
   quizStop();
   if (!part) { quizHome(); quizSpeak([quizUi('pipWelcome'),quizClip('qz-home')]); return; }
   if (part==='stickers') { quizStickerBook(); return; }
   if (part==='showdown') { quizShowdownPick(); return; }
+  if (part==='typefight' && window.TypeCore) { quizTypeFight(); return; }
   if (part==='lightning' && L.levelFor(S.xp)<L.LIGHTNING_LEVEL) { quizHome(); return; }
   if (part==='review' && !quizDueCount()) { quizHome(); return; }
   quizStart(['mix','daily','review','lightning'].includes(part) ? part : 'section',['mix','daily','review','lightning'].includes(part) ? '' : part);

@@ -61,7 +61,7 @@
 .qz-stage{display:flex;align-items:center;gap:12px}
 .qz-stage .qz-ask{flex:1}
 .qz-pip{flex:none;width:clamp(64px,11vw,110px)}
-.quiz[data-screen=home] .qz-stage .qz-ask,.quiz[data-screen=stickers] .qz-stage .qz-ask,.quiz[data-screen=showdown] .qz-stage .qz-ask,.quiz[data-screen=end] .qz-stage .qz-ask{display:none}
+.quiz[data-screen=home] .qz-stage .qz-ask,.quiz[data-screen=stickers] .qz-stage .qz-ask,.quiz[data-screen=showdown] .qz-stage .qz-ask,.quiz[data-screen=typefight] .qz-stage .qz-ask,.quiz[data-screen=end] .qz-stage .qz-ask{display:none}
 .quiz[data-screen=home] .qz-stage,.quiz[data-screen=end] .qz-stage{justify-content:center}
 .quiz[data-screen=home] .qz-pip,.quiz[data-screen=end] .qz-pip{width:clamp(110px,22vw,180px)}
 /* Pip */
