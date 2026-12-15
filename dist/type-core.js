@@ -1,0 +1,140 @@
+/* Type chart: which kinds of attack are strong, weak or useless against which kinds of target.
+   Pure data and helpers, no DOM. Plain ES5 for Safari 15; also loaded by the narration build and the tests
+   (scripts/types.test.mjs). The spoken lines are listed here so the publisher records a clip for each one:
+   'types-<kind>' says a kind's name, 'types-<kind>-attack' and 'types-<kind>-defend' say its whole row,
+   and a few phrase clips ('types-says-*') join two names into one matchup sentence. */
+(function (root) {
+  'use strict';
+
+  // Display order of the chart. symbol is a picture for children who cannot read the name.
+  var KINDS = [
+    { id: 'normal', name: 'Normal', symbol: '⭐' }, { id: 'fire', name: 'Fire', symbol: '🔥' },
+    { id: 'water', name: 'Water', symbol: '💧' }, { id: 'electric', name: 'Electric', symbol: '⚡' },
+    { id: 'grass', name: 'Grass', symbol: '🍃' }, { id: 'ice', name: 'Ice', symbol: '❄️' },
+    { id: 'fighting', name: 'Fighting', symbol: '👊' }, { id: 'poison', name: 'Poison', symbol: '☠️' },
+    { id: 'ground', name: 'Ground', symbol: '⛰️' }, { id: 'flying', name: 'Flying', symbol: '🪽' },
+    { id: 'psychic', name: 'Psychic', symbol: '🔮' }, { id: 'bug', name: 'Bug', symbol: '🐛' },
+    { id: 'rock', name: 'Rock', symbol: '🪨' }, { id: 'ghost', name: 'Ghost', symbol: '👻' },
+    { id: 'dragon', name: 'Dragon', symbol: '🐉' }, { id: 'dark', name: 'Dark', symbol: '🌙' },
+    { id: 'steel', name: 'Steel', symbol: '⚙️' }, { id: 'fairy', name: 'Fairy', symbol: '✨' }
+  ];
+
+  // attacker -> {double: [targets hit twice as hard], half: [hit half as hard], none: [not hurt at all]}
+  var CHART = {
+    normal:   { double: [], half: ['rock', 'steel'], none: ['ghost'] },
+    fire:     { double: ['grass', 'ice', 'bug', 'steel'], half: ['fire', 'water', 'rock', 'dragon'], none: [] },
+    water:    { double: ['fire', 'ground', 'rock'], half: ['water', 'grass', 'dragon'], none: [] },
+    electric: { double: ['water', 'flying'], half: ['electric', 'grass', 'dragon'], none: ['ground'] },
+    grass:    { double: ['water', 'ground', 'rock'], half: ['fire', 'grass', 'poison', 'flying', 'bug', 'dragon', 'steel'], none: [] },
+    ice:      { double: ['grass', 'ground', 'flying', 'dragon'], half: ['fire', 'water', 'ice', 'steel'], none: [] },
+    fighting: { double: ['normal', 'ice', 'rock', 'dark', 'steel'], half: ['poison', 'flying', 'psychic', 'bug', 'fairy'], none: ['ghost'] },
+    poison:   { double: ['grass', 'fairy'], half: ['poison', 'ground', 'rock', 'ghost'], none: ['steel'] },
+    ground:   { double: ['fire', 'electric', 'poison', 'rock', 'steel'], half: ['grass', 'bug'], none: ['flying'] },
+    flying:   { double: ['grass', 'fighting', 'bug'], half: ['electric', 'rock', 'steel'], none: [] },
+    psychic:  { double: ['fighting', 'poison'], half: ['psychic', 'steel'], none: ['dark'] },
+    bug:      { double: ['grass', 'psychic', 'dark'], half: ['fire', 'fighting', 'poison', 'flying', 'ghost', 'steel', 'fairy'], none: [] },
+    rock:     { double: ['fire', 'ice', 'flying', 'bug'], half: ['fighting', 'ground', 'steel'], none: [] },
+    ghost:    { double: ['psychic', 'ghost'], half: ['dark'], none: ['normal'] },
+    dragon:   { double: ['dragon'], half: ['steel'], none: ['fairy'] },
+    dark:     { double: ['psychic', 'ghost'], half: ['fighting', 'dark', 'fairy'], none: [] },
+    steel:    { double: ['ice', 'rock', 'fairy'], half: ['fire', 'water', 'electric', 'steel'], none: [] },
+    fairy:    { double: ['fighting', 'dragon', 'dark'], half: ['fire', 'poison', 'steel'], none: [] }
+  };
+
+  var BY_ID = {};
+  KINDS.forEach(function (k) { BY_ID[k.id] = k; });
+
+  function own(o, k) { return !!o && Object.prototype.hasOwnProperty.call(o, k); }
+  function kindId(name) { return String(name == null ? '' : name).toLowerCase().replace(/[^a-z]/g, ''); }
+  function known(id) { return own(BY_ID, id); }
+  function kind(id) { return known(id) ? BY_ID[id] : null; }
+  function nameOf(id) { return known(id) ? BY_ID[id].name : String(id); }
+
+  // 2, 0.5 or 0 or 1 for one attacking kind against one defending kind.
+  function multiplier(attacker, defender) {
+    var row = own(CHART, attacker) ? CHART[attacker] : null;
+    if (!row) return 1;
+    if (row.none.indexOf(defender) >= 0) return 0;
+    if (row.double.indexOf(defender) >= 0) return 2;
+    if (row.half.indexOf(defender) >= 0) return 0.5;
+    return 1;
+  }
+  // The same, against a target with one or two kinds: the numbers multiply.
+  function against(attacker, defenders) {
+    return (defenders || []).reduce(function (m, d) { return m * multiplier(attacker, kindId(d)); }, 1);
+  }
+  // What an attack of this kind does: {double: [...], half: [...], none: [...]} in chart order.
+  function attacking(id) {
+    var out = { double: [], half: [], none: [] };
+    KINDS.forEach(function (k) {
+      var m = multiplier(id, k.id);
+      if (m === 2) out.double.push(k.id); else if (m === 0.5) out.half.push(k.id); else if (m === 0) out.none.push(k.id);
+    });
+    return out;
+  }
+  // What hits a target of this kind: attackers that are strong, weak or useless against it.
+  function defending(id) {
+    var out = { double: [], half: [], none: [] };
+    KINDS.forEach(function (k) {
+      var m = multiplier(k.id, id);
+      if (m === 2) out.double.push(k.id); else if (m === 0.5) out.half.push(k.id); else if (m === 0) out.none.push(k.id);
+    });
+    return out;
+  }
+
+  // ---- spoken lines ----
+  var PHRASES = {
+    'types-says-double': 'hits extra hard on',
+    'types-says-half': 'does not hurt much on',
+    'types-says-none': 'does nothing to',
+    'types-says-same': 'hits normally on',
+    'types-says-attack-title': 'When it attacks',
+    'types-says-defend-title': 'When it gets attacked',
+    'types-says-double-group': 'Super strong! Extra hard hits.',
+    'types-says-half-group': 'Not very strong. Small hits.',
+    'types-says-none-group': 'No hit at all.',
+    'types-says-intro': 'Tap a picture to choose a type. Then see who wins. Tap any type to hear it.',
+    'types-says-grid': 'The big chart. Pick a row to attack. Tap a square to hear who wins.',
+    'types-says-switch-attack': 'Tap the sword to see what this type attacks well.',
+    'types-says-switch-defend': 'Tap the shield to see what hurts this type.',
+    'types-says-none-here': 'Nothing here.'
+  };
+
+  function list(ids) {
+    var names = ids.map(nameOf);
+    if (names.length < 2) return names.join('');
+    return names.slice(0, -1).join(', ') + ' and ' + names[names.length - 1];
+  }
+  function group(ids, say) { return ids.length ? say + ' ' + list(ids) + '. ' : ''; }
+  function attackLine(id) {
+    var a = attacking(id), s = group(a.double, 'Super strong against') + group(a.half, 'Not very strong against') + group(a.none, 'Does nothing to');
+    return nameOf(id) + ' attacks. ' + (s || 'Hits everything normally. ');
+  }
+  function defendLine(id) {
+    var d = defending(id), s = group(d.double, 'Hurt a lot by') + group(d.half, 'Hurt a little by') + group(d.none, 'Not hurt at all by');
+    return nameOf(id) + ' gets attacked. ' + (s || 'Everything hits it normally. ');
+  }
+  // {clip id: words} for the narration build.
+  function lines() {
+    var out = {};
+    for (var p in PHRASES) if (own(PHRASES, p)) out[p] = PHRASES[p];
+    KINDS.forEach(function (k) {
+      out['types-' + k.id] = k.name + '.';
+      out['types-' + k.id + '-attack'] = attackLine(k.id).trim();
+      out['types-' + k.id + '-defend'] = defendLine(k.id).trim();
+    });
+    return out;
+  }
+  // Clip ids that say "<attacker> <how> <defender>" one after another.
+  function matchupClips(attacker, defender) {
+    var m = multiplier(attacker, defender);
+    var how = m === 2 ? 'double' : m === 0 ? 'none' : m === 0.5 ? 'half' : 'same';
+    return ['types-' + attacker, 'types-says-' + how, 'types-' + defender];
+  }
+
+  var api = { KINDS: KINDS, CHART: CHART, kindId: kindId, known: known, kind: kind, nameOf: nameOf, multiplier: multiplier,
+    against: against, attacking: attacking, defending: defending, lines: lines, matchupClips: matchupClips,
+    attackLine: attackLine, defendLine: defendLine };
+  root.TypeCore = api;
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+})(typeof window !== 'undefined' ? window : globalThis);

@@ -89,26 +89,39 @@ const dexCards = location => {
 };
 const dexNumber = n => '#'+String(n).padStart(4,'0');
 const dexKind = name => String(name).toLowerCase().replace(/[^a-z]/g,'');
-const dexTypes = dex => (dex.types ?? []).map(type=>'<span class="dex-type" data-kind="'+dexKind(type)+'">'+esc(type)+'</span>').join('');
+// A type that is in the type chart is a button that says its name and what it beats; any other is plain text.
+const typeChip = (type,extra='') => {
+  const kind = dexKind(type), listed = window.TypeCore?.known(kind);
+  return listed ? '<button type="button" class="dex-type'+extra+'" data-kind="'+kind+'" data-type-say="'+kind+'" aria-label="'+esc(type)+' type. Hear it">'+
+      '<span aria-hidden="true">'+window.TypeCore.kind(kind).symbol+'</span> '+esc(type)+'</button>' :
+    '<span class="dex-type'+extra+'" data-kind="'+kind+'">'+esc(type)+'</span>';
+};
+const dexTypes = dex => (dex.types ?? []).map(type=>typeChip(type)).join('');
+function sayType(kind) {
+  window.FeatureVoice?.play(['types-'+kind,'types-'+kind+'-attack']);
+}
 
+// A numbered card is a frame, not one big button: the picture and name open the detail page, each
+// type badge says that type aloud, and the speaker at the bottom plays the card's own narration.
 function dexCard(item) {
   const {dex} = item;
   const foil = item.id && typeof quizStore!=='undefined' && QuizLogic.isFoil(quizStore.state,item.id) ? ' foil' : '';
   const kinds = (dex.types ?? []).map(dexKind);
   const facts = [dex.category,dex.height,dex.weight].filter(Boolean).map(esc).join(' · ');
-  return '<button type="button" class="dex-card'+foil+'" data-shelf-item="'+item.track+'" data-shelf-group="0" data-kind="'+(kinds[0] ?? '')+'"'+
-    (kinds[1] ? ' data-kind2="'+kinds[1]+'"' : '')+'>'+
+  return '<div class="dex-card'+foil+'" data-kind="'+(kinds[0] ?? '')+'"'+(kinds[1] ? ' data-kind2="'+kinds[1]+'"' : '')+'>'+
+    '<button type="button" class="dex-open" data-shelf-item="'+item.track+'" data-shelf-group="0" aria-label="Open '+esc(item.name)+'">'+
     '<span class="dex-head"><span class="dex-name">'+esc(item.name)+'</span><span class="dex-stage">'+esc(dex.stage ?? '')+'</span></span>'+
-    '<span class="dex-art">'+shelfPicture(item)+'</span>'+
+    '<span class="dex-art">'+shelfPicture(item)+'</span></button>'+
     '<span class="dex-types">'+dexTypes(dex)+'</span>'+
     (facts ? '<span class="dex-facts">'+facts+'</span>' : '')+
-    '<span class="dex-foot"><span class="dex-number">'+dexNumber(dex.number)+'</span><span class="shelf-speaker" aria-hidden="true">▶</span></span></button>';
+    '<span class="dex-foot"><span class="dex-number">'+dexNumber(dex.number)+'</span><button type="button" class="dex-listen" data-shelf-item="'+item.track+'" data-shelf-group="0" aria-label="Hear about '+esc(item.name)+'"><span class="shelf-speaker" aria-hidden="true">▶</span></button></span></div>';
 }
 
 function renderDex(items) {
   shelfGroups = [{label:'All entries',items}];
   shelfRows.innerHTML = '<section class="picture-shelf dex-shelf" aria-label="Entries in number order"><p class="dex-count">'+
     items.length+' entries, in number order</p><div class="dex-grid">'+items.map(dexCard).join('')+'</div></section>';
+  get('shelf-shortcuts').innerHTML += '<a class="shelf-shortcut" href="#types"><span aria-hidden="true">⚔️</span> Type Chart</a>';
 }
 
 function featuredCards(location) {
@@ -197,6 +210,7 @@ destinations.push(['cutaways','Cutaways','<span class="nav-quiz-symbol" aria-hid
 destinations.push(['scale-explorer','Scale Explorer','<span class="nav-quiz-symbol" aria-hidden="true">🔭</span>']);
 destinations.push(['quiz','Quiz Arcade','<span class="nav-quiz-symbol" aria-hidden="true">🧩</span>']);
 destinations.push(['passport','My Passport','<span class="nav-quiz-symbol" aria-hidden="true">📔</span>']);
+destinations.push(['types','Type Chart','<span class="nav-quiz-symbol" aria-hidden="true">⚔️</span>']);
 destinations.push(['voyage','Voyage','<span class="nav-quiz-symbol" aria-hidden="true">✈️</span>']);
 atlasDestinations.innerHTML = destinations.map(([id,label,art])=>
   '<a class="atlas-destination" href="#'+id+'">'+art+'<span>'+esc(label)+'</span></a>'
@@ -283,6 +297,9 @@ function renderShelfPage() {
   pictureReader.scrollTop = 0;
   get('shelf-reader-description').textContent = (item.dex ? dexNumber(item.dex.number)+' · '+(item.dex.types ?? []).join(' / ')+'. ' : '')+item.description;
   get('shelf-reader-fact').textContent = item.fact;
+  const typeRow = get('shelf-reader-types');
+  typeRow.innerHTML = (item.dex?.types ?? []).map(type=>typeChip(type,' is-large')).join('');
+  typeRow.hidden = !typeRow.innerHTML;
   get('shelf-reader-provenance').textContent = itemProvenanceLabel(item);
   const source = get('shelf-reader-source');
   source.hidden = !item.link;
@@ -317,6 +334,8 @@ shelfRows.addEventListener('click',event=>{
     });
     return;
   }
+  const type = event.target.closest('[data-type-say]');
+  if (type) { sayType(type.dataset.typeSay); return; }
   const card = event.target.closest('[data-shelf-item]');
   if (card) openShelfReader(card,shelfGroups[Number(card.dataset.shelfGroup)].items);
 });
@@ -408,6 +427,11 @@ const shelfReport = window.AtlasReport.button(()=>{
 },{noun:'picture'});
 document.querySelector('#picture-reader .shelf-reader-tools').appendChild(shelfReport);
 
+get('shelf-reader-types').addEventListener('click',event=>{
+  const type = event.target.closest('[data-type-say]');
+  if (type) sayType(type.dataset.typeSay);
+});
+
 get('shelf-listen').addEventListener('click',()=>{
   if (activeTrack===readerTrack() && !audioPlayer.paused) audioPlayer.pause();
   else playTrack(readerTrack());
@@ -458,3 +482,60 @@ function updateBookmark(item) {
   button.title=saved?'Remove bookmark':'Bookmark picture';
 }
 
+
+
+// Swipe down anywhere on an open picture to close it, like dragging a sheet away. Only a mostly vertical
+// downward drag counts, only when the picture is not zoomed (a zoomed picture pans instead) and the page is
+// scrolled to the top (otherwise the drag scrolls it). The sheet follows the finger and springs back when
+// the drag is short or reverses.
+const swipeClose = {id:null,x:0,y:0,dy:0,active:false,at:0,last:0,speed:0};
+const swipeBlocked = target => Boolean(target.closest('#shelf-page-strip,.shelf-reader-transcript[open] p,input,textarea'));
+function swipeSheet(dy,animated) {
+  const page = pictureReader.firstElementChild;
+  page.style.transition = animated ? 'transform .2s ease-out' : 'none';
+  page.style.transform = dy ? 'translateY('+dy+'px)' : '';
+}
+pictureReader.addEventListener('touchstart',event=>{
+  if (swipeClose.id!==null || event.touches.length!==1 || pictureZoom.zoomed || pictureReader.scrollTop>0 || swipeBlocked(event.target)) return;
+  const touch = event.changedTouches[0];
+  Object.assign(swipeClose,{id:touch.identifier,x:touch.clientX,y:touch.clientY,dy:0,active:false,at:event.timeStamp,last:event.timeStamp,speed:0});
+},{passive:true});
+pictureReader.addEventListener('touchmove',event=>{
+  if (swipeClose.id===null) return;
+  if (event.touches.length>1 || pictureZoom.zoomed) { swipeClose.id = null; swipeSheet(0,true); return; }
+  const touch = Array.from(event.changedTouches).find(t=>t.identifier===swipeClose.id);
+  if (!touch) return;
+  const dx = touch.clientX-swipeClose.x, dy = touch.clientY-swipeClose.y;
+  if (!swipeClose.active) {
+    if (Math.abs(dx)>10 && Math.abs(dx)>Math.abs(dy)) { swipeClose.id = null; return; }
+    if (dy<-10 || pictureReader.scrollTop>0) { swipeClose.id = null; return; }
+    if (dy<=10) return;
+    swipeClose.active = true;
+  }
+  if (event.cancelable) event.preventDefault();
+  const elapsed = Math.max(1,event.timeStamp-swipeClose.last);
+  swipeClose.speed = (dy-swipeClose.dy)/elapsed;
+  swipeClose.last = event.timeStamp;
+  swipeClose.dy = Math.max(0,dy);
+  swipeSheet(swipeClose.dy,false);
+},{passive:false});
+function endSwipe(event) {
+  if (swipeClose.id===null) return;
+  const touch = Array.from(event.changedTouches).find(t=>t.identifier===swipeClose.id);
+  if (!touch) return;
+  const {active,dy,speed} = swipeClose;
+  swipeClose.id = null;
+  if (!active) return;
+  const far = dy>Math.min(160,window.innerHeight*.22) || (dy>50 && speed>.6);
+  if (event.type==='touchend' && far) {
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const finish = ()=>{ pictureReader.close(); swipeSheet(0,false); };
+    if (reduce) finish();
+    else {
+      swipeSheet(window.innerHeight,true);
+      setTimeout(finish,200);
+    }
+  } else swipeSheet(0,!matchMedia('(prefers-reduced-motion: reduce)').matches);
+}
+pictureReader.addEventListener('touchend',endSwipe,{passive:true});
+pictureReader.addEventListener('touchcancel',endSwipe,{passive:true});
