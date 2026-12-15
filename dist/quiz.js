@@ -847,7 +847,7 @@ quizScreen.addEventListener('click',event=>{
 });
 function openQuizRoute(part) {
   quizStop();
-  if (!part) { quizHome(); window.FeatureVoice?.opening('quiz',[],[quizClip('qz-home')]); return; }
+  if (!part) { quizHome(); window.FeatureVoice?.opening('quiz',[quizClip('qz-title')],[quizClip('qz-home')]); return; }
   if (part==='stickers') { quizStickerBook(); return; }
   if (part==='showdown') { quizShowdownPick(); return; }
   if (part==='typefight' && window.TypeCore) { quizTypeFight(); return; }

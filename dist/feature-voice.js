@@ -16,6 +16,7 @@
 
   var LINES = {
     // Wonder Passport page (dist/passport.js)
+    'passport-title': 'My Passport.',
     'passport-page': 'This is your passport. Tap a speaker to hear about a stamp.',
     'passport-page-empty': 'This is your passport. Listen to cards and stories to get stamps.',
     'passport-have': 'You have this stamp!',
@@ -27,7 +28,11 @@
     // Stories page title (dist/stories.js); the page has no section clip of its own.
     'stories-title': 'Illustrated Stories.',
 
+    // Type Chart (dist/types.js)
+    'types-title': 'Type Chart.',
+
     // Quiz screens the shell draws itself (dist/quiz.js). Question lines come from the quiz bank.
+    'qz-title': 'Quiz.',
     'qz-home': 'Pick a game! Tap a picture to play.',
     'qz-mix': 'Mystery mix! Here we go.',
     'qz-review': 'Let us try these again.',
@@ -61,6 +66,7 @@
 
     // Voyage travel passport (dist/voyage.js). Place, flag and year lines come from its private data
     // (VoyageCore.narration()).
+    'voyage-title': 'My travels.',
     'voyage-intro': 'This is your travel passport! Every picture is a place you have been. Tap one to see it!',
     'voyage-map': 'Here is the whole world. Drag it to move. Pinch to zoom. Tap a flag or a picture!',
     'voyage-loves': 'These are the things you love! Tap one to see pictures!',

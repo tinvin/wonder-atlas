@@ -138,10 +138,12 @@
     var want = core.kindId(decodeURIComponent(String(hash).slice('#types/'.length)));
     if (hash.indexOf('#types/') === 0 && core.known(want)) { picked = want; mode = 'attack'; }
     host.innerHTML = pageHtml();
+    var reopened = was;
     was = true;
     global.scrollTo(0, 0);
     doc.getElementById('types-title').focus({ preventScroll: true });
-    speak(picked ? ['types-' + picked + '-attack'] : ['types-says-intro']);
+    if (picked || !global.FeatureVoice) speak(picked ? ['types-' + picked + '-attack'] : ['types-says-intro']);
+    else if (!reopened) global.FeatureVoice.opening('types', ['types-title'], ['types-says-intro']);
   }
   api.route = route;
   global.WonderTypes = api;
