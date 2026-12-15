@@ -45,12 +45,17 @@ test('every spoken line is a valid clip id with words, and matchups use recorded
     assert.match(id, clip);
     assert.ok(text.trim().length > 2, id);
   }
-  assert.ok(Object.keys(lines).length >= 18 * 3);
+  assert.ok(Object.keys(lines).length >= 18 * 3 + 18 * 18);
   for (const a of core.KINDS) for (const d of core.KINDS) {
     for (const id of core.matchupClips(a.id, d.id)) assert.ok(lines[id], id);
   }
-  assert.match(lines['types-fire-attack'], /Super strong against Grass, Ice, Bug and Steel/);
+  assert.match(lines['types-fire-attack'], /^When Fire attacks\. Stronger against Grass, Ice, Bug and Steel\. Weaker against Fire, Water, Rock and Dragon\./);
   assert.match(lines['types-ghost-defend'], /Not hurt at all by Normal and Fighting/);
+  assert.equal(lines['types-fire-vs-grass'], 'Fire is stronger against Grass.');
+  assert.equal(lines['types-fire-vs-water'], 'Fire is weaker against Water.');
+  assert.equal(lines['types-normal-vs-ghost'], 'Normal does nothing to Ghost.');
+  // each matchup and each row is a single clip, so it plays without gaps
+  assert.equal(core.matchupClips('fire', 'grass').length, 1);
 });
 
 test('the narration build lists the type lines and accepts the clip prefix', () => {
@@ -66,10 +71,10 @@ test('the page markup is built from the chart', () => {
   require('../dist/types.js');
   const markup = globalThis.WonderTypes.markup;
   const panel = markup.panel('fire', 'attack');
-  assert.match(panel, /data-say="types-fire types-says-double types-grass"/);
-  assert.match(panel, /Extra hard hits/);
+  assert.match(panel, /data-say="types-fire-vs-grass"/);
+  assert.match(panel, /Stronger against/);
   const defend = markup.panel('fire', 'defend');
-  assert.match(defend, /data-say="types-water types-says-double types-fire"/);
+  assert.match(defend, /data-say="types-water-vs-fire"/);
   assert.match(markup.panel('normal', 'attack'), /types-says-none-here/);
   assert.equal((markup.grid().match(/class="types-cell/g) ?? []).length, 18 * 18);
   assert.equal((markup.picker().match(/data-pick=/g) ?? []).length, 18);
@@ -88,7 +93,7 @@ test('type badges on numbered cards speak, and the card opens from its picture',
   const js = read('dist/picture-shelves.js');
   assert.match(js, /data-type-say=/);
   assert.match(js, /class="dex-open" data-shelf-item=/);
-  assert.match(js, /FeatureVoice\?\.play\(\['types-'\+kind,'types-'\+kind\+'-attack'\]\)/);
+  assert.match(js, /FeatureVoice\?\.play\(\['types-'\+kind\+'-attack'\]\)/);
   assert.match(js, /id="shelf-reader-types"|get\('shelf-reader-types'\)/);
   assert.match(read('dist/index.html'), /id="shelf-reader-types"/);
 });
