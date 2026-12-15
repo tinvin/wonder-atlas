@@ -84,15 +84,14 @@
 
   // ---- spoken lines ----
   var PHRASES = {
-    'types-says-double': 'hits extra hard on',
-    'types-says-half': 'does not hurt much on',
-    'types-says-none': 'does nothing to',
-    'types-says-same': 'hits normally on',
     'types-says-attack-title': 'When it attacks',
     'types-says-defend-title': 'When it gets attacked',
-    'types-says-double-group': 'Super strong! Extra hard hits.',
-    'types-says-half-group': 'Not very strong. Small hits.',
-    'types-says-none-group': 'No hit at all.',
+    'types-says-double-group': 'Stronger against these.',
+    'types-says-half-group': 'Weaker against these.',
+    'types-says-none-group': 'Does nothing to these.',
+    'types-says-def-double-group': 'Weaker against these.',
+    'types-says-def-half-group': 'Stronger against these.',
+    'types-says-def-none-group': 'Not hurt at all by these.',
     'types-says-intro': 'Tap a picture to choose a type. Then see who wins. Tap any type to hear it.',
     'types-says-grid': 'The big chart. Pick a row to attack. Tap a square to hear who wins.',
     'types-says-switch-attack': 'Tap the sword to see what this type attacks well.',
@@ -101,10 +100,10 @@
     // Type fight (quiz game)
     'types-says-fight': 'Type fight! Who wins the fight?',
     'types-says-normal-group': 'A normal hit.',
-    'types-says-q-attacks': 'attacks',
-    'types-says-q-how': 'How hard is the hit? Tap a picture.',
-    'types-says-q-best-a': 'Who hits',
-    'types-says-q-best-b': 'extra hard? Tap it!',
+    'types-says-q-attacks': 'against',
+    'types-says-q-how': 'Is it stronger, weaker, or normal? Tap a picture.',
+    'types-says-q-best-a': 'Who is stronger against',
+    'types-says-q-best-b': 'Tap it!',
     'types-says-yes': 'Yes! That is right!',
     'types-says-no': 'Not quite. Here is the answer.',
     'types-says-end': 'You finished the type fight! Great job! Tap the round arrow to fight again.'
@@ -116,13 +115,21 @@
     return names.slice(0, -1).join(', ') + ' and ' + names[names.length - 1];
   }
   function group(ids, say) { return ids.length ? say + ' ' + list(ids) + '. ' : ''; }
+  // Whole lines, one clip each, so a tap speaks smoothly with no gaps. "Stronger against" and "weaker against"
+  // always speak about the kind named first: when it attacks, and when it gets attacked.
   function attackLine(id) {
-    var a = attacking(id), s = group(a.double, 'Super strong against') + group(a.half, 'Not very strong against') + group(a.none, 'Does nothing to');
-    return nameOf(id) + ' attacks. ' + (s || 'Hits everything normally. ');
+    var a = attacking(id), s = group(a.double, 'Stronger against') + group(a.half, 'Weaker against') + group(a.none, 'Does nothing to');
+    return 'When ' + nameOf(id) + ' attacks. ' + (s || 'It hits everything normally. ');
   }
   function defendLine(id) {
-    var d = defending(id), s = group(d.double, 'Hurt a lot by') + group(d.half, 'Hurt a little by') + group(d.none, 'Not hurt at all by');
-    return nameOf(id) + ' gets attacked. ' + (s || 'Everything hits it normally. ');
+    var d = defending(id), s = group(d.double, 'Weaker against') + group(d.half, 'Stronger against') + group(d.none, 'Not hurt at all by');
+    return 'When ' + nameOf(id) + ' is attacked. ' + (s || 'Everything hits it normally. ');
+  }
+  // One short sentence for each attacker and target pair.
+  function pairLine(a, d) {
+    var m = multiplier(a, d), x = nameOf(a), y = nameOf(d);
+    return m === 2 ? x + ' is stronger against ' + y + '.' : m === 0.5 ? x + ' is weaker against ' + y + '.' :
+      m === 0 ? x + ' does nothing to ' + y + '.' : x + ' hits ' + y + ' normally.';
   }
   // {clip id: words} for the narration build.
   function lines() {
@@ -132,15 +139,12 @@
       out['types-' + k.id] = k.name + '.';
       out['types-' + k.id + '-attack'] = attackLine(k.id).trim();
       out['types-' + k.id + '-defend'] = defendLine(k.id).trim();
+      KINDS.forEach(function (d) { out['types-' + k.id + '-vs-' + d.id] = pairLine(k.id, d.id); });
     });
     return out;
   }
-  // Clip ids that say "<attacker> <how> <defender>" one after another.
-  function matchupClips(attacker, defender) {
-    var m = multiplier(attacker, defender);
-    var how = m === 2 ? 'double' : m === 0 ? 'none' : m === 0.5 ? 'half' : 'same';
-    return ['types-' + attacker, 'types-says-' + how, 'types-' + defender];
-  }
+  // The clip that says "<attacker> is stronger against <defender>" (or weaker, or nothing), as an array to play.
+  function matchupClips(attacker, defender) { return ['types-' + attacker + '-vs-' + defender]; }
 
   // ---- the type fight game ----
   var ANSWERS = { 2: 'double', 1: 'normal', 0.5: 'half', 0: 'none' };
@@ -186,9 +190,9 @@
     return out;
   }
   // Clips that read a round's question aloud.
-  function questionClips(r) {
+  function questionClips(r, short) {
     return r.type === 'best' ? ['types-says-q-best-a', 'types-' + r.defender, 'types-says-q-best-b']
-      : ['types-' + r.attacker, 'types-says-q-attacks', 'types-' + r.defender, 'types-says-q-how'];
+      : ['types-' + r.attacker, 'types-says-q-attacks', 'types-' + r.defender].concat(short ? [] : ['types-says-q-how']);
   }
   // Clips that say the right answer to a round.
   function answerClips(r) {

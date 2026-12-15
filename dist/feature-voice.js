@@ -263,6 +263,9 @@
       else { audio.pause(); audio.src = file; started = audio.play(); }
     } catch (e) { started = null; }
     expected = audio.src;
+    // Warm the next clip while this one plays, so a spoken line runs on without a gap.
+    var upcoming = queue.length ? fileFor(queue[0]) : null;
+    if (upcoming && root.Audio) { try { var warm = new root.Audio(); warm.preload = 'auto'; warm.src = upcoming; } catch (e) { /* the clip simply loads when its turn comes */ } }
     if (started && started.then) {
       started.then(function (ok) { if (ok === false && mine === token && current === track) next(mine); }, function (error) {
         var name = error && error.name;

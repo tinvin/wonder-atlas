@@ -98,7 +98,7 @@ const typeChip = (type,extra='') => {
 };
 const dexTypes = dex => (dex.types ?? []).map(type=>typeChip(type)).join('');
 function sayType(kind) {
-  window.FeatureVoice?.play(['types-'+kind,'types-'+kind+'-attack']);
+  window.FeatureVoice?.play(['types-'+kind+'-attack']);
 }
 
 // A numbered card is a frame, not one big button: the picture and name open the detail page, each
