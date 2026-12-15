@@ -80,6 +80,7 @@ main{padding:50px 0 70px}.section-head{display:flex;align-items:end;justify-cont
 <link rel="stylesheet" href="cutaways.css" media="print" onload="this.media='all'">
 <link rel="stylesheet" href="passport.css" media="print" onload="this.media='all'">
 <link rel="stylesheet" href="voyage.css" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="types.css" media="print" onload="this.media='all'">
 </head>
 <body id="top">
 <div id="atlas-loading" role="status" aria-live="polite"><span class="atlas-splash-mark" aria-hidden="true">✦</span><span class="atlas-splash-name">Wonder Atlas</span><span class="atlas-loading-dot" aria-hidden="true"></span><span id="atlas-loading-text">Opening the atlas…</span></div>
@@ -108,6 +109,7 @@ main{padding:50px 0 70px}.section-head{display:flex;align-items:end;justify-cont
 <section id="cutaways" aria-label="Cutaways" data-heading-audio="off" hidden></section>
 <section id="passport" class="passport" aria-labelledby="passport-title" data-heading-audio="off" hidden></section>
 <section id="voyage" aria-label="Voyage" data-heading-audio="off" hidden></section>
+<section id="types" aria-label="Type Chart" data-heading-audio="off" hidden></section>
 <section class="quiz quiz-page" id="quiz" aria-labelledby="quiz-title" data-screen="home" hidden>
   <div class="qz-top">
     <a class="qz-round qz-small qz-leave" id="qz-leave" href="#quiz" aria-label="Back to quiz home" title="Back to quiz home" hidden><span aria-hidden="true">✕</span></a>
@@ -146,6 +148,7 @@ main{padding:50px 0 70px}.section-head{display:flex;align-items:end;justify-cont
       <button class="btn" id="shelf-zoom" type="button" aria-label="Zoom picture in" aria-pressed="false" title="Zoom picture in"><span aria-hidden="true">🔍 +</span></button>
     </div>
     <div class="shelf-reader-dock">
+      <div id="shelf-reader-types" class="shelf-reader-types" hidden></div>
       <div id="shelf-page-strip" role="group" aria-label="Pictures on this shelf"></div>
       <div class="shelf-reader-tools">
         <button class="btn primary" id="shelf-listen">▶ Listen</button>
@@ -563,6 +566,8 @@ heroImage.src = 'hero.webp';
 <script src="voyage-core.js"></script>
 <script src="voyage-data.js"></script>
 <script src="voyage.js"></script>
+<script src="type-core.js"></script>
+<script src="types.js"></script>
 <script src="whats-new-core.js"></script>
 <script src="whats-new.js"></script>
 <script src="quiz-sfx.js"></script>

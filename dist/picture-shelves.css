@@ -164,11 +164,15 @@ body:has(#picture-reader[open]) { overflow:hidden; }
 .dex-shelf { padding:14px; }
 .dex-count { margin:0 0 12px; color:var(--dim); font-size:.9rem; }
 .dex-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%,190px),1fr)); gap:14px; }
-.dex-card { --kind:#a8a77a; --kind2:var(--kind); display:flex; flex-direction:column; gap:6px; min-width:0; padding:8px; text-align:left; font:inherit; cursor:pointer; color:#1d1a12;
+.dex-card { --kind:#a8a77a; --kind2:var(--kind); display:flex; flex-direction:column; gap:6px; min-width:0; padding:8px; text-align:left; font:inherit; color:#1d1a12;
   border:5px solid #e8c547; border-radius:14px; box-shadow:0 2px 0 #0006,inset 0 0 0 1px #0003;
   background:linear-gradient(160deg,color-mix(in srgb,var(--kind) 38%,#fffbea),color-mix(in srgb,var(--kind2) 30%,#f4ecd0)); }
 .dex-card:hover { transform:translateY(-2px); }
-.dex-card:focus-visible { outline:3px solid #ffd183; outline-offset:2px; }
+.dex-card:focus-within { outline:3px solid #ffd183; outline-offset:2px; }
+.dex-open,.dex-listen { font:inherit; color:inherit; text-align:left; background:none; border:0; padding:0; cursor:pointer; }
+.dex-open { display:flex; flex-direction:column; gap:6px; min-width:0; }
+.dex-open:focus-visible,.dex-listen:focus-visible,.dex-type:focus-visible { outline:3px solid #1d1a12; outline-offset:2px; }
+.dex-listen { min-width:44px; min-height:44px; display:grid; place-items:center; margin:-8px -6px -8px 0; font-size:1.1rem; }
 .dex-head { display:flex; justify-content:space-between; align-items:baseline; gap:6px; }
 .dex-name { font-weight:800; font-size:1.08rem; line-height:1.1; overflow-wrap:anywhere; }
 .dex-stage { flex:none; font-size:.68rem; font-weight:700; text-transform:uppercase; letter-spacing:.03em; opacity:.7; }
@@ -236,3 +240,10 @@ body:has(#picture-reader[open]) { overflow:hidden; }
 @media(max-width:620px) { .dex-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; } .dex-card { border-width:4px; padding:6px; } }
 @media(prefers-reduced-motion:reduce) { .dex-card:hover { transform:none; } }
 .dex-card.foil { box-shadow:0 0 0 3px #ffd84d,0 0 14px #ffd84daa; }
+
+/* Type badges are buttons that say the type aloud; light kinds get dark text. */
+button.dex-type { font:inherit; font-size:.72rem; font-weight:800; cursor:pointer; min-height:34px; display:inline-flex; align-items:center; gap:4px; text-transform:uppercase; letter-spacing:.04em; }
+.dex-type[data-kind="electric"],.dex-type[data-kind="ice"],.dex-type[data-kind="ground"],.dex-type[data-kind="steel"] { color:#1d1a12; text-shadow:none; }
+.shelf-reader-types { display:flex; justify-content:center; flex-wrap:wrap; gap:8px; padding:4px 0 2px; }
+.dex-type.is-large { min-height:48px; padding:4px 16px; font-size:.95rem; }
+#picture-reader > .shelf-book-page { will-change:transform; }

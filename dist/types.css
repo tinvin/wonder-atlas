@@ -1,0 +1,68 @@
+/* Type chart page (types.js): big badges, three rows of who wins, and the whole chart. Pictures first. */
+#types{padding:clamp(12px,4vw,28px);background:linear-gradient(170deg,#2a2a4f,#16203a);border:1px solid var(--line);border-radius:var(--radius);display:grid;gap:20px}
+#types[hidden]{display:none}
+.types-cover{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.types-cover h2{flex:1;min-width:10ch;margin:0;font-size:clamp(1.8rem,6vw,2.8rem)}
+.types-cover h2:focus{outline:none}
+.types-sword{font-size:clamp(2.2rem,8vw,3.4rem);line-height:1}
+.types-hear{display:inline-grid;place-items:center;width:60px;height:60px;padding:0;border:3px solid #20180d;border-radius:50%;background:#ffd183;color:#20180d;font-size:1.7rem;line-height:1;cursor:pointer}
+.types-hear.is-big{width:76px;height:76px;font-size:2.2rem}
+.types-hint{margin:0;text-align:center;font-size:1.4rem;color:var(--dim)}
+.types-picker,.types-chips{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+.types-badge{--kind:#a8a77a;display:grid;justify-items:center;align-content:center;gap:2px;width:84px;min-height:84px;padding:6px 4px;border:4px solid #ffffffb0;border-radius:24px;background:var(--kind);color:#fff;text-shadow:0 1px 2px #000a;font:inherit;cursor:pointer;transition:transform .12s}
+.types-badge .types-symbol{font-size:2.1rem;line-height:1;text-shadow:none}
+.types-badge .types-name{font-size:.72rem;font-weight:800;text-transform:uppercase;letter-spacing:.03em}
+.types-badge[aria-pressed=true]{border-color:#ffd183;transform:scale(1.12);box-shadow:0 0 0 3px #ffd18388}
+.types-badge.is-small{width:72px;min-height:72px}
+.types-badge.is-big{width:112px;min-height:112px}
+.types-badge.is-big .types-symbol{font-size:3.2rem}
+.types-badge:focus-visible,.types-hear:focus-visible,.types-group-head:focus-visible,.types-switch button:focus-visible,.types-cell:focus-visible,.types-mini:focus-visible,.types-empty:focus-visible,.types-grid-scroll:focus-visible{outline:4px solid #fff;outline-offset:3px}
+.types-panel{display:grid;gap:14px}
+.types-focus{display:flex;align-items:center;justify-content:center;gap:16px;flex-wrap:wrap}
+.types-switch{display:flex;gap:8px}
+.types-switch button{width:72px;height:72px;border-radius:20px;border:4px solid #ffffff40;background:#ffffff14;font-size:2.3rem;line-height:1;cursor:pointer;padding:0}
+.types-switch button[aria-pressed=true]{background:#ffd183;border-color:#fff}
+.types-group{display:grid;grid-template-columns:auto 1fr;gap:12px;align-items:center;padding:12px;border-radius:20px;border:3px solid var(--edge,#fff4);background:var(--tint,#ffffff10)}
+.types-group.is-double{--edge:#58d27a;--tint:#58d27a1f}
+.types-group.is-half{--edge:#f2a43c;--tint:#f2a43c1f}
+.types-group.is-none{--edge:#9aa7b8;--tint:#9aa7b81f}
+.types-group-head{display:grid;justify-items:center;gap:2px;width:84px;padding:8px 4px;border:0;border-radius:16px;background:#0004;color:#fff;cursor:pointer;font:inherit}
+.types-group-icon{font-size:2.2rem;line-height:1}
+.types-sign{font-size:1.5rem;font-weight:900}
+.types-ear{font-size:1rem}
+.types-empty{display:grid;place-items:center;min-width:72px;min-height:72px;font-size:2rem;color:var(--dim);cursor:pointer;border-radius:16px}
+.types-chips{justify-content:flex-start}
+.types-grid{display:grid;gap:10px}
+.types-grid-head{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.types-grid-head h3{margin:0;flex:1}
+.types-key{display:flex;gap:12px;margin:0;font-size:.85rem;color:var(--dim)}
+.types-grid-scroll{overflow:auto;border-radius:14px;border:2px solid #ffffff30;background:#0003;max-height:75vh}
+.types-grid table{border-collapse:separate;border-spacing:2px}
+.types-grid th{position:sticky;background:#16203a;z-index:1;padding:0}
+.types-grid thead th,.types-grid tr:first-child th{top:0}
+.types-grid tbody th[scope=row]{left:0}
+.types-grid tr:first-child th:first-child{left:0;z-index:2}
+.types-mini{--kind:#a8a77a;display:grid;place-items:center;width:40px;height:40px;padding:0;border:2px solid #fff8;border-radius:12px;background:var(--kind);font-size:1.3rem;line-height:1;cursor:pointer}
+.types-cell{display:grid;place-items:center;width:40px;height:40px;padding:0;border:0;border-radius:10px;background:#ffffff0d;font-size:1.2rem;line-height:1;cursor:pointer}
+.types-cell.is-double{background:#58d27a55}.types-cell.is-half{background:#f2a43c55}.types-cell.is-none{background:#9aa7b855}
+@media(max-width:620px){.types-badge{width:72px;min-height:76px}.types-badge.is-small{width:64px;min-height:68px}.types-group{grid-template-columns:1fr}.types-group-head{grid-auto-flow:column;width:auto;justify-content:center;gap:10px}}
+@media(prefers-reduced-motion:reduce){.types-badge{transition:none}}
+.types-badge[data-kind="normal"],.types-mini[data-kind="normal"]{--kind:#a8a77a}
+.types-badge[data-kind="fire"],.types-mini[data-kind="fire"]{--kind:#ee8130}
+.types-badge[data-kind="water"],.types-mini[data-kind="water"]{--kind:#6390f0}
+.types-badge[data-kind="electric"],.types-mini[data-kind="electric"]{--kind:#f7d02c}
+.types-badge[data-kind="grass"],.types-mini[data-kind="grass"]{--kind:#7ac74c}
+.types-badge[data-kind="ice"],.types-mini[data-kind="ice"]{--kind:#96d9d6}
+.types-badge[data-kind="fighting"],.types-mini[data-kind="fighting"]{--kind:#c22e28}
+.types-badge[data-kind="poison"],.types-mini[data-kind="poison"]{--kind:#a33ea1}
+.types-badge[data-kind="ground"],.types-mini[data-kind="ground"]{--kind:#e2bf65}
+.types-badge[data-kind="flying"],.types-mini[data-kind="flying"]{--kind:#a98ff3}
+.types-badge[data-kind="psychic"],.types-mini[data-kind="psychic"]{--kind:#f95587}
+.types-badge[data-kind="bug"],.types-mini[data-kind="bug"]{--kind:#a6b91a}
+.types-badge[data-kind="rock"],.types-mini[data-kind="rock"]{--kind:#b6a136}
+.types-badge[data-kind="ghost"],.types-mini[data-kind="ghost"]{--kind:#735797}
+.types-badge[data-kind="dragon"],.types-mini[data-kind="dragon"]{--kind:#6f35fc}
+.types-badge[data-kind="dark"],.types-mini[data-kind="dark"]{--kind:#705746}
+.types-badge[data-kind="steel"],.types-mini[data-kind="steel"]{--kind:#b7b7ce}
+.types-badge[data-kind="fairy"],.types-mini[data-kind="fairy"]{--kind:#d685ad}
+.types-badge[data-kind="electric"],.types-badge[data-kind="ice"],.types-badge[data-kind="ground"],.types-badge[data-kind="steel"]{color:#1d1a12;text-shadow:none}

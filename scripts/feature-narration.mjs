@@ -30,7 +30,7 @@ export const featureDataScripts = ['cutaway-data.js', 'how-it-works-data.js', 's
 // Datasets added after the Worker's publisher allowlist was set: until a Worker that lists them is
 // deployed, the publisher is refused them, and their lines wait for the next run instead of failing it.
 export const newerDataScripts = new Set(['voyage-data.js']);
-export const featureClip = /^(?:passport|cutaway|scale|qz|reading|voyage|stories)-[a-z0-9]+(?:-[a-z0-9]+)*$/;
+export const featureClip = /^(?:passport|cutaway|scale|qz|reading|voyage|stories|types)-[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const routeId = /^[a-z0-9][a-z0-9-]{0,95}$/;
 const clipName = /^[a-z0-9][a-z0-9_-]*\.mp3$/;
 // A spoken label: one line of plain text, as atlasHeadingNarration keys it.
@@ -87,6 +87,8 @@ export function featureLines({passportStore, taxonomy, sections = [], data = {}}
   const voice = sandbox('feature-voice.js').FeatureVoice;
   addLines(lines, voice.lines(), 'Feature screens');
   addLines(lines, headingLines(voice.headings()), 'Feature titles');
+  // The type chart ships in the shell (dist/type-core.js), so its lines need no dataset.
+  addLines(lines, sandbox('type-core.js').TypeCore.lines(), 'Type chart');
   const module = {exports: {}};
   runInNewContext(passportStore, {module, exports: module.exports});
   if (typeof module.exports.stampNarration !== 'function') throw new Error('passport-store.js has no stampNarration.');
