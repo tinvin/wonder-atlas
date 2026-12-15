@@ -642,9 +642,7 @@
   }
 
   // ---------- stats ----------
-  var STAT_LABELS = {phone: 'Phone', tablet: 'Tablet', desktop: 'Desktop', other: 'Other', app: 'Installed app', browser: 'Browser tab',
-    direct: 'Direct', search: 'Search', social: 'Social', site: 'This site'};
-  function statLabel(group, key) { return group === 'origin' && key === 'other' ? 'Other site' : (STAT_LABELS[key] || key); }
+  var STAT_LABELS = {phone: 'Phone', tablet: 'Tablet', desktop: 'Desktop', other: 'Other', app: 'Installed app', browser: 'Browser tab'};
   function statsTab() {
     if (!token()) {
       $('stats-body').innerHTML = '<p class="muted">Reading statistics needs an editor key (review scope). <button type="button" data-key>Enter key</button></p>';
@@ -657,44 +655,62 @@
     api('/api/atlas-views?days=' + days).then(function (body) { state.stats = body; renderStats(); },
       function (error) { $('stats-body').innerHTML = '<p class="status error">' + esc(error.message) + '</p>'; });
   }
+  function nameDevice(clientId, current) {
+    var name = window.prompt('Favorite name for this device (leave empty to remove):', current || '');
+    if (name == null) return;
+    api('/api/atlas-views', {method: 'PUT', body: JSON.stringify({clientId: clientId, name: name})}).then(function (body) {
+      state.stats.names = body.names; renderStats(); status('Saved.');
+    }, function (error) { status(error.message, true); });
+  }
   function renderStats() {
-    var s = state.stats, want = {device: $('stats-device').value, origin: $('stats-origin').value, display: $('stats-display').value};
-    var rows = Object.keys(s.matrix).map(function (k) {
-      var p = k.split('\t');
-      return {screen: p[0], device: p[1], origin: p[2], display: p[3], views: s.matrix[k].views, visitors: s.matrix[k].visitors};
-    }).filter(function (r) {
-      return (!want.device || r.device === want.device) && (!want.origin || r.origin === want.origin) && (!want.display || r.display === want.display);
+    var s = state.stats, names = s.names || {};
+    var who = $('stats-who'), keep = who.value;
+    who.length = 3;
+    Object.keys(names).map(function (k) { return names[k]; }).filter(function (n, i, a) { return a.indexOf(n) === i; }).sort()
+      .forEach(function (n) { who.add(new Option(n, n)); });
+    who.value = keep;
+    if (who.value !== keep) who.value = '';
+    var r = C.viewStats(s, {who: who.value, device: $('stats-device').value, display: $('stats-display').value, offset: new Date().getTimezoneOffset()});
+    var d = C.duration, label = function (k) { return STAT_LABELS[k] || k; };
+    var table = function (title, head, rows, empty) {
+      if (!rows.length) return '<h3>' + esc(title) + '</h3><p class="muted">' + esc(empty || 'No data.') + '</p>';
+      return '<h3>' + esc(title) + '</h3><div class="table-wrap"><table><thead><tr>' + head.map(function (h) { return '<th>' + esc(h) + '</th>'; }).join('') +
+        '</tr></thead><tbody>' + rows.map(function (row) { return '<tr>' + row.map(function (c) { return '<td>' + c + '</td>'; }).join('') + '</tr>'; }).join('') + '</tbody></table></div>';
+    };
+    var metrics = function (e) { return [String(e.views || 0), String(e.sessions || 0), d(e.seconds || 0), e.sessions ? d(e.seconds / e.sessions) : '–']; };
+    var head = ['Views', 'Sessions', 'Time', 'Avg session'];
+    var group = function (map, nameFn) {
+      return Object.keys(map).sort(function (a, b) { return (map[b].views + map[b].sessions) - (map[a].views + map[a].sessions); })
+        .map(function (k) { return [esc(nameFn ? nameFn(k) : k), String(map[k].visitors)].concat(metrics(map[k])); });
+    };
+    var maxHour = Math.max.apply(null, r.byHour.map(function (h) { return h.views; }).concat(1));
+    var hours = r.byHour.map(function (h, i) {
+      return [('0' + i).slice(-2) + ':00', '<span title="' + h.views + '">' + '█'.repeat(Math.round(h.views / maxHour * 20)) + '</span>'].concat(metrics(h));
     });
-    // Visitors are summed per group, so a browser that appears in two groups counts in each.
-    var by = function (field, only) {
-      var out = {};
-      rows.forEach(function (r) {
-        if (only && r.screen !== only) return;
-        var o = out[r[field]] = out[r[field]] || {views: 0, visitors: 0};
-        o.views += r.views; o.visitors += r.visitors;
-      });
-      return out;
-    };
-    var table = function (title, group, data) {
-      var keys = Object.keys(data).sort(function (a, b) { return data[b].views - data[a].views; });
-      if (!keys.length) return '<h3>' + esc(title) + '</h3><p class="muted">No views.</p>';
-      return '<h3>' + esc(title) + '</h3><div class="table-wrap"><table><thead><tr><th>' + esc(title.replace(/^By /, '')) +
-        '</th><th>Views</th><th>Visitors</th></tr></thead><tbody>' + keys.map(function (k) {
-          return '<tr><td>' + esc(group ? statLabel(group, k) : k) + '</td><td>' + data[k].views + '</td><td>' + data[k].visitors + '</td></tr>';
-        }).join('') + '</tbody></table></div>';
-    };
-    // The "app" screen is one view per visitor per day, so it counts visits.
-    var visits = by('device', 'app'), visitTotal = Object.keys(visits).reduce(function (a, k) {
-      return {views: a.views + visits[k].views, visitors: a.visitors + visits[k].visitors};
-    }, {views: 0, visitors: 0});
-    var screenViews = Object.keys(by('screen')).reduce(function (a, k) { return a + by('screen')[k].views; }, 0);
-    $('stats-body').innerHTML = '<div class="totals"><div><b>' + visitTotal.visitors + '</b>Visitors<span class="sub">per day, summed</span></div>' +
-      '<div><b>' + visitTotal.views + '</b>Visits<span class="sub">app opens</span></div>' +
-      '<div><b>' + screenViews + '</b>Screen views</div>' +
-      '<div><b>' + Object.keys(s.byDay).length + '</b>Active days</div></div>' +
+    var recent = Object.keys(r.recent).sort().reverse().slice(0, 48).map(function (k) { return [esc(k)].concat(metrics(r.recent[k])); });
+    var days = Object.keys(r.byDay).sort().reverse().map(function (k) { return [esc(k), String(r.byDay[k].visitors)].concat(metrics(r.byDay[k])); });
+    var clients = r.clients.map(function (c) {
+      return [esc(c.name || '—') + (c.clientId === device() ? ' <span class="muted">(this device)</span>' : ''), esc(label(c.device) + ' · ' + label(c.display)),
+        esc(c.lastDay), String(c.views), String(c.sessions), d(c.seconds),
+        '<button type="button" class="ghost" data-name="' + esc(c.clientId) + '">' + (c.name ? 'Rename' : 'Name') + '</button> <span class="muted small">' + esc(c.clientId.slice(0, 6)) + '</span>'];
+    });
+    $('stats-body').innerHTML = '<div class="totals"><div><b>' + r.visitors + '</b>Devices</div><div><b>' + r.sessions + '</b>Sessions</div>' +
+      '<div><b>' + d(r.seconds) + '</b>Time in app</div><div><b>' + (r.sessions ? d(r.avgSeconds) : '–') + '</b>Avg session<span class="sub">median ' + (r.sessions ? d(r.medianSeconds) : '–') +
+      ' · longest ' + (r.sessions ? d(r.longestSeconds) : '–') + '</span></div><div><b>' + r.views + '</b>Screen views</div></div>' +
       (s.truncated ? '<p class="status error">The period has more records than one report reads; older days are missing.</p>' : '') +
-      table('By device', 'device', by('device')) + table('By origin', 'origin', by('origin')) +
-      table('By display', 'display', by('display')) + table('By screen', '', by('screen'));
+      table('Favorites', ['Favorite', 'Devices'].concat(head), group(r.byFavorite), 'No data.') +
+      table('By day', ['Day', 'Devices'].concat(head), days) +
+      table('By hour of day', ['Hour', 'Views'].concat(head), hours) +
+      table('Latest hours', ['Hour'].concat(head), recent) +
+      table('By device', ['Device', 'Devices'].concat(head), group(r.byDevice, label)) +
+      table('By display', ['Display', 'Devices'].concat(head), group(r.byDisplay, label)) +
+      table('By screen', ['Screen', 'Devices', 'Views'], Object.keys(r.byScreen).sort(function (a, b) { return r.byScreen[b].views - r.byScreen[a].views; })
+        .map(function (k) { return [esc(k), String(r.byScreen[k].visitors), String(r.byScreen[k].views)]; })) +
+      table('Devices', ['Favorite', 'Kind', 'Last seen', 'Views', 'Sessions', 'Time', ''], clients);
+    $('stats-body').onclick = function (event) {
+      var id = event.target.dataset && event.target.dataset.name;
+      if (id) nameDevice(id, names[id]);
+    };
   }
 
   // ---------- tabs and events ----------
@@ -789,7 +805,11 @@
     $('token-button').onclick = function () { askToken(); };
     $('close').onclick = function () { $('drawer').hidden = true; };
     document.addEventListener('keydown', function (event) { if (event.key === 'Escape') $('drawer').hidden = true; });
-    $('stats-filters').addEventListener('change', function (event) { if (event.target.id === 'stats-days') state.stats = null; statsTab(); });
+    $('stats-filters').addEventListener('change', function (event) { statsTab(); });
+    $('stats-name').onclick = function () {
+      if (!token()) { askToken().then(statsTab); return; }
+      nameDevice(device(), state.stats && state.stats.names && state.stats.names[device()]);
+    };
     document.querySelector('.tabs').onclick = function (event) { if (event.target.dataset.tab) tab(event.target.dataset.tab); };
     document.addEventListener('click', function (event) {
       var a = event.target.closest('a[data-go]');

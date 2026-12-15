@@ -1,7 +1,7 @@
 // Anonymous view counts for the owner's statistics page. Sends one tiny beacon per screen and
-// session to /api/atlas-views: the screen name, a random per-browser ID, and three coarse classes
-// (device, installed app or browser tab, and how the reader arrived). No IP address, user agent,
-// referrer address or account is sent or stored.
+// session to /api/atlas-views: the screen name, a random per-browser ID, and two coarse classes
+// (device, installed app or browser tab). A heartbeat reports how long the session was active.
+// No IP address, user agent, referrer address or account is sent or stored.
 (() => {
   const endpoint = '/api/atlas-views';
   const deviceKey = 'wonder-atlas-device';
@@ -23,23 +23,6 @@
     return 'other';
   }
   const display = () => (matchMedia('(display-mode: standalone)').matches || navigator.standalone === true) ? 'app' : 'browser';
-  // How this session began. Decided once from the referrer and kept for the whole session.
-  function origin() {
-    try {
-      const saved = sessionStorage.getItem('wonder-atlas-origin');
-      if (saved) return saved;
-      let kind = 'direct';
-      if (document.referrer) {
-        const host = new URL(document.referrer).hostname.replace(/^www\./, '');
-        if (host === location.hostname) kind = 'site';
-        else if (/(^|\.)(google|bing|duckduckgo|yahoo|ecosia|baidu|yandex)\./.test(host + '.') || /^search\./.test(host)) kind = 'search';
-        else if (/(^|\.)(facebook|instagram|t\.co|twitter|x|reddit|pinterest|youtube|tiktok|whatsapp|linkedin)\./.test(host + '.')) kind = 'social';
-        else kind = 'other';
-      }
-      sessionStorage.setItem('wonder-atlas-origin', kind);
-      return kind;
-    } catch { return 'direct'; }
-  }
   const seen = new Set();
   function track(screen) {
     screen = String(screen || '').toLowerCase().replace(/[^a-z0-9_.:-]+/g, '-').replace(/^[^a-z0-9]+/, '').slice(0, 60);
@@ -47,9 +30,26 @@
     seen.add(screen);
     try {
       fetch(endpoint, {method: 'POST', keepalive: true, headers: {'content-type': 'application/json'},
-        body: JSON.stringify({screen, clientId: clientId(), device: deviceClass(), display: display(), origin: origin()})}).catch(() => {});
+        body: JSON.stringify({screen, clientId: clientId(), device: deviceClass(), display: display()})}).catch(() => {});
     } catch {}
   }
+  // Session time: active seconds are counted while the page is visible and the reader has touched
+  // or typed in the last two minutes. A heartbeat goes out every 30 seconds and when the page hides.
+  const sessionId = randomHex();
+  let active = 0, reported = -1, lastInput = Date.now();
+  const post = body => { try { fetch(endpoint, {method: 'POST', keepalive: true, headers: {'content-type': 'application/json'}, body: JSON.stringify(body)}).catch(() => {}); } catch {} };
+  function heartbeat() {
+    if (active === reported) return;
+    reported = active;
+    post({sessionId, seconds: active, clientId: clientId(), device: deviceClass(), display: display()});
+  }
+  ['pointerdown', 'keydown', 'scroll', 'touchstart'].forEach(name => addEventListener(name, () => { lastInput = Date.now(); }, {passive: true, capture: true}));
+  setInterval(() => { if (document.visibilityState === 'visible' && Date.now() - lastInput < 120000) active += 5; }, 5000);
+  setInterval(heartbeat, 30000);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') heartbeat(); });
+  addEventListener('pagehide', heartbeat);
+  setTimeout(heartbeat, 3000);
+
   // Screens announce themselves with a visible heading marked data-heading-route.
   let queued = false;
   function scan() {

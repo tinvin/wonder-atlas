@@ -79,12 +79,13 @@
 </section>
 
 <section id="tab-stats" class="tab" hidden>
-  <p class="muted">Anonymous screen views from readers, split by device and by how they arrived. Visitors are random per-browser IDs, so one person on two devices counts twice.</p>
+  <p class="muted">Anonymous screen views and session times, by device and by day and hour (your local time). Name a device as a favorite to tell it apart: open this page on that device and press “Name this device”.</p>
   <form id="stats-filters" class="filters" autocomplete="off">
-    <label>Period <select id="stats-days"><option value="7">Last 7 days</option><option value="30" selected>Last 30 days</option><option value="90">Last 90 days</option></select></label>
+    <label>Period <select id="stats-days"><option value="1">Today</option><option value="7">Last 7 days</option><option value="30" selected>Last 30 days</option><option value="90">Last 90 days</option></select></label>
+    <label>Who <select id="stats-who"><option value="">Everyone</option><option value="favorites">Favorites</option><option value="others">Others</option></select></label>
     <label>Device <select id="stats-device"><option value="">All devices</option><option value="phone">Phone</option><option value="tablet">Tablet</option><option value="desktop">Desktop</option><option value="other">Other</option></select></label>
-    <label>Origin <select id="stats-origin"><option value="">All origins</option><option value="direct">Direct</option><option value="search">Search</option><option value="social">Social</option><option value="site">This site</option><option value="other">Other site</option></select></label>
     <label>Display <select id="stats-display"><option value="">App and browser</option><option value="app">Installed app</option><option value="browser">Browser tab</option></select></label>
+    <button id="stats-name" type="button" class="ghost">Name this device…</button>
   </form>
   <div id="stats-body"></div>
 </section>

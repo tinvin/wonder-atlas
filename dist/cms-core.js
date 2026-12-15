@@ -405,6 +405,82 @@
     });
   }
 
+  // Reader statistics from /api/atlas-views. `data` holds `views` (one row per day, browser and
+  // screen, with a count per UTC hour), `sessions` and `names` (favorites: browser ID to name).
+  // Times are shown in the viewer's zone: `offset` is Date#getTimezoneOffset (minutes west of UTC).
+  // `who` is '' (everyone), 'favorites', 'others' or a favorite's name.
+  function viewStats(data, opts) {
+    opts = opts || {};
+    var names = data.names || {}, offset = opts.offset || 0;
+    var pass = function (r) {
+      if (opts.device && r.device !== opts.device) return false;
+      if (opts.display && r.display !== opts.display) return false;
+      var name = names[r.clientId];
+      if (opts.who === 'favorites') return !!name;
+      if (opts.who === 'others') return !name;
+      return !opts.who || name === opts.who;
+    };
+    var local = function (ms) { return new Date(ms - offset * 60000); };
+    var out = {views: 0, visitors: 0, sessions: 0, seconds: 0, avgSeconds: 0, medianSeconds: 0, longestSeconds: 0,
+      byDay: {}, byHour: [], byDevice: {}, byDisplay: {}, byScreen: {}, byFavorite: {}, clients: {}, recent: {}};
+    for (var h = 0; h < 24; h++) out.byHour.push({views: 0, sessions: 0, seconds: 0});
+    var visitors = {};
+    var group = function (map, key) { return map[key] || (map[key] = {views: 0, visitors: {}, sessions: 0, seconds: 0}); };
+    var client = function (r) {
+      var c = out.clients[r.clientId] || (out.clients[r.clientId] = {clientId: r.clientId, name: names[r.clientId] || '', device: r.device,
+        display: r.display, views: 0, sessions: 0, seconds: 0, lastDay: ''});
+      if (r.day > c.lastDay) { c.lastDay = r.day; c.device = r.device; c.display = r.display; }
+      return c;
+    };
+    var dayOf = function (d) { return d.getUTCFullYear() + '-' + ('0' + (d.getUTCMonth() + 1)).slice(-2) + '-' + ('0' + d.getUTCDate()).slice(-2); };
+    (data.views || []).filter(pass).forEach(function (r) {
+      out.views += r.views; visitors[r.clientId] = 1;
+      var c = client(r); c.views += r.views;
+      Object.keys(r.hours || {}).forEach(function (hour) {
+        var n = r.hours[hour], when = local(Date.parse(r.day + 'T' + hour + ':00:00Z'));
+        out.byHour[when.getUTCHours()].views += n;
+        var day = dayOf(when), d = group(out.byDay, day);
+        d.views += n; d.visitors[r.clientId] = 1;
+        var key = day + ' ' + ('0' + when.getUTCHours()).slice(-2) + ':00';
+        (out.recent[key] || (out.recent[key] = {views: 0, sessions: 0, seconds: 0})).views += n;
+      });
+      [['byDevice', r.device], ['byDisplay', r.display], ['byScreen', r.screen], ['byFavorite', names[r.clientId] || '(others)']].forEach(function (g) {
+        var e = group(out[g[0]], g[1]); e.views += r.views; e.visitors[r.clientId] = 1;
+      });
+    });
+    var lengths = [];
+    (data.sessions || []).filter(pass).forEach(function (r) {
+      out.sessions++; out.seconds += r.seconds; lengths.push(r.seconds);
+      out.longestSeconds = Math.max(out.longestSeconds, r.seconds); visitors[r.clientId] = 1;
+      var c = client(r); c.sessions++; c.seconds += r.seconds;
+      var when = local(Date.parse(r.startedAt)), day = dayOf(when);
+      out.byHour[when.getUTCHours()].sessions++; out.byHour[when.getUTCHours()].seconds += r.seconds;
+      var d = group(out.byDay, day); d.sessions++; d.seconds += r.seconds; d.visitors[r.clientId] = 1;
+      var key = day + ' ' + ('0' + when.getUTCHours()).slice(-2) + ':00';
+      var rec = out.recent[key] || (out.recent[key] = {views: 0, sessions: 0, seconds: 0}); rec.sessions++; rec.seconds += r.seconds;
+      [['byDevice', r.device], ['byDisplay', r.display], ['byFavorite', names[r.clientId] || '(others)']].forEach(function (g) {
+        var e = group(out[g[0]], g[1]); e.sessions++; e.seconds += r.seconds; e.visitors[r.clientId] = 1;
+      });
+    });
+    lengths.sort(function (a, b) { return a - b; });
+    out.medianSeconds = lengths.length ? lengths[Math.floor(lengths.length / 2)] : 0;
+    out.avgSeconds = lengths.length ? Math.round(out.seconds / lengths.length) : 0;
+    out.visitors = Object.keys(visitors).length;
+    ['byDay', 'byDevice', 'byDisplay', 'byScreen', 'byFavorite'].forEach(function (g) {
+      Object.keys(out[g]).forEach(function (k) { out[g][k].visitors = Object.keys(out[g][k].visitors).length; });
+    });
+    out.clients = Object.keys(out.clients).map(function (k) { return out.clients[k]; }).sort(function (a, b) { return b.lastDay.localeCompare(a.lastDay) || b.views - a.views; });
+    return out;
+  }
+
+  // 3725 seconds -> "1h 2m"; under a minute -> "45s".
+  function duration(seconds) {
+    seconds = Math.round(seconds || 0);
+    if (seconds < 60) return seconds + 's';
+    var m = Math.floor(seconds / 60);
+    return m < 60 ? m + 'm' + (seconds % 60 && m < 10 ? ' ' + (seconds % 60) + 's' : '') : Math.floor(m / 60) + 'h ' + (m % 60) + 'm';
+  }
+
   root.CmsCore = {roadmap: roadmap, TYPES: TYPES, build: build, filter: filter, sort: sort, coverage: coverage, counts: counts, words: words,
-    flagKind: flagKind, attachFlags: attachFlags, flagReport: flagReport};
+    flagKind: flagKind, attachFlags: attachFlags, flagReport: flagReport, viewStats: viewStats, duration: duration};
 })(typeof window !== 'undefined' ? window : globalThis);
