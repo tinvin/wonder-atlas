@@ -105,6 +105,11 @@ node scripts/check-packs.mjs --root /private/tree /private/pack.md
 or use `--local`, iNaturalist (animals and plants) or another source rather than
 looping.
 
+## Maintain pronunciation
+
+Follow the [pronunciation runbook](docs/pronunciation.md) to audit new names, audition
+private dictionary changes and refresh affected recordings.
+
 ## Publish
 
 Use stable IDs and record the actual authoring model and UTC generation time.

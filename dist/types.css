@@ -66,3 +66,15 @@
 .types-badge[data-kind="steel"],.types-mini[data-kind="steel"]{--kind:#b7b7ce}
 .types-badge[data-kind="fairy"],.types-mini[data-kind="fairy"]{--kind:#d685ad}
 .types-badge[data-kind="electric"],.types-badge[data-kind="ice"],.types-badge[data-kind="ground"],.types-badge[data-kind="steel"]{color:#1d1a12;text-shadow:none}
+
+/* Type fight (quiz.js, data-screen=typefight): two big badges and big picture answers. */
+.types-fight{display:grid;gap:18px;justify-items:center}
+.types-fight-stage{display:flex;align-items:center;justify-content:center;gap:clamp(8px,3vw,24px);flex-wrap:wrap}
+.types-fight-icon{font-size:clamp(2.4rem,9vw,4rem);line-height:1}
+.types-fight-choices{display:flex;flex-wrap:wrap;gap:14px;justify-content:center}
+.types-choice{padding:6px;border:4px solid #ffffff40;border-radius:26px;background:#ffffff12;cursor:pointer;font:inherit;color:inherit}
+.types-answer{width:clamp(78px,20vw,120px);height:clamp(78px,20vw,120px);font-size:clamp(2.4rem,9vw,3.8rem);line-height:1;display:grid;place-items:center}
+.types-choice.qz-right{border-color:#58d27a;background:#58d27a44;transform:scale(1.08)}
+.types-choice.qz-wrong{border-color:#e85d5d;background:#e85d5d33}
+.types-choice.qz-faded{opacity:.4}
+.types-choice:focus-visible{outline:4px solid #fff;outline-offset:3px}

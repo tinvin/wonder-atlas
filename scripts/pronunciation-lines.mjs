@@ -1,35 +1,13 @@
 // Every line the narrator says, for a pronunciation scan (scripts/pronunciation-scan.py). Prints a JSON array
 // of unique strings: feature lines, story scenes and legacy cards from the live release, and card narration
-// from the catalog's pack and section sources (the browser projection drops narration text).
+// from matching archived packs and successful publishing jobs.
 // Usage: node scripts/pronunciation-lines.mjs <authoring tree> > lines.json
 // The tree comes from export-authoring-tree.mjs, with the code checkout's dist/index.html copied into it.
 import {readFileSync} from 'node:fs';
 import {featureLines, releaseSources} from './feature-narration.mjs';
 import {supplementalNarration} from './supplemental-narration.mjs';
 
-const spokenKeys = new Set(['title', 'intro', 'description', 'fact', 'narration', 'text']);
-const sourcePath = /^(?:content\/(?:packs|sections|accepted-packs|hubs)|authoring)\//;
-
-export function sourceLines(text) {
-  const lines = [];
-  const walk = value => {
-    if (Array.isArray(value)) value.forEach(walk);
-    else if (value && typeof value === 'object') for (const [key, item] of Object.entries(value)) {
-      if (spokenKeys.has(key) && typeof item === 'string') lines.push(item); else walk(item);
-    }
-  };
-  if (/^\s*[{[]/.test(text)) try { walk(JSON.parse(text)); return lines; } catch {}
-  for (const raw of text.replace(/^---\n[\s\S]*?\n---\n/, '').split('\n')) {
-    const line = raw.trim();
-    if (!line || /^(?:https?:|!\[|\||<)/.test(line)) continue;
-    const heading = line.match(/^#+\s*(.*)/);
-    const field = line.match(/^([a-z-]+):\s*(.*)/);
-    if (heading) lines.push(heading[1]);
-    else if (field) { if (spokenKeys.has(field[1])) lines.push(field[2]); }
-    else lines.push(line);
-  }
-  return lines;
-}
+import {liveCardScripts, pronunciationSources} from './pronunciation-sources.mjs';
 
 async function main(tree) {
   await import('./use-proxy.mjs');
@@ -45,19 +23,10 @@ async function main(tree) {
     for (const story of stories) for (const scene of story.scenes) lines.push(scene.text);
   }
   lines.push(...Object.values(supplementalNarration(tree + '/dist').clips ?? {}));
-  const heads = await (await request('records')).json();
-  const ids = (Array.isArray(heads) ? heads.map(head => head.id ?? head) : Object.keys(heads.records ?? heads))
-    .filter(id => id.startsWith('source-'));
-  let next = 0;
-  await Promise.all(Array.from({length: 10}, async () => {
-    while (next < ids.length) {
-      const id = ids[next++];
-      const document = (await (await request('records/' + id)).json()).revision.document;
-      if (!sourcePath.test(document.data?.path ?? '') || !document.media?.length) continue;
-      const media = await request('records/' + id + '/media/' + document.media[0].hash);
-      lines.push(...sourceLines(await media.text()));
-    }
-  }));
+  const cards = liveCardScripts(sections, await pronunciationSources(request));
+  for (const card of cards) if (card.text) lines.push(card.text);
+  const missing = cards.filter(card => !card.text);
+  if (missing.length) console.error(missing.length + ' live card scripts could not be matched to archived sources.');
   process.stdout.write(JSON.stringify([...new Set(lines.map(line => line?.trim()).filter(Boolean))]));
 }
 

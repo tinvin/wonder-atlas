@@ -33,6 +33,8 @@
     "images:check": "node scripts/check-images-online.mjs",
     "usage": "node scripts/usage.mjs",
     "flags:review": "node scripts/review-flags.mjs",
+    "pronunciation:audit": "node scripts/pronunciation-maintenance.mjs audit",
+    "pronunciation:refresh": "node scripts/pronunciation-maintenance.mjs refresh",
     "pronunciation:audition": "python3 scripts/audition-pronunciation.py",
     "pronunciation:test": "python3 scripts/pronunciation.py",
     "publish:content": "node scripts/atlas-publish-content.mjs",
