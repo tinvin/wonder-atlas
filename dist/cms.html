@@ -15,6 +15,7 @@
     <button role="tab" data-tab="items" aria-selected="true">Items</button>
     <button role="tab" data-tab="coverage">Coverage</button>
     <button role="tab" data-tab="flags">Flags <span id="flag-count" class="badge" hidden></span></button>
+    <button role="tab" data-tab="stats">Stats</button>
     <button role="tab" data-tab="roadmap">Roadmap</button>
     <button role="tab" data-tab="removed">Removed</button>
   </nav>
@@ -75,6 +76,17 @@
 <section id="tab-flags" class="tab" hidden>
   <p class="muted">Reports from readers and from this page. The content agent turns open flags into fixes and clears each one once its fix is live.</p>
   <div id="flag-list"></div>
+</section>
+
+<section id="tab-stats" class="tab" hidden>
+  <p class="muted">Anonymous screen views from readers, split by device and by how they arrived. Visitors are random per-browser IDs, so one person on two devices counts twice.</p>
+  <form id="stats-filters" class="filters" autocomplete="off">
+    <label>Period <select id="stats-days"><option value="7">Last 7 days</option><option value="30" selected>Last 30 days</option><option value="90">Last 90 days</option></select></label>
+    <label>Device <select id="stats-device"><option value="">All devices</option><option value="phone">Phone</option><option value="tablet">Tablet</option><option value="desktop">Desktop</option><option value="other">Other</option></select></label>
+    <label>Origin <select id="stats-origin"><option value="">All origins</option><option value="direct">Direct</option><option value="search">Search</option><option value="social">Social</option><option value="site">This site</option><option value="other">Other site</option></select></label>
+    <label>Display <select id="stats-display"><option value="">App and browser</option><option value="app">Installed app</option><option value="browser">Browser tab</option></select></label>
+  </form>
+  <div id="stats-body"></div>
 </section>
 
 <section id="tab-roadmap" class="tab" hidden>
