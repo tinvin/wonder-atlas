@@ -36,7 +36,8 @@ export async function pronunciationSources(request) {
     jobs.push(...page.items.filter(job => job.kind === 'card' && job.status === 'published'));
     cursor = page.nextCursor;
   } while (cursor);
-  jobs.sort((left, right) => left.finishedAt.localeCompare(right.finishedAt));
+  const timestamp = job => job.finishedAt ?? job.submittedAt ?? '';
+  jobs.sort((left, right) => timestamp(left).localeCompare(timestamp(right)));
   return archived.concat(await mapLimited(jobs, job => json(request, 'publish-queue/' + job.id + '/source')));
 }
 

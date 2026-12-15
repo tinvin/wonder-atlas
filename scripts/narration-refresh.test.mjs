@@ -37,3 +37,18 @@ test('a narration update sets older catalog clips only under their script-hash n
     assert.throws(() => updateContent(bundle, {kind: 'narration', supplemental: {'entry-4': file}}), /Invalid narration clip/);
   assert.throws(() => updateContent(bundle, {kind: 'narration', supplemental: {'entry-04': 'entry-04-222222222222.mp3'}}), /Not a feature clip/);
 });
+
+test('published card sources can be recovered from receipts without completion timestamps', async () => {
+  const {pronunciationSources} = await import('./pronunciation-sources.mjs');
+  const request = async path => {
+    if (path === 'records') return Response.json({records: {}});
+    if (path.startsWith('publish-queue?')) return Response.json({items: [
+      {id: 'recent', kind: 'card', status: 'published', finishedAt: '2026-03-04'},
+      {id: 'old', kind: 'card', status: 'published'},
+      {id: 'cancelled', kind: 'card', status: 'cancelled'},
+    ]});
+    assert.notEqual(path, 'publish-queue/cancelled/source');
+    return Response.json({name: path.split('/')[1] + '.md'});
+  };
+  assert.deepEqual((await pronunciationSources(request)).map(source => source.name), ['old.md', 'recent.md']);
+});
