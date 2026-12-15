@@ -5,6 +5,7 @@ import {BrowserProjection} from './content-store/browser.mjs';
 import {Catalog, ContentError, idPattern} from './content-store/catalog.mjs';
 import {r2Store} from './content-store/r2.mjs';
 import {flagKey,flagRoute,validateFlag} from './flags.mjs';
+import {viewRoute} from './views.mjs';
 import {publishFrontend,frontendAsset,frontendStatus} from './frontend.mjs';
 import {publisherStatus,publisherProgress,publisherComplete,publisherList,enqueuePublisher,publisherDispatch,narrationJob} from './content-store/publisher-queue.mjs';
 
@@ -716,6 +717,7 @@ const router = {
       if (path==='/mcp' && request.method==='POST') return await mcp(request,env);
       if (path==='/api/atlas-feedback') return await feedback(request,env);
       if (path==='/api/atlas-flags') return await flagRoute(request,env,bodyJSON);
+      if (path==='/api/atlas-views') return await viewRoute(request,env,bodyJSON);
       if (path==='/api/atlas-actions/frontend') {
         const identity=await githubIdentity(request,env.ATLAS_ACTIONS_REPOSITORY_ID,
           'tinvin/wonder-atlas/.github/workflows/atlas-frontend.yml@refs/heads/main');

@@ -641,13 +641,70 @@
     }, function (error) { $('removals').innerHTML = '<p class="status error">' + esc(error.message) + '</p>'; });
   }
 
+  // ---------- stats ----------
+  var STAT_LABELS = {phone: 'Phone', tablet: 'Tablet', desktop: 'Desktop', other: 'Other', app: 'Installed app', browser: 'Browser tab',
+    direct: 'Direct', search: 'Search', social: 'Social', site: 'This site'};
+  function statLabel(group, key) { return group === 'origin' && key === 'other' ? 'Other site' : (STAT_LABELS[key] || key); }
+  function statsTab() {
+    if (!token()) {
+      $('stats-body').innerHTML = '<p class="muted">Reading statistics needs an editor key (review scope). <button type="button" data-key>Enter key</button></p>';
+      $('stats-body').onclick = function (event) { if (event.target.dataset && event.target.dataset.key != null) askToken().then(statsTab); };
+      return;
+    }
+    var days = $('stats-days').value;
+    if (state.stats && state.stats.days === Number(days)) return renderStats();
+    $('stats-body').innerHTML = '<p class="muted">Loading…</p>';
+    api('/api/atlas-views?days=' + days).then(function (body) { state.stats = body; renderStats(); },
+      function (error) { $('stats-body').innerHTML = '<p class="status error">' + esc(error.message) + '</p>'; });
+  }
+  function renderStats() {
+    var s = state.stats, want = {device: $('stats-device').value, origin: $('stats-origin').value, display: $('stats-display').value};
+    var rows = Object.keys(s.matrix).map(function (k) {
+      var p = k.split('\t');
+      return {screen: p[0], device: p[1], origin: p[2], display: p[3], views: s.matrix[k].views, visitors: s.matrix[k].visitors};
+    }).filter(function (r) {
+      return (!want.device || r.device === want.device) && (!want.origin || r.origin === want.origin) && (!want.display || r.display === want.display);
+    });
+    // Visitors are summed per group, so a browser that appears in two groups counts in each.
+    var by = function (field, only) {
+      var out = {};
+      rows.forEach(function (r) {
+        if (only && r.screen !== only) return;
+        var o = out[r[field]] = out[r[field]] || {views: 0, visitors: 0};
+        o.views += r.views; o.visitors += r.visitors;
+      });
+      return out;
+    };
+    var table = function (title, group, data) {
+      var keys = Object.keys(data).sort(function (a, b) { return data[b].views - data[a].views; });
+      if (!keys.length) return '<h3>' + esc(title) + '</h3><p class="muted">No views.</p>';
+      return '<h3>' + esc(title) + '</h3><div class="table-wrap"><table><thead><tr><th>' + esc(title.replace(/^By /, '')) +
+        '</th><th>Views</th><th>Visitors</th></tr></thead><tbody>' + keys.map(function (k) {
+          return '<tr><td>' + esc(group ? statLabel(group, k) : k) + '</td><td>' + data[k].views + '</td><td>' + data[k].visitors + '</td></tr>';
+        }).join('') + '</tbody></table></div>';
+    };
+    // The "app" screen is one view per visitor per day, so it counts visits.
+    var visits = by('device', 'app'), visitTotal = Object.keys(visits).reduce(function (a, k) {
+      return {views: a.views + visits[k].views, visitors: a.visitors + visits[k].visitors};
+    }, {views: 0, visitors: 0});
+    var screenViews = Object.keys(by('screen')).reduce(function (a, k) { return a + by('screen')[k].views; }, 0);
+    $('stats-body').innerHTML = '<div class="totals"><div><b>' + visitTotal.visitors + '</b>Visitors<span class="sub">per day, summed</span></div>' +
+      '<div><b>' + visitTotal.views + '</b>Visits<span class="sub">app opens</span></div>' +
+      '<div><b>' + screenViews + '</b>Screen views</div>' +
+      '<div><b>' + Object.keys(s.byDay).length + '</b>Active days</div></div>' +
+      (s.truncated ? '<p class="status error">The period has more records than one report reads; older days are missing.</p>' : '') +
+      table('By device', 'device', by('device')) + table('By origin', 'origin', by('origin')) +
+      table('By display', 'display', by('display')) + table('By screen', '', by('screen'));
+  }
+
   // ---------- tabs and events ----------
   function tab(name) {
     state.tab = name;
     document.querySelectorAll('.tabs button').forEach(function (b) { b.setAttribute('aria-selected', String(b.dataset.tab === name)); });
-    ['items', 'coverage', 'flags', 'roadmap', 'removed'].forEach(function (t) { $('tab-' + t).hidden = t !== name; });
+    ['items', 'coverage', 'flags', 'stats', 'roadmap', 'removed'].forEach(function (t) { $('tab-' + t).hidden = t !== name; });
     if (name === 'roadmap') roadmapTab();
     if (name === 'flags') flagsTab();
+    if (name === 'stats') statsTab();
     if (name === 'coverage') coverage();
     if (name === 'removed') removals();
     writeHash();
@@ -732,6 +789,7 @@
     $('token-button').onclick = function () { askToken(); };
     $('close').onclick = function () { $('drawer').hidden = true; };
     document.addEventListener('keydown', function (event) { if (event.key === 'Escape') $('drawer').hidden = true; });
+    $('stats-filters').addEventListener('change', function (event) { if (event.target.id === 'stats-days') state.stats = null; statsTab(); });
     document.querySelector('.tabs').onclick = function (event) { if (event.target.dataset.tab) tab(event.target.dataset.tab); };
     document.addEventListener('click', function (event) {
       var a = event.target.closest('a[data-go]');
