@@ -183,3 +183,12 @@
 @media (prefers-reduced-motion:reduce){.pip,.pip *,.qz-chest,.qz-sticker::after,.qz-bar i,.qz-combo.hot,.qz-rank,.qz-big-sticker{animation:none!important}}
 
 .qz-reset{display:block;margin:22px auto 6px;padding:8px 16px;border-radius:999px;border:2px solid #4c5f77;background:transparent;color:#aab8cb;font:inherit;font-size:.85rem}
+
+/* Type fight tile: two creature pictures with crossed swords between them. */
+.qz-mode-fight{overflow:hidden}
+.qz-fight-art{position:relative;display:flex;align-items:center;justify-content:center;width:100%;height:100%;font-size:1rem}
+.qz-fight-pic{width:46%;aspect-ratio:1;object-fit:contain;border-radius:50%;background:radial-gradient(circle,#fff,#d8e4f4);border:3px solid #f8d399;box-sizing:border-box}
+.qz-fight-pic:first-child{margin-right:-6%}
+.qz-fight-pic:last-child{margin-left:-6%}
+.qz-fight-swords{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:clamp(1.6rem,5vw,2.6rem);filter:drop-shadow(0 2px 2px #000a);z-index:1}
+.qz-mode-fight .qz-mode-icon{display:grid;place-items:center;width:100%;height:100%;padding:8%;box-sizing:border-box}

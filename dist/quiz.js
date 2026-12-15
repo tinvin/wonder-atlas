@@ -609,7 +609,7 @@ function quizHome() {
     (due ? tile('#quiz/review','🔁','Try again','<b class="qz-flag">'+due+'</b>') : '')+
     tile('#quiz/lightning','⚡','Lightning round','',level>=L.LIGHTNING_LEVEL ? '' : 'x')+
     (quizFighters().length>=4 ? tile('#quiz/showdown','🥊','Showdown') : '')+
-    (window.TypeCore ? tile('#quiz/typefight','⚔️','Type fight') : '')+
+    (window.TypeCore ? quizTypeFightTile() : '')+
     tile('#quiz/stickers','📖','Sticker book','<b class="qz-flag">'+stickersOwned+'</b>');
   const dests = quizDestinations().map(root=>{
     const first = [...quizCards.values()].find(entry=>quizEntryRoot(entry)===root && photo(entry.item));
@@ -776,6 +776,18 @@ const quizTfBadge = (id,extra='') => {
   return '<span class="types-badge is-big'+extra+'" data-kind="'+kind.id+'" data-tf-say="types-'+kind.id+'"><span class="types-symbol" aria-hidden="true">'+kind.symbol+'</span><span class="types-name">'+esc(kind.name)+'</span></span>';
 };
 const quizTfAnswers = [['double','💥','Stronger'],['normal','🙂','Normal'],['half','😐','Weaker'],['none','🚫','No hit']];
+// The Type fight tile shows two creatures of different types squaring up (from the numbered cards that have
+// a picture), with the swords between them; it keeps the plain swords icon when there are none.
+function quizTypeFightTile() {
+  const fighters = catalog.map(entry=>entry.item).filter(item=>item.dex?.types?.length && photo(item));
+  let icon = '⚔️';
+  if (fighters.length>=2) {
+    const first = quizPick(fighters), firstKind = first.dex.types[0];
+    const second = quizPick(fighters.filter(item=>item.dex.types[0]!==firstKind)) ?? quizPick(fighters.filter(item=>item!==first));
+    icon = '<span class="qz-fight-art" aria-hidden="true">'+picture(photo(first),'','qz-fight-pic')+'<span class="qz-fight-swords">⚔️</span>'+picture(photo(second),'','qz-fight-pic')+'</span>';
+  }
+  return '<a class="qz-mode qz-mode-fight" href="#quiz/typefight" aria-label="Type fight"><span class="qz-mode-icon" aria-hidden="true">'+icon+'</span></a>';
+}
 function quizTypeFight() {
   quizStop(); quizRound = null;
   quizTf = {rounds:TypeCore.makeGame(8),i:0,stars:0,done:false};
