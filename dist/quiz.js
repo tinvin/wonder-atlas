@@ -604,13 +604,9 @@ function quizHome() {
     '<span class="qz-mode locked" aria-label="'+label+', locked">'+'<span class="qz-mode-icon" aria-hidden="true">'+icon+'</span><span class="qz-lock" aria-hidden="true">🔒</span></span>' :
     '<a class="qz-mode" href="'+href+'" aria-label="'+label+'"><span class="qz-mode-icon" aria-hidden="true">'+icon+'</span>'+extra+'</a>';
   const stickersOwned = Object.keys(S.stickers).length;
-  const modes = tile('#quiz/mix','🎲','Mystery mix')+
-    tile('#quiz/daily','📅','Daily challenge',(streak ? '<b class="qz-flag">🔥 '+streak+'</b>' : '')+(doneToday ? '<b class="qz-check-mark">✅</b>' : ''))+
-    (due ? tile('#quiz/review','🔁','Try again','<b class="qz-flag">'+due+'</b>') : '')+
-    tile('#quiz/lightning','⚡','Lightning round','',level>=L.LIGHTNING_LEVEL ? '' : 'x')+
-    (quizFighters().length>=4 ? tile('#quiz/showdown','🥊','Showdown') : '')+
-    (window.TypeCore ? tile('#quiz/typefight','⚔️','Type fight') : '')+
-    tile('#quiz/stickers','📖','Sticker book','<b class="qz-flag">'+stickersOwned+'</b>');
+  // Simple home: one big Play tile. Daily, Try again, Lightning, Showdown, Type fight and Sticker book
+  // keep their routes and code but are not shown here.
+  const modes = tile('#quiz/mix','🎲','Play');
   const dests = quizDestinations().map(root=>{
     const first = [...quizCards.values()].find(entry=>quizEntryRoot(entry)===root && photo(entry.item));
     const stage = L.journeyStage(S.journey[root] ?? 0), reveals = L.journeyReveals(S.journey[root] ?? 0);
@@ -620,10 +616,7 @@ function quizHome() {
       '<span class="qz-dest-trail" aria-hidden="true">'+Array.from({length:L.JOURNEY_STAGES},(_,i)=>'<i class="'+(i<stage?'on':'')+'"></i>').join('')+'</span>'+
       '<span class="qz-medals" aria-hidden="true">'+'🏅'.repeat(medals)+(stage>=L.JOURNEY_STAGES ? '🏆' : '')+'</span></a>';
   }).join('');
-  const champs = Object.entries(S.fighters).filter(([id,f])=>f.wins>0 && quizCards.has(id)).sort((a,b)=>b[1].wins-a[1].wins).slice(0,5);
   quizScreen.innerHTML = '<div class="qz-modes">'+modes+'</div>'+(dests ? '<div class="qz-dests">'+dests+'</div>' : '<div class="qz-empty"><span aria-hidden="true">🦉📚</span></div>')+
-    (champs.length ? '<div class="qz-champs" aria-label="Champions"><span aria-hidden="true">🏆</span>'+champs.map(([id,f])=>
-      '<span class="qz-champ">'+picture(photo(quizCard(id)),'','qz-champ-art')+'<b>'+f.wins+'</b></span>').join('')+'</div>' : '')+
     '<button type="button" class="qz-reset" data-quiz-reset>Reset quiz progress</button>';
   quizMascot.pose('idle');
 }

@@ -183,3 +183,4 @@
 @media (prefers-reduced-motion:reduce){.pip,.pip *,.qz-chest,.qz-sticker::after,.qz-bar i,.qz-combo.hot,.qz-rank,.qz-big-sticker{animation:none!important}}
 
 .qz-reset{display:block;margin:22px auto 6px;padding:8px 16px;border-radius:999px;border:2px solid #4c5f77;background:transparent;color:#aab8cb;font:inherit;font-size:.85rem}
+.qz-modes{max-width:240px;margin-inline:auto}
