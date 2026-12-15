@@ -121,7 +121,9 @@ function renderDex(items) {
   shelfGroups = [{label:'All entries',items}];
   shelfRows.innerHTML = '<section class="picture-shelf dex-shelf" aria-label="Entries in number order"><p class="dex-count">'+
     items.length+' entries, in number order</p><div class="dex-grid">'+items.map(dexCard).join('')+'</div></section>';
-  get('shelf-shortcuts').innerHTML += '<a class="shelf-shortcut" href="#types"><span aria-hidden="true">⚔️</span> Type Chart</a>';
+  // The shortcut wears a picture of one of this section's own entries (the first by number), with the sword beside the label.
+  const art = shelfPicture(items.find(item=>photo(item)) ?? items[0]);
+  get('shelf-shortcuts').innerHTML += '<a class="shelf-shortcut type-chart-shortcut" href="#types">'+art+'<span aria-hidden="true">⚔️</span> Type Chart</a>';
 }
 
 function featuredCards(location) {
