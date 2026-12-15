@@ -16,11 +16,6 @@ main{padding-top:34px}.section-head{margin-bottom:13px}.section-head p{display:n
 @media(max-width:760px){.hero .wrap{padding:38px 0}.worlds{grid-template-columns:repeat(2,1fr)}.world,.world:first-child{min-height:117px}.exhibit-body{grid-template-columns:1fr}.stage{min-height:245px}.exhibit-head .actions .btn{min-height:39px;padding:5px 9px}.gallery{grid-template-columns:repeat(3,1fr)}.answers .picture-button{flex:1 1 90px;min-width:0}.player{margin-top:9px}.exhibit-head h2{font-size:1.85rem}.tabs img{width:32px;height:24px}}
 .stage.earth .gallery{position:relative}
 @media(max-width:380px){.hero .wrap .btn{padding:8px 11px}.world strong{font-size:1.05rem}}
-.astro-reference ul{columns:2;column-gap:1.5rem;padding-left:1.25rem}
-.astro-reference li{break-inside:avoid;padding-bottom:3px}
-.astro-reference h4{margin:10px 0 3px}
-.astro-reference .btn{margin-top:7px}
-@media(max-width:550px){.astro-reference ul{columns:1}}
 /* Keep the subject large and the topic strip short as the catalog grows. */
 .exhibit-body > .stage:not(.earth):not(.planet-map){min-height:clamp(260px,40vw,470px)}
 .exhibit-head .tabs{flex-wrap:nowrap;overflow-x:auto;padding:3px 4px 8px;scroll-padding:4px}

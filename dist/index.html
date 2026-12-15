@@ -185,12 +185,10 @@ main{padding:50px 0 70px}.section-head{display:flex;align-items:end;justify-cont
 <script src="images.js?v=0e7021a9f768"></script>
 <script src="expansion-photos.js?v=282cb28aa7e3"></script>
 <script src="expansion.js?v=0b2023475961"></script>
-<script src="astro-data.js?v=338a78801d0c"></script>
 <script src="atlas-volume2.js?v=93af14e6ac61"></script>
 <script src="atlas-volume2-art.js?v=e6ce550b39e4"></script>
 <script src="immune-data.js?v=9de9517d3f20"></script>
 <script src="immune-art.js?v=e32b0558cbbe"></script>
-<script src="astro-photos.js?v=100cb88ac235"></script>
 <script src="quiz-art.js?v=7d96d8951044"></script>
 <script src="galaxy-map.js?v=c87db1e91ded"></script>
 <script src="atlas-content.js?v=fbcc48f67a89"></script>
@@ -221,17 +219,6 @@ for (const [offset, [worldId,topic,name,icon,description,fact,link]] of expanded
   imageIndexes.push(images.length + offset);
 }
 images.push(...window.expansionPhotos);
-const astroWorld = worlds.find(location => location.id==='bots');
-function addAstroEntries(rows) {
-  for (const [topic,name,icon,photoIndex,description,fact,source,narrationFile] of rows) {
-    const entries = astroWorld.groups[topic] ??= [];
-    const link = source ?? (topic==='Enemies' || topic==='Hazards' ? astroWiki+'Enemies' : topic==='Worlds' ? astroGuide : astroOfficial);
-    const item = {...entry(name,icon,description,fact,link),track:catalog.length,astroPicture:window.astroPhotos[photoIndex],narrationFile};
-    catalog.push({location:astroWorld,topic,i:entries.length,item});
-    entries.push(item);
-  }
-}
-addAstroEntries(astroAtlas);
 for (const added of addedAtlas) {
   const location = worlds.find(candidate => candidate.id===added.world);
   const entries = location.groups[added.topic] ??= [];
@@ -252,7 +239,6 @@ for (const [topic,entries] of Object.entries(immuneGroups)) {
     return item;
   });
 }
-addAstroEntries(astroAtlasAdditions);
 const managedWorlds = atlasContentSections.map(section=>{
   const location = {id:section.id,name:section.title,groups:Object.create(null),section};
   for (const shelf of section.shelves) {
@@ -272,7 +258,7 @@ const managedWorlds = atlasContentSections.map(section=>{
 worlds.push(...managedWorlds);
 const photo = item => (item.id ? item.artwork : atlasPictureReplacements[item.track] ?? item.artwork) ??
   (catalog[item.track].location.id==='knights' ? window.medievalArt[item.name] : null) ??
-  item.astroPicture ?? images[imageIndexes[item.track]];
+  images[imageIndexes[item.track]];
 const esc = value => String(value ?? '').replaceAll('&','&amp;').replaceAll('"','&quot;').replaceAll('<','&lt;').replaceAll('>','&gt;');
 const picture = (asset,alt='',className='') => asset ? '<img src="'+esc(asset.file)+'" alt="'+esc(alt)+'" class="'+className+'" draggable="false">' : '';
 let world = worlds[0], group = 'Galaxy map', index = 0, lighting = false, showMap = true;
@@ -380,18 +366,6 @@ function stage() {
 function tile(label,asset,attrs='',icon='') {
   return '<button class="picture-button" '+attrs+'>'+picture(asset)+(icon?'<span class="picture-icon" aria-hidden="true">'+icon+'</span>':'')+'<strong>'+esc(label)+'</strong></button>';
 }
-function astroReference(item) {
-  if (world.id!=='bots') return '';
-  const levels = astroLevels[item.name];
-  if (levels) {
-    return '<details class="astro-reference"><summary>Places to visit</summary><button class="btn" data-action="astro-levels">🔊 Hear the level names</button><ul>'+
-      levels.map(level=>'<li>'+esc(level)+'</li>').join('')+'</ul></details>';
-  }
-  if (group!=='Enemies' && group!=='Hazards') return '';
-  return '<details class="astro-reference"><summary>More names from the compendium</summary>'+Object.entries(astroRoster).map(([title,entries])=>
-    '<h4>'+title+'</h4><ul>'+entries.map(name=>'<li>'+esc(name)+'</li>').join('')+'</ul>'
-  ).join('')+'</details>';
-}
 // Keep publication dates distinct from original authoring provenance.
 function itemUpdateLabel(item) {
   const updated = item.updatedAt;
@@ -478,9 +452,6 @@ exhibit.addEventListener('click',event=>{
   } else if(action==='collect') {
     saveDiscovery(selected());
     focus = '[data-action="collect"]';
-  } else if(action==='astro-levels') {
-    playTrack('astro-levels-'+Object.keys(astroLevels).indexOf(selected().name),true);
-    return;
   } else if(action==='next-picture') {
     if (index + 1 < items().length) {
       index += 1;
