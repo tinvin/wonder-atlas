@@ -65,7 +65,7 @@
         '<p class="cutaway-lead">Pull machines apart and follow their steps, one at a time.</p>' + tiles(machines, 'cutaways-machines') : '');
     var hubLines = machines.length ? ['cutaway-ui-hub', 'cutaway-ui-machines'] : ['cutaway-ui-hub'];
     el('#cutaway-hub-listen').addEventListener('click', function () { say.apply(null, hubLines); });
-    say.apply(null, hubLines);
+    if (voice) voice.opening('cutaways', ['heading:Cutaways'], hubLines); else say.apply(null, hubLines);
     // Thumbnails show each picture as it first opens, e.g. the lock's pins drawn once, not in both positions.
     all('.cutaway-tile').forEach(function (tile) {
       var p = core.find(decodeURIComponent(tile.getAttribute('href').slice('#cutaways/'.length)));

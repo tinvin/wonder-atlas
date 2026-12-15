@@ -36,9 +36,9 @@
   }
 
   var GROUPS = [
-    { key: 'double', icon: '💥', cls: 'is-double', sign: '×2', clip: 'types-says-double-group', label: 'Extra hard hits' },
-    { key: 'half', icon: '😐', cls: 'is-half', sign: '½', clip: 'types-says-half-group', label: 'Small hits' },
-    { key: 'none', icon: '🚫', cls: 'is-none', sign: '0', clip: 'types-says-none-group', label: 'No hit at all' }
+    { key: 'double', icon: '💥', cls: 'is-double', sign: '×2', clip: 'types-says-double-group', defClip: 'types-says-def-double-group', label: 'Stronger against' },
+    { key: 'half', icon: '😐', cls: 'is-half', sign: '½', clip: 'types-says-half-group', defClip: 'types-says-def-half-group', label: 'Weaker against' },
+    { key: 'none', icon: '🚫', cls: 'is-none', sign: '0', clip: 'types-says-none-group', defClip: 'types-says-def-none-group', label: 'No hit at all' }
   ];
   function groupHtml(g, ids, selected, isAttack) {
     var chips = ids.length ? ids.map(function (id) {
@@ -46,8 +46,9 @@
       var clips = isAttack ? core.matchupClips(selected, id) : core.matchupClips(id, selected);
       return '<li>' + badge(id, 'is-small').replace('data-say="types-' + id + '"', 'data-say="' + clips.join(' ') + '"') + '</li>';
     }).join('') : '<li class="types-empty" data-say="types-says-none-here" role="button" tabindex="0" aria-label="Nothing here">—</li>';
-    return '<section class="types-group ' + g.cls + '" aria-label="' + escape(g.label) + '"><button type="button" class="types-group-head" data-say="' + g.clip +
-      '" aria-label="' + escape(g.label) + '"><span class="types-group-icon" aria-hidden="true">' + g.icon + '</span><span class="types-sign" aria-hidden="true">' + g.sign +
+    var label = isAttack ? g.label : g.key === 'double' ? 'Weaker against' : g.key === 'half' ? 'Stronger against' : 'Not hurt at all by';
+    return '<section class="types-group ' + g.cls + '" aria-label="' + escape(label) + '"><button type="button" class="types-group-head" data-say="' + (isAttack ? g.clip : g.defClip) +
+      '" aria-label="' + escape(label) + '"><span class="types-group-icon" aria-hidden="true">' + g.icon + '</span><span class="types-sign" aria-hidden="true">' + g.sign +
       '</span><span class="types-ear" aria-hidden="true">🔊</span></button><ul class="types-chips">' + chips + '</ul></section>';
   }
   function panelHtml(id, how) {
@@ -61,7 +62,7 @@
       '<button type="button" data-mode="defend" aria-pressed="' + !isAttack + '" data-say="types-says-defend-title" aria-label="When it gets attacked"><span aria-hidden="true">🛡️</span></button></div></div>' +
       GROUPS.map(function (g) { return groupHtml(g, rows[g.key], id, isAttack); }).join('') + '</div>';
   }
-  var CELL = { 2: ['is-double', '💥', 'extra hard'], 0.5: ['is-half', '😐', 'weak'], 0: ['is-none', '🚫', 'none'], 1: ['', '', 'normal'] };
+  var CELL = { 2: ['is-double', '💥', 'stronger'], 0.5: ['is-half', '😐', 'weaker'], 0: ['is-none', '🚫', 'none'], 1: ['', '', 'normal'] };
   function gridHtml() {
     var head = '<tr><th scope="col"><span class="sr">Attacker down, target across</span></th>' + core.KINDS.map(function (k) {
       return '<th scope="col"><button type="button" class="types-mini" data-kind="' + k.id + '" data-say="types-' + k.id + '" aria-label="' + escape(k.name) + '"><span aria-hidden="true">' + k.symbol + '</span></button></th>';
@@ -76,7 +77,7 @@
     }).join('');
     return '<section class="types-grid"><div class="types-grid-head"><h3 id="types-grid-title">The big chart</h3>' +
       '<button type="button" class="types-hear" data-say="types-says-grid" aria-label="Hear how to use the chart"><span aria-hidden="true">🔊</span></button>' +
-      '<p class="types-key" aria-hidden="true"><span>💥 extra hard</span><span>😐 weak</span><span>🚫 none</span></p></div>' +
+      '<p class="types-key" aria-hidden="true"><span>💥 stronger</span><span>😐 weaker</span><span>🚫 none</span></p></div>' +
       '<div class="types-grid-scroll" tabindex="0" role="region" aria-labelledby="types-grid-title"><table><tbody>' + head + rows + '</tbody></table></div></section>';
   }
   function pageHtml() {
@@ -100,7 +101,7 @@
       if (target.hasAttribute('data-pick')) {
         picked = target.getAttribute('data-pick');
         showPanel();
-        speak(['types-' + picked, 'types-' + picked + '-' + (mode === 'defend' ? 'defend' : 'attack')]);
+        speak(['types-' + picked + '-' + (mode === 'defend' ? 'defend' : 'attack')]);
         var panel = host.querySelector('.types-panel');
         if (panel && panel.scrollIntoView && target.closest('.types-picker')) panel.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
         return;
@@ -110,7 +111,7 @@
         showPanel();
         var again = host.querySelector('[data-mode="' + mode + '"]');
         if (again) again.focus({ preventScroll: true });
-        speak(['types-says-' + mode + '-title', 'types-' + picked + '-' + mode]);
+        speak(['types-' + picked + '-' + mode]);
         return;
       }
       if (say) speak(say.split(' '));
@@ -137,10 +138,12 @@
     var want = core.kindId(decodeURIComponent(String(hash).slice('#types/'.length)));
     if (hash.indexOf('#types/') === 0 && core.known(want)) { picked = want; mode = 'attack'; }
     host.innerHTML = pageHtml();
+    var reopened = was;
     was = true;
     global.scrollTo(0, 0);
     doc.getElementById('types-title').focus({ preventScroll: true });
-    speak(picked ? ['types-' + picked, 'types-' + picked + '-attack'] : ['types-says-intro']);
+    if (picked || !global.FeatureVoice) speak(picked ? ['types-' + picked + '-attack'] : ['types-says-intro']);
+    else if (!reopened) global.FeatureVoice.opening('types', ['types-title'], ['types-says-intro']);
   }
   api.route = route;
   global.WonderTypes = api;

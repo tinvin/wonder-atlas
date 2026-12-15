@@ -16,6 +16,7 @@
 
   var LINES = {
     // Wonder Passport page (dist/passport.js)
+    'passport-title': 'My Passport.',
     'passport-page': 'This is your passport. Tap a speaker to hear about a stamp.',
     'passport-page-empty': 'This is your passport. Listen to cards and stories to get stamps.',
     'passport-have': 'You have this stamp!',
@@ -27,7 +28,11 @@
     // Stories page title (dist/stories.js); the page has no section clip of its own.
     'stories-title': 'Illustrated Stories.',
 
+    // Type Chart (dist/types.js)
+    'types-title': 'Type Chart.',
+
     // Quiz screens the shell draws itself (dist/quiz.js). Question lines come from the quiz bank.
+    'qz-title': 'Quiz.',
     'qz-home': 'Pick a game! Tap a picture to play.',
     'qz-mix': 'Mystery mix! Here we go.',
     'qz-review': 'Let us try these again.',
@@ -61,8 +66,11 @@
 
     // Voyage travel passport (dist/voyage.js). Place, flag and year lines come from its private data
     // (VoyageCore.narration()).
+    'voyage-title': 'My travels.',
     'voyage-intro': 'This is your travel passport! Every picture is a place you have been. Tap one to see it!',
-    'voyage-map': 'Here is the whole world. Every flag is a country you have visited. Tap a flag!',
+    'voyage-map': 'Here is the whole world. Drag it to move. Pinch to zoom. Tap a flag or a picture!',
+    'voyage-loves': 'These are the things you love! Tap one to see pictures!',
+    'voyage-home': 'These places are close to home. Some friends and family live far away!',
     'voyage-again': 'You went here more than one time!',
     'voyage-unsure': 'Did we go here? Ask a grown-up!',
     'voyage-empty': 'Your trips are on the way.',
@@ -263,6 +271,9 @@
       else { audio.pause(); audio.src = file; started = audio.play(); }
     } catch (e) { started = null; }
     expected = audio.src;
+    // Warm the next clip while this one plays, so a spoken line runs on without a gap.
+    var upcoming = queue.length ? fileFor(queue[0]) : null;
+    if (upcoming && root.Audio) { try { var warm = new root.Audio(); warm.preload = 'auto'; warm.src = upcoming; } catch (e) { /* the clip simply loads when its turn comes */ } }
     if (started && started.then) {
       started.then(function (ok) { if (ok === false && mine === token && current === track) next(mine); }, function (error) {
         var name = error && error.name;
@@ -289,8 +300,26 @@
   }
   function playing() { return current; }
 
+  // Explanation mode: each page always says its title, and explains itself on visits 1, 2, 4, 8, 16, …
+  // (exponential back-off), so a new child hears how it works and a regular is not told again every time.
+  var VISITS_KEY = 'wonder-atlas-explained-v1', memoryVisits = {};
+  function explainDue(n) { return n >= 1 && n <= 0x40000000 && n === Math.floor(n) && (n & (n - 1)) === 0; }
+  function visit(page) {
+    var all = memoryVisits;
+    try { all = JSON.parse(root.localStorage.getItem(VISITS_KEY)) || {}; } catch (e) { all = memoryVisits; }
+    var n = (own(all, page) && all[page] > 0 ? Math.floor(all[page]) : 0) + 1;
+    all[page] = n; memoryVisits = all;
+    try { root.localStorage.setItem(VISITS_KEY, JSON.stringify(all)); } catch (e) {}
+    return n;
+  }
+  // Counts one visit to page; plays its title tracks, then its explanation tracks when the visit is due.
+  function opening(page, titleTracks, explainTracks) {
+    var tracks = (titleTracks || []).concat(explainDue(visit(page)) ? explainTracks || [] : []).filter(Boolean);
+    if (tracks.length) play(tracks);
+  }
+
   var api = { LINES: LINES, lines: lines, headings: headings, group: group, scaleClip: scaleClip, scaleSpeech: scaleSpeech, scaleLines: scaleLines,
-    layerClip: layerClip, cutawayLines: cutawayLines, fileFor: fileFor, has: has, play: play, stop: stop, playing: playing };
+    layerClip: layerClip, cutawayLines: cutawayLines, fileFor: fileFor, has: has, explainDue: explainDue, opening: opening, play: play, stop: stop, playing: playing };
   root.FeatureVoice = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

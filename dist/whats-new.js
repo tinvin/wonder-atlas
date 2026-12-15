@@ -7,9 +7,10 @@ const core = window.WhatsNewCore;
 const host = get('whats-new');
 if (!core || !host) return;
 
-// Entries stay for a week, or until the reader navigates to them, whichever comes first; the
-// section shows at most the newest maxEntries. Visited entries are remembered on this device only.
-const weekMs = 7*24*60*60*1000, maxEntries = 24, seenKey = 'wonder-atlas-whats-new-seen';
+// The section shows the newest maxEntries items the reader hasn't visited yet. Items from the last
+// week come first; when fewer than that are unvisited, older dated items backfill the rest.
+// Visited entries are remembered on this device only.
+const maxEntries = 60, seenKey = 'wonder-atlas-whats-new-seen';
 let seenKeys = [];
 try { const saved = JSON.parse(localStorage.getItem(seenKey)); if (Array.isArray(saved)) seenKeys = saved.filter(key=>typeof key==='string'); } catch {}
 const seen = new Set(seenKeys);
@@ -39,7 +40,7 @@ for (const pilot of window.CutawayCore?.pilots || []) {
   entries.push({key:'cutaway:'+pilot.id,group:'cutaways',at:pilot.provenance?.createdAt,kind:'cutaway',pilot,route:'cutaways',title:'Cutaways'});
 }
 
-const batches = core.recentAdditions(entries,{limit:5,perBatch:12,since:Date.now()-weekMs,seen,max:maxEntries});
+const batches = core.recentAdditions(entries,{limit:10,perBatch:12,seen,max:maxEntries});
 const batchPictures = new Map(), batchKeys = new Map();
 const nouns = {picture:['picture','pictures'],story:['story','stories'],cutaway:['cutaway','cutaways']};
 

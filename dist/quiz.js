@@ -775,7 +775,7 @@ const quizTfBadge = (id,extra='') => {
   const kind = TypeCore.kind(id);
   return '<span class="types-badge is-big'+extra+'" data-kind="'+kind.id+'" data-tf-say="types-'+kind.id+'"><span class="types-symbol" aria-hidden="true">'+kind.symbol+'</span><span class="types-name">'+esc(kind.name)+'</span></span>';
 };
-const quizTfAnswers = [['double','💥','Extra hard'],['normal','🙂','Normal'],['half','😐','Small'],['none','🚫','No hit']];
+const quizTfAnswers = [['double','💥','Stronger'],['normal','🙂','Normal'],['half','😐','Weaker'],['none','🚫','No hit']];
 function quizTypeFight() {
   quizStop(); quizRound = null;
   quizTf = {rounds:TypeCore.makeGame(8),i:0,stars:0,done:false};
@@ -800,7 +800,7 @@ function quizTfRound(silent=false) {
     '<div class="qz-actions"><button type="button" class="qz-round qz-listen" data-tf-hear aria-label="Hear the question again"><span aria-hidden="true">🔊</span></button>'+
     '<button type="button" class="qz-round qz-next" data-tf-next aria-label="Next" hidden><span aria-hidden="true">➜</span></button></div>';
   quizMascot.pose('idle');
-  if (!silent) quizSpeak(TypeCore.questionClips(r));
+  if (!silent) quizSpeak(TypeCore.questionClips(r,tf.i>0));
 }
 function quizTfAnswer(button) {
   const tf = quizTf, r = tf.rounds[tf.i];
@@ -839,7 +839,7 @@ quizScreen.addEventListener('click',event=>{
   const t = event.target;
   const answer = t.closest('[data-tf-choice],[data-tf-answer]');
   if (answer) { quizTfAnswer(answer); return; }
-  if (t.closest('[data-tf-hear]')) { quizSpeak(quizTf.done ? TypeCore.answerClips(quizTf.rounds[quizTf.i]) : TypeCore.questionClips(quizTf.rounds[quizTf.i])); return; }
+  if (t.closest('[data-tf-hear]')) { quizSpeak(quizTf.done ? TypeCore.answerClips(quizTf.rounds[quizTf.i]) : TypeCore.questionClips(quizTf.rounds[quizTf.i],quizTf.i>0)); return; }
   if (t.closest('[data-tf-next]')) { if (++quizTf.i>=quizTf.rounds.length) quizTfEnd(); else quizTfRound(); return; }
   if (t.closest('[data-tf-again]')) { quizTypeFight(); return; }
   const say = t.closest('[data-tf-say]');
@@ -847,7 +847,7 @@ quizScreen.addEventListener('click',event=>{
 });
 function openQuizRoute(part) {
   quizStop();
-  if (!part) { quizHome(); quizSpeak([quizUi('pipWelcome'),quizClip('qz-home')]); return; }
+  if (!part) { quizHome(); window.FeatureVoice?.opening('quiz',[quizClip('qz-title')],[quizClip('qz-home')]); return; }
   if (part==='stickers') { quizStickerBook(); return; }
   if (part==='showdown') { quizShowdownPick(); return; }
   if (part==='typefight' && window.TypeCore) { quizTypeFight(); return; }

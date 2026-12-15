@@ -52,7 +52,7 @@ export const UI_LINES = {
   pipRight1: 'Hoo! You got it!', pipRight2: 'Hoot hoot! Great job!', pipRight3: 'Wow, you are so smart!',
   pipOops1: 'Hmm, let us look closer.', pipOops2: 'So close! Try again.', pipOops3: 'Hoo, that one is tricky!',
   pipHint1: 'Let me give you a clue.', pipHint2: 'Here is a little clue.', pipDone: 'What a great quiz!',
-  pipWelcome: 'Welcome back, explorer!', sizeOrder: 'Tap them from smallest to biggest.'
+  sizeOrder: 'Tap them from smallest to biggest.'
 };
 const NEEDS_ASK = new Set(['pick', 'odd', 'order', 'sort', 'versus']);
 const FIELDS = {

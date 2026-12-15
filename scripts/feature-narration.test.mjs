@@ -358,7 +358,7 @@ test('every line the features play by id is a recorded feature line', () => {
   grab('dist/passport.js', /'(passport-page(?:-empty)?)'/g);
   grab('dist/passport-store.js', /'(passport-(?:have|hub-stories))'/g);
   grab('dist/stories.js', /data-heading-fallback="(stories-title)"/g);
-  grab('dist/voyage.js', /'(voyage-(?:intro|map|again|unsure|empty|tap|all))'/g);
+  grab('dist/voyage.js', /'(voyage-(?:intro|map|loves|home|again|unsure|empty|tap|all))'/g);
   grab('dist/reading-ui.js', /play\('(reading-[a-z-]+)'\)/g);
   for (const kind of ['shelf', 'quiz', 'story']) used.add('passport-todo-' + kind);
   for (const id of used) assert.ok(Object.hasOwn(lines, id), id + ' has words to record');
@@ -389,4 +389,10 @@ test('clip checks retry a slow or conflicting answer before failing the run', as
   assert.deepEqual([...absent], ['gone.mp3']);
   const broken = async () => { throw new Error('Publishing API returned HTTP 500.'); };
   await assert.rejects(absentAudio(broken, ['x.mp3'], {pause: 1}), /HTTP 500/);
+});
+
+test('explanation mode explains on visits 1, 2, 4, 8, … only', () => {
+  const due = [];
+  for (let n = 0; n <= 20; n++) if (voice.explainDue(n)) due.push(n);
+  assert.deepEqual(due, [1, 2, 4, 8, 16]);
 });
