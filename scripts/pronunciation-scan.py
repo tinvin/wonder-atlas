@@ -70,10 +70,16 @@ def main():
     parser.add_argument("lines", type=Path)
     parser.add_argument("output", type=Path)
     parser.add_argument("--batches", type=int, default=6)
+    parser.add_argument("--reviewed", type=Path, help="Private JSON array of already-reviewed words")
     args = parser.parse_args()
     from wordfreq import zipf_frequency
     lines = json.loads(args.lines.read_text(encoding="utf-8"))
     known = {entry[0].casefold() for entry in load_entries()}
+    if args.reviewed:
+        reviewed = json.loads(args.reviewed.read_text(encoding="utf-8"))
+        if not isinstance(reviewed, list) or any(not isinstance(word, str) for word in reviewed):
+            parser.error("--reviewed must contain a JSON array of words")
+        known.update(word.casefold() for word in reviewed)
     items = shortlist(lines, known, lambda word: zipf_frequency(word, "en"))
     for item, phones in zip(items, espeak()([item["word"] for item in items])):
         item["espeak"] = phones

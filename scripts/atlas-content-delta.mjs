@@ -91,6 +91,10 @@ export function updateContent(source, input, publishedAt) {
     const other = binding.items.some(group => group.shelves.some(candidate => candidate !== shelf &&
       candidate.cards.some(card => card.id === change.id)));
     if (other) throw new Error('Card is already on another shelf: ' + change.id);
+    if (change.expectedItem && JSON.stringify(shelf.cards.find(card => card.id === change.id)) !==
+        JSON.stringify(change.expectedItem)) {
+      throw new Error('Card changed during narration refresh: ' + change.id);
+    }
     changeItem(shelf.cards, change, item =>
       typeof item.narrationFile === 'string' && typeof item.description === 'string');
     affected.add(section);
