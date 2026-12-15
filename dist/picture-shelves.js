@@ -79,12 +79,14 @@ function renderPictureShelves(location) {
   }
 }
 
-// Numbered-collection layout: a section with layout "dex" lists its cards in number order.
-// Each card's dex block is {number, types[], category, height, weight, stage}; cards without
-// a number fall back to the ordinary shelves.
-const dexCards = location => location.section?.layout==='dex' ?
-  Object.values(location.groups).flat().filter(item=>Number.isInteger(item.dex?.number))
-    .sort((a,b)=>a.dex.number-b.dex.number) : [];
+// Numbered-collection layout: a section whose cards all carry a dex block lists them in number
+// order. A dex block is {number, types[], category, height, weight, stage}; a section with any
+// unnumbered card keeps its ordinary shelves.
+const dexCards = location => {
+  const items = Object.values(location.groups).flat();
+  return items.length && items.every(item=>Number.isInteger(item.dex?.number)) ?
+    items.sort((a,b)=>a.dex.number-b.dex.number) : [];
+};
 const dexNumber = n => '#'+String(n).padStart(4,'0');
 const dexKind = name => String(name).toLowerCase().replace(/[^a-z]/g,'');
 const dexTypes = dex => (dex.types ?? []).map(type=>'<span class="dex-type" data-kind="'+dexKind(type)+'">'+esc(type)+'</span>').join('');
