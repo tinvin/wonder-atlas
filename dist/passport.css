@@ -72,6 +72,8 @@ a.passport-stamp:hover,a.passport-stamp:focus-visible{border-color:var(--gold);b
 .passport-moment-card{animation:passport-arrive .35s ease-out both}
 .passport-moment-seal{animation:passport-press .55s .2s cubic-bezier(.2,.9,.3,1.2) both}
 .passport-moment-seal::after{content:"";position:absolute;top:-18px;right:-18px;bottom:-18px;left:-18px;border-radius:50%;pointer-events:none;background:radial-gradient(circle at 50% 4%,var(--gold) 3px,transparent 4px),radial-gradient(circle at 96% 50%,var(--gold) 3px,transparent 4px),radial-gradient(circle at 50% 96%,var(--gold) 3px,transparent 4px),radial-gradient(circle at 4% 50%,var(--gold) 3px,transparent 4px),radial-gradient(circle at 84% 16%,#fff 2px,transparent 3px),radial-gradient(circle at 16% 84%,#fff 2px,transparent 3px);opacity:0;animation:passport-sparkle .9s .6s ease-out both}
+.passport-moment-slot.is-leaving{pointer-events:none;transform-origin:50% 50%;animation:passport-fly .55s cubic-bezier(.5,0,.8,.4) both}
+@keyframes passport-fly{0%{opacity:1;transform:translate(0,0) scale(1)}70%{opacity:.9}100%{opacity:0;transform:translate(var(--fly-x,0),var(--fly-y,-60vh)) scale(.12)}}
 @keyframes passport-sparkle{0%{opacity:0;transform:scale(.6)}40%{opacity:1}100%{opacity:0;transform:scale(1.25) rotate(20deg)}}
 @keyframes passport-arrive{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:translateY(0)}}
 @keyframes passport-press{0%{opacity:0;transform:scale(1.7) rotate(-24deg)}60%{opacity:1;transform:scale(.94) rotate(-6deg)}100%{opacity:1;transform:scale(1) rotate(-8deg)}}

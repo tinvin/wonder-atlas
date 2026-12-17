@@ -2,7 +2,8 @@
    When a stamp is earned ('wonder-passport:stamp'), a small card appears with the stamp pressed
    into place and the line that goes with it, written out in full. It is not a dialog: nothing
    behind it is blocked, it never takes focus, it closes at once with its ✕ button, Escape or any
-   route change, and each stamp gets its moment only once (stamps are awarded once).
+   route change, and it closes itself after a few seconds by shrinking away to the top right corner
+   (it waits while the line is playing, while a finger or pointer is on it or focus is inside it), and each stamp gets its moment only once (stamps are awarded once).
    The line is a prerecorded clip (WonderPassport.stampLine and atlasSupplementalNarration); there is
    no live speech and no text-only mode: the publisher records a clip for every stamp line and the
    frontend deploy waits for it, so a missing clip is a release error (reported in the console). It plays by itself only when the stamp
@@ -13,13 +14,14 @@
    to a status element that stays put in the open dialog, full-screen player or page, because a
    live region that has just been moved or added is often not read. Closing the card from inside it
    puts focus back where it was, and a new stamp joining an open card keeps focus on its button.
-   Under reduced motion the CSS drops the press and sparkle; the stamp simply appears.
+   Under reduced motion the CSS drops the press, sparkle and flight; the stamp simply appears and goes.
    Plain ES5 for Safari 15; the markup builder is pure for the tests. */
 (function (global) {
   'use strict';
 
   var ICONS = { shelf: '📚', quiz: '🧩', story: '▶' };
   var LISTED = 3;
+  var AUTO_CLOSE_MS = 7000, RETRY_MS = 2500, FLY_MS = 550;
 
   function escape(v) {
     return String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -145,6 +147,7 @@
   doc.body.appendChild(audio);
 
   var shown = [], line = null, waiting = false, giveUpAt = 0, timer = 0, inGesture = false;
+  var closeTimer = 0, flyTimer = 0, touching = false;
 
   function taxonomy() { try { return typeof atlasTaxonomy !== 'undefined' ? atlasTaxonomy : null; } catch (e) { return null; } }
   function recordings() { try { return typeof atlasSupplementalNarration !== 'undefined' ? atlasSupplementalNarration : null; } catch (e) { return null; } }
@@ -217,8 +220,39 @@
 
   // ---- card ----
   var CONTROLS = ['data-moment-listen', 'data-moment-open', 'data-moment-close'];
+  // Self-closing: wait a few seconds (longer while it is being used), then fly to the top right.
+  function holdOpen() {
+    return touching || focusIsInside() || waiting || (!audio.paused && !audio.ended);
+  }
+  function armClose(ms) {
+    clearTimeout(closeTimer);
+    closeTimer = setTimeout(function () {
+      if (box.hidden) return;
+      if (holdOpen()) { armClose(RETRY_MS); return; }
+      leave();
+    }, ms);
+  }
+  function reduced() {
+    try { return !!(global.matchMedia && global.matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (e) { return false; }
+  }
+  function leave() {
+    if (reduced() || !card.getBoundingClientRect) { hide(false); return; }
+    var r = card.getBoundingClientRect(), width = global.innerWidth || 0;
+    // Aim the card's centre at a spot near the top right corner, shrinking as it goes.
+    var dx = width ? Math.round(width - 40 - (r.left + r.width / 2)) : 0;
+    var dy = Math.round(40 - (r.top + r.height / 2));
+    card.style.setProperty('--fly-x', dx + 'px');
+    card.style.setProperty('--fly-y', dy + 'px');
+    card.className = 'passport-moment-slot is-leaving';
+    clearTimeout(flyTimer);
+    flyTimer = setTimeout(function () { hide(false); }, FLY_MS);
+  }
   function hide(restore) {
     var hadFocus = restore && !box.hidden && focusIsInside();
+    clearTimeout(closeTimer);
+    clearTimeout(flyTimer);
+    card.className = 'passport-moment-slot';
+    touching = false;
     stop();
     shown = [];
     line = null;
@@ -229,6 +263,8 @@
   }
   function show(stamp, fromTap) {
     if (box.hidden) { shown = []; stop(); }
+    clearTimeout(flyTimer);
+    card.className = 'passport-moment-slot';
     shown.push(stamp);
     line = passport.stampLine(shown, taxonomy(), recordings());
     if (line && !line.file && global.console) global.console.error('Wonder Atlas: no recorded narration for ' + line.clip);
@@ -245,6 +281,7 @@
       if (again) try { again.focus({ preventScroll: true }); } catch (e) {}
     }
     announce(announcement(shown, line));
+    armClose(AUTO_CLOSE_MS);
     // A line already waiting simply becomes the new one (play() cues whatever line is current).
     if (fromTap && line && line.file) playAfterTap();
   }
@@ -255,6 +292,21 @@
     if (target.hasAttribute('data-moment-listen')) play();
     else if (target.hasAttribute('data-moment-close')) hide(true);
     else stop();
+  });
+
+  // A finger or pointer on the card keeps it open; letting go starts the count again.
+  ['pointerdown', 'touchstart', 'mouseenter'].forEach(function (name) {
+    box.addEventListener(name, function () {
+      touching = true;
+      clearTimeout(flyTimer);
+      if (card.className !== 'passport-moment-slot') card.className = 'passport-moment-slot';
+    });
+  });
+  ['pointerup', 'touchend', 'touchcancel', 'mouseleave'].forEach(function (name) {
+    box.addEventListener(name, function () {
+      touching = false;
+      if (!box.hidden) armClose(AUTO_CLOSE_MS);
+    });
   });
 
   // A stamp announced while a tap is still being handled came straight from that tap.

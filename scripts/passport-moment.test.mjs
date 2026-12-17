@@ -104,12 +104,12 @@ test('several stamps at once share one card, list a few names and open the whole
 function fakeBrowser({ dialog = false } = {}) {
   const listeners = {};
   const on = (target) => (type, fn) => { (listeners[target + type] ||= []).push(fn); };
-  const timers = [];
+  const timers = [], slow = [];
   const media = [];
   const log = [];
   function element(tag) {
     const el = {
-      tagName: tag.toUpperCase(), children: [], style: {}, attributes: {}, hidden: false, parentNode: null, innerHTML: '', textContent: '', paused: true, ended: false, src: '', open: false,
+      tagName: tag.toUpperCase(), children: [], style: { setProperty() {} }, getBoundingClientRect: () => ({ left: 0, top: 500, width: 400, height: 150, bottom: 650 }), attributes: {}, hidden: false, parentNode: null, innerHTML: '', textContent: '', paused: true, ended: false, src: '', open: false,
       focus() { document.activeElement = this; },
       setAttribute(k, v) { this.attributes[k] = String(v); }, getAttribute(k) { return k === 'src' ? this.src || null : this.attributes[k] ?? null; },
       hasAttribute(k) { return k in this.attributes; },
@@ -142,7 +142,7 @@ function fakeBrowser({ dialog = false } = {}) {
   const runTimers = () => { while (timers.length) timers.shift()(); };
   const context = {
     window, document, Date, Array, String,
-    setTimeout: fn => { timers.push(fn); return timers.length; },
+    setTimeout: (fn, ms) => { (ms >= 2000 || ms === 550 ? slow : timers).push(fn); return timers.length; },
     clearTimeout: () => {},
     atlasTaxonomy: taxonomy,
     atlasSupplementalNarration: { 'passport-shelf': 'passport-shelf-1234.mp3', 'passport-quiz-hub-sea': 'passport-quiz-hub-sea-5678.mp3' },
@@ -155,7 +155,7 @@ function fakeBrowser({ dialog = false } = {}) {
   const own = body.children.find(c => c.id === 'passport-narrator');
   const said = () => [body, ...dialogs].flatMap(host => host.children)
     .filter(c => c.className === 'sr passport-announcer' && c.textContent).map(c => c.textContent);
-  return { window, document, fire, runTimers, timers, log, narrator, box, own, body, dialogs, said, element };
+  return { window, document, fire, runTimers, timers, slow, log, narrator, box, own, body, dialogs, said, element };
 }
 
 test('a stamp that does not come from a tap shows its card silently', () => {
@@ -418,4 +418,22 @@ test('passport text and focus rings are readable against their backgrounds', () 
   assert.match(rule('.passport-moment-actions .btn'), /min-height:48px/);
   assert.match(rule('.passport-moment-close'), /min-width:48px/);
   assert.match(rule('.passport-contents .btn'), /min-height:48px/);
+});
+
+test('the card closes itself after a few seconds by flying away, and waits while it is in use', () => {
+  const b = fakeBrowser();
+  b.window.dispatch('wonder-passport:stamp', { stamp: shelf });
+  b.runTimers();
+  assert.equal(b.slow.length, 1, 'one auto-close timer');
+  // Audio playing: it waits and tries again later.
+  b.narrator.play(); b.own.paused = false;
+  b.slow.shift()();
+  assert.equal(b.box.hidden, false);
+  assert.equal(b.slow.length, 1);
+  b.own.paused = true;
+  b.slow.shift()(); // starts the flight
+  assert.equal(b.box.hidden, false);
+  assert.equal(b.slow.length, 1, 'flight timer');
+  b.slow.shift()();
+  assert.equal(b.box.hidden, true);
 });
