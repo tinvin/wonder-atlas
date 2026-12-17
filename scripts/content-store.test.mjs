@@ -896,6 +896,34 @@ test('structure-only changes add hubs, move sections, and retain stable links',(
   assert.equal(result.atlasContentSections[0].shelves[0].title,'Start here');
 });
 
+test('a card moves between sections and an emptied section is retired with a redirect',()=>{
+  const card = (id)=>({id,title:id,description:'d',narrationFile:id+'.mp3'});
+  const sections = [
+    {id:'north',parent:null,title:'North',shelves:[{title:'A',cards:[card('one'),card('two')]}]},
+    {id:'south',parent:null,title:'South',shelves:[{title:'B',cards:[card('three')]}]},
+    {id:'combined',parent:null,title:'Combined',shelves:[{title:'C',cards:[card('four')]}]}
+  ];
+  const taxonomy = {roots:['north','south','combined'],children:{},hubs:[],aliases:{old:'south'},
+    parents:{north:null,south:null,combined:null},titles:{south:'South'},shelves:{south:[{title:'B',from:['B']}]}};
+  const bundle = 'const atlasContentSections = '+JSON.stringify(sections,null,2)+';\n' +
+    'const atlasTaxonomy = '+JSON.stringify(taxonomy,null,2)+';\n';
+  const move = (id,from)=>({id,section:'combined',shelf:'C',move:true,item:card(id)});
+  const run = input=>new Function(updateContent(bundle,input)+'return {atlasTaxonomy, atlasContentSections};')();
+  assert.throws(()=>run({kind:'card',changes:[{...move('three'),move:undefined}]}),/already on another shelf/);
+  assert.throws(()=>run({kind:'card',changes:[move('three')]}),/no cards|at least one card/);
+  assert.throws(()=>run({kind:'card',changes:[move('three')],structure:{removeSections:[{id:'north',redirect:'combined'}]}}),/no cards left/);
+  assert.throws(()=>run({kind:'card',changes:[move('three')],structure:{removeSections:[{id:'south'}]}}),/redirect/);
+  const result = run({kind:'card',changes:[move('three')],
+    structure:{removeSections:[{id:'south',redirect:'combined'}]}});
+  assert.deepEqual(result.atlasContentSections.map(section=>section.id),['north','combined']);
+  assert.deepEqual(result.atlasContentSections[1].shelves[0].cards.map(entry=>entry.id),['four','three']);
+  assert.equal(result.atlasTaxonomy.parents.south,undefined);
+  assert.deepEqual(result.atlasTaxonomy.roots,['north','combined']);
+  assert.equal(result.atlasTaxonomy.aliases.south,'combined');
+  assert.equal(result.atlasTaxonomy.aliases.old,'combined');
+  assert.equal(result.atlasTaxonomy.titles.south,undefined);
+});
+
 test('scoped roadmap notes retain other scopes and release reasons',async()=>{
   const {request,writer,reader}=await fixture();
   const post=(path,value,token)=>request(path,{method:'POST',body:JSON.stringify(value),token});

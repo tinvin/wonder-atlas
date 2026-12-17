@@ -9,7 +9,10 @@ function require(value,message) {
 export function updateStructure(taxonomy,sections,structure={},newIds=new Set()) {
   const existing = new Set(sections.map(section=>section.id));
   const hubs = new Map(taxonomy.hubs.map(hub=>[hub.id,hub]));
-  const legacy = Object.keys(taxonomy.parents).filter(id=>!existing.has(id) && !hubs.has(id));
+  const removals = structure.removeSections ?? [];
+  require(Array.isArray(removals),'removeSections must be a list.');
+  const removed = new Set(removals.map(removal=>removal?.id));
+  const legacy = Object.keys(taxonomy.parents).filter(id=>!existing.has(id) && !hubs.has(id) && !removed.has(id));
   const placements = new Map(Object.entries(taxonomy.parents));
   const edits = new Map();
   for (const hub of structure.hubs ?? []) {
@@ -56,6 +59,23 @@ export function updateStructure(taxonomy,sections,structure={},newIds=new Set())
       groups.set(placements.get(id),group);
     }
   }
+  const titlesAfter = {...titles};
+  const layouts = {...taxonomy.shelves};
+  const retarget = {};
+  for (const {id,redirect} of removals) {
+    require(slug.test(id) && removed.size===removals.length && !hubs.has(id) && !newIds.has(id) &&
+      taxonomy.parents[id]!==undefined && !existing.has(id),'Only an emptied content section can be removed.');
+    require(!groups.get(id)?.length,'Move the child routes of '+id+' before removing it.');
+    require(typeof redirect==='string' && redirect!==id && placements.has(redirect) && !removed.has(redirect),
+      'Removing '+id+' needs a redirect to a route that stays.');
+    const group = groups.get(placements.get(id));
+    if (group?.includes(id)) group.splice(group.indexOf(id),1);
+    placements.delete(id);
+    groups.delete(id);
+    delete titlesAfter[id];
+    delete layouts[id];
+    retarget[id] = redirect;
+  }
   for (const section of sections) section.parent=placements.get(section.id) ?? null;
   for (const change of structure.shelves ?? []) {
     const section = sections.find(value=>value.id===change?.section);
@@ -73,11 +93,14 @@ export function updateStructure(taxonomy,sections,structure={},newIds=new Set())
     }
   }
   const aliases = {...taxonomy.aliases};
+  for (const [alias,target] of Object.entries(aliases)) {
+    if (retarget[target]) aliases[alias] = retarget[target];
+  }
+  for (const [id,redirect] of Object.entries(retarget)) aliases[id] = retarget[redirect] ?? redirect;
   for (const [id,target] of Object.entries(structure.aliases ?? {})) {
     require(slug.test(id) && typeof target==='string','Invalid route alias.');
     Object.defineProperty(aliases,id,{value:target,enumerable:true,configurable:true,writable:true});
   }
-  const {shelves} = taxonomy;
-  return compileTaxonomy({legacy,hubs:[...hubs.values()],titles,aliases,shelves,rootOrder:groups.get(null),
+  return compileTaxonomy({legacy,hubs:[...hubs.values()],titles:titlesAfter,aliases,shelves:layouts,rootOrder:groups.get(null),
     children:Object.fromEntries([...groups].filter(([id])=>id!==null))},sections);
 }

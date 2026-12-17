@@ -88,9 +88,16 @@ export function updateContent(source, input, publishedAt) {
       section.shelves.push(shelf);
     }
     if (!shelf) throw new Error('No matching section and shelf for ' + change.id);
-    const other = binding.items.some(group => group.shelves.some(candidate => candidate !== shelf &&
-      candidate.cards.some(card => card.id === change.id)));
-    if (other) throw new Error('Card is already on another shelf: ' + change.id);
+    for (const group of binding.items) {
+      for (const candidate of group.shelves) {
+        if (candidate === shelf || !candidate.cards.some(card => card.id === change.id)) continue;
+        // A card moves only when the change says so; it leaves its old shelf and keeps its media and narration.
+        if (change.move !== true || !change.item) throw new Error('Card is already on another shelf: ' + change.id);
+        candidate.cards = candidate.cards.filter(card => card.id !== change.id);
+        group.shelves = group.shelves.filter(other => other.cards.length);
+        affected.add(group);
+      }
+    }
     if (change.expectedItem && JSON.stringify(shelf.cards.find(card => card.id === change.id)) !==
         JSON.stringify(change.expectedItem)) {
       throw new Error('Card changed during narration refresh: ' + change.id);
@@ -98,6 +105,16 @@ export function updateContent(source, input, publishedAt) {
     changeItem(shelf.cards, change, item =>
       typeof item.narrationFile === 'string' && typeof item.description === 'string');
     affected.add(section);
+  }
+  const retired = new Set((input.structure?.removeSections ?? []).map(removal => removal?.id));
+  for (const id of retired) {
+    const index = binding.items.findIndex(current => current.id === id);
+    const gone = binding.items[index];
+    if (!gone || newSections.has(id) || gone.shelves.some(shelf => shelf.cards.length)) {
+      throw new Error('A section can be removed only when it has no cards left: ' + id);
+    }
+    binding.items.splice(index, 1);
+    affected.delete(gone);
   }
   for (const section of affected) {
     const ids = section.shelves.flatMap(shelf => shelf.cards.map(card => card.id));

@@ -54,6 +54,15 @@ submit a private JSON file such as:
 }
 ```
 
+A card delta (`kind: "card"`) may also carry `structure`, and it can regroup content:
+
+- Add `"move": true` to a card change to move an existing card to another section or shelf. The new `item` can
+  reuse the card's picture and narration by path. Without `move`, a card on another shelf is refused.
+- Add `"removeSections": [{"id": "old-section", "redirect": "new-section"}]` to `structure` to retire a section.
+  It must have no cards left after the moves in the same delta and no child routes. Its route, title and
+  shelf layout are dropped, and it and any alias that pointed at it now redirect to `redirect`.
+- Declare a replacement with `sections` as usual (`id`, `title`, `intro`, `parent`, `order`).
+
 IDs in this example refer to existing content except for the new hub and alias.
 Positions are zero based. A hub cover points to a real content section, and a hub
 needs a child. New sections are introduced with cards. A route title change
