@@ -61,6 +61,7 @@ A card delta (`kind: "card"`) may also carry `structure`, and it can regroup con
 - Add `"removeSections": [{"id": "old-section", "redirect": "new-section"}]` to `structure` to retire a section.
   It must have no cards left after the moves in the same delta and no child routes. Its route, title and
   shelf layout are dropped, and it and any alias that pointed at it now redirect to `redirect`.
+- `structure.legacyShelves` (`{"route": [{"title","from":[source shelf names]}]}`) reorders or retitles the shelves of an older route.
 - Declare a replacement with `sections` as usual (`id`, `title`, `intro`, `parent`, `order`).
 
 IDs in this example refer to existing content except for the new hub and alias.

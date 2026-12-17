@@ -924,6 +924,18 @@ test('a card moves between sections and an emptied section is retired with a red
   assert.equal(result.atlasTaxonomy.titles.south,undefined);
 });
 
+test('structure can reorder the shelf layout of an older route',()=>{
+  const section = {id:'water',parent:null,title:'Water',shelves:[{title:'Basics',cards:[{id:'humidity'}]}]};
+  const taxonomy = {roots:['water','legacy'],children:{},hubs:[],parents:{water:null,legacy:null},aliases:{},
+    shelves:{}};
+  const bundle = 'const atlasContentSections = '+JSON.stringify([section],null,2)+';\n' +
+    'const atlasTaxonomy = '+JSON.stringify(taxonomy,null,2)+';\n';
+  const layout = [{title:'Big',from:['Large']},{title:'Small',from:['Tiny']}];
+  const result = new Function(updateContent(bundle,{kind:'structure',structure:{legacyShelves:{legacy:layout}}})+
+    'return {atlasTaxonomy};')();
+  assert.deepEqual(result.atlasTaxonomy.shelves.legacy,layout);
+});
+
 test('scoped roadmap notes retain other scopes and release reasons',async()=>{
   const {request,writer,reader}=await fixture();
   const post=(path,value,token)=>request(path,{method:'POST',body:JSON.stringify(value),token});

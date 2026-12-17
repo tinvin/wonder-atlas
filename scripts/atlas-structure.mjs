@@ -61,6 +61,11 @@ export function updateStructure(taxonomy,sections,structure={},newIds=new Set())
   }
   const titlesAfter = {...titles};
   const layouts = {...taxonomy.shelves};
+  // Reorders or retitles the shelves of an older route: [{title, from:[source shelf names]}].
+  for (const [route,layout] of Object.entries(structure.legacyShelves ?? {})) {
+    require(Array.isArray(layout) && !removed.has(route),'Invalid shelf layout for '+route+'.');
+    layouts[route] = layout;
+  }
   const retarget = {};
   for (const {id,redirect} of removals) {
     require(slug.test(id) && removed.size===removals.length && !hubs.has(id) && !newIds.has(id) &&
