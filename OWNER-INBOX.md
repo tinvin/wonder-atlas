@@ -22,6 +22,14 @@ files or docs involved, say what is blocked until it's done, and end with
 
 ## Open
 
+### 2026-12-17 — Record narration for the regrouped vehicle sections in the film-franchise hub
+
+Two new sections (`sw-ground-machines`, `sw-starfighters`) replaced two retired ones and were published
+with text intros but no section intro clips. Their shelf heading "Starfighters" and the section titles have
+no clips either; the cards kept their own narration. Record `section-*.mp3` intros for both sections (and the
+shelf heading) with the narration pipeline, then publish them as a `narration` delta. The old routes redirect
+through aliases.
+
 ### 2026-12-14 — Upload the iPhone and iPad launch pictures to R2
 
 The installed app shows a black screen at startup until the page paints. `dist/index.html` now links
