@@ -45,8 +45,8 @@ test('one passport page per hub, in taxonomy root order, with a contents list', 
   const sky = html.indexOf('id="passport-hub-hub-sky"');
   assert.ok(sea > 0 && sky > sea, 'Sea (first root) comes before Sky');
   assert.ok(html.indexOf('id="passport-hub-stories"') > sky, 'the Stories page comes last');
-  assert.match(html, /<h2 id="passport-title" tabindex="-1">My Passport<\/h2>/);
-  assert.match(html, /<nav class="passport-contents" aria-label="Passport pages">/);
+  assert.match(html, /<h2 id="passport-title" tabindex="-1">My Stamps<\/h2>/);
+  assert.match(html, /<nav class="passport-contents" aria-label="Stamp pages">/);
   assert.ok(html.indexOf('href="#passport/hub-sea"') < html.indexOf('href="#passport/hub-sky"'));
   assert.match(html, /<section class="passport-page" id="passport-hub-hub-sea" aria-labelledby="passport-hub-hub-sea-title">/);
   assert.match(html, /<h3 class="passport-page-title" id="passport-hub-hub-sea-title" tabindex="-1">Sea<\/h3>/);
@@ -131,7 +131,8 @@ test('the page wires the passport into the router, the home page and the navigat
   assert.match(router, /const passportOpen = route==='#passport' \|\| route\.indexOf\('#passport\/'\)===0;/);
   assert.match(router, /&& !passportOpen;/);
   assert.match(router, /window\.WonderPassportPage\?\.route\?\.\(route\)/);
-  assert.match(read('picture-shelves.js'), /\['passport','My Passport'/);
+  assert.doesNotMatch(read('picture-shelves.js'), /\['passport',/);
+  assert.match(read('index.html'), /id="badge-count-wrap"[^>]*href="#passport"/);
 });
 
 test('page script and styles stay within Safari 15', () => {

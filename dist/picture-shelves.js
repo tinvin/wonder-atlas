@@ -222,7 +222,6 @@ destinations.unshift(['stories','Stories','<span class="nav-quiz-symbol" aria-hi
 destinations.push(['cutaways','Cutaways','<span class="nav-quiz-symbol" aria-hidden="true">🔍</span>']);
 destinations.push(['scale-explorer','Scale Explorer','<span class="nav-quiz-symbol" aria-hidden="true">🔭</span>']);
 destinations.push(['quiz','Quiz Arcade','<span class="nav-quiz-symbol" aria-hidden="true">🧩</span>']);
-destinations.push(['passport','My Passport','<span class="nav-quiz-symbol" aria-hidden="true">📔</span>']);
 destinations.push(['types','Type Chart','<span class="nav-quiz-symbol" aria-hidden="true">⚔️</span>']);
 destinations.push(['voyage','Voyage','<span class="nav-quiz-symbol" aria-hidden="true">✈️</span>']);
 atlasDestinations.innerHTML = destinations.map(([id,label,art])=>

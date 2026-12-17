@@ -115,14 +115,14 @@
   // The whole passport for book = WonderPassport.book(): [{hub, title, stamps:[...]}], in hub order.
   function pageHtml(book) {
     var pages = (Array.isArray(book) ? book : []).filter(function (p) { return p && p.hub && p.stamps && p.stamps.length; });
-    var head = '<div class="passport-head"><span class="passport-kicker">Wonder Passport</span>' +
-      '<h2 id="passport-title" tabindex="-1">My Passport</h2>' +
+    var head = '<div class="passport-head"><span class="passport-kicker">Wonder Atlas</span>' +
+      '<h2 id="passport-title" tabindex="-1">My Stamps</h2>' +
       hearHtml('data-hear-page', pages.length ? 'passport-page' : 'passport-page-empty', 'Hear about your passport') +
       '<p class="passport-lead">Listen to a whole shelf, play every quiz level, or hear a story to the end, and a stamp appears here. Stamps stay in your passport for good.</p></div>';
     if (!pages.length) {
       return head + '<p class="passport-empty">Your passport is ready. Stamps will appear here as you listen, play and explore.</p>';
     }
-    var contents = '<nav class="passport-contents" aria-label="Passport pages"><ul>' + pages.map(function (p) {
+    var contents = '<nav class="passport-contents" aria-label="Stamp pages"><ul>' + pages.map(function (p) {
       return '<li><a class="btn passport-tab" href="#passport/' + escape(p.hub) + '">' +
         (p.picture ? '<img src="' + escape(p.picture) + '" alt="" loading="lazy" decoding="async" draggable="false">' : '') +
         '<span>' + escape(p.title) + '</span></a></li>';

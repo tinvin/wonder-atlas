@@ -61,7 +61,7 @@
       '</div>' +
       '<div class="passport-moment-actions">' +
       (line && line.file ? '<button type="button" class="btn primary" data-moment-listen>🔊 Hear it</button>' : '') +
-      '<a class="btn" href="' + escape(passportHref(list)) + '" data-moment-open>📔 My Passport</a>' +
+      '<a class="btn" href="' + escape(passportHref(list)) + '" data-moment-open>🏅 My Stamps</a>' +
       '<button type="button" class="btn passport-moment-close" data-moment-close aria-label="Close stamp card">✕</button>' +
       '</div></div>';
   }
