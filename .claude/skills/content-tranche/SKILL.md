@@ -15,6 +15,7 @@ the public-content checks; this skill only adds the loop.
 |---|---|---|
 | `UNIT` | `any` | One roadmap item per unit, of any kind, in this order: `tranche` (encyclopedia card packs, `npm run next -- tranche`) first, then `story`, then `feature`. A worker that finds no item of a kind tries the next. Alternative: `images:N` = a pack of N images. |
 | `TRANCHE_UNITS` | 1 | Units per tranche, run before stopping. |
+| `STORY_RULE` | one at a time | Owner decision (2026-12-17): stories are far bigger than card packs. A story is never counted as one of `TRANCHE_UNITS` and never runs in parallel with anything. When a story is the next item, run exactly one story worker alone (no other worker alongside it), wait for it to finish, then continue. Card packs and features keep `TRANCHE_UNITS` and `PARALLELISM`. |
 | `PARALLELISM` | 2 | Workers running at once. Claims are leased, so workers never collide; each extra worker multiplies spend. |
 | `WORKER_MODEL` | `haiku` | Model for workers. Pack front matter `model:` must be the real ID (`claude-haiku-5-5`). |
 | `AUTO_CONTINUE` | true | Keep refilling worker slots as each finishes until the roadmap is empty or a stop condition (step 4) hits. |
@@ -131,7 +132,11 @@ working directory: they quote content and readers' free text.
    variables were unset);
    `git config --local core.hooksPath .githooks`; run Flag intake;
    `npm run next -- list` to confirm items are available. If none, report and stop.
-2. For each unit in the tranche, spawn ONE worker with the Agent tool
+2. Story rule (`STORY_RULE`): if the next item is a story, spawn a single story worker
+   (`npm run next -- story`) on its own, with no other worker running, and wait for its report
+   before spawning anything else. Do not let `UNIT=any` workers race to claim stories in
+   parallel: workers for the non-story kinds must claim `tranche` or `feature` items only
+   (never `story`) while another worker is running. Otherwise: for each unit in the tranche, spawn ONE worker with the Agent tool
    (`model: "haiku"`, `run_in_background: false` while parallelism is 1; for
    parallelism N, spawn N in one message). Use the worker prompt below.
 3. Read only each worker's final report. Do not re-read its files.
