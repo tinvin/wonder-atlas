@@ -22,6 +22,16 @@ files or docs involved, say what is blocked until it's done, and end with
 
 ## Open
 
+### 2026-12-17 — Record narration for the new sub-hubs in Animals & Nature and Science & Space
+
+A navigation pass (job `835e695b…`) groups the long flat lists under those two hubs into eight sub-hubs
+(`nature-kinds`, `nature-habitats`, `nature-behavior`, `nature-plants-tiny`, `space-stars`, `body-tiny-world`,
+`vehicles-giants`, `how-machines-work`) and reorders Earth & Rocks and History & Myths. Structure changes carry
+no audio, so record `section-*.mp3` clips for the new hub titles with the narration pipeline and publish them as a
+`narration` delta. Sections and cards are unchanged and keep their own narration.
+
+Status: open
+
 ### 2026-12-17 — Record narration for the regrouped vehicle sections in the film-franchise hub
 
 Two new sections (`sw-ground-machines`, `sw-starfighters`) replaced two retired ones and were published
