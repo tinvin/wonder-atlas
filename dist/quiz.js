@@ -1010,7 +1010,8 @@ document.addEventListener('click',event=>{
   const link = event.target.closest('a[href^="#"]');
   if (!link || event.defaultPrevented || event.button!==0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
   const route = link.getAttribute('href');
-  if (!sectionIntroTrack(route)) return;
+  // Top tabs (Scale Explorer, Cutaways, Voyage, …) narrate on opening too, so they route inside the tap as well.
+  if (!sectionIntroTrack(route) && !link.classList.contains('atlas-destination')) return;
   event.preventDefault();
   if (location.hash===route) return;
   history.pushState(null,'',route);
