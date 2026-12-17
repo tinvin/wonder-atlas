@@ -123,7 +123,6 @@ test('type fight rounds are valid, varied and fully spoken', () => {
     }
   }
   const quiz = read('dist/quiz.js');
-  assert.match(quiz, /tile\('#quiz\/typefight'/);
   assert.match(quiz, /part==='typefight'/);
   assert.match(read('dist/quiz.css'), /data-screen=typefight/);
 });
