@@ -35,7 +35,7 @@ export function legacyNarration(dist) {
   ]);
   const cards = runInNewContext(data + '\n' + catalog + '\n' +
     'catalog.map(({item}) => ({track:item.track, name:item.name, description:item.description, fact:item.fact}));',
-    {window:{}, document:{getElementById:()=>null}});
+    {window:{addEventListener:()=>{}}, document:{getElementById:()=>null}});
   return Object.fromEntries(cards.map(({track,name,description,fact}) => [
     'entry-'+track, [headingSpeech(name),description,fact].filter(Boolean).join(' '),
   ]));
