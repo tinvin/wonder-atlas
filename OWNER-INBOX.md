@@ -30,6 +30,9 @@ A navigation pass (job `835e695b…`) groups the long flat lists under those two
 no audio, so record `section-*.mp3` clips for the new hub titles with the narration pipeline and publish them as a
 `narration` delta. Sections and cards are unchanged and keep their own narration.
 
+A follow-up job retitles about sixty shelves in the non-franchise sections to Title Case and reorders the
+Weather shelves, so their shelf heading clips need re-recording under the new titles too.
+
 Status: open
 
 ### 2026-12-17 — Record narration for the regrouped vehicle sections in the film-franchise hub
