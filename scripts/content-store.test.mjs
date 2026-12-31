@@ -924,6 +924,31 @@ test('a card moves between sections and an emptied section is retired with a red
   assert.equal(result.atlasTaxonomy.titles.south,undefined);
 });
 
+test('a structure layout regroups and orders cards without redating them, and can empty a section into a hub',()=>{
+  const card = id=>({id,title:id,updatedAt:'2026-01-01T00:00:00Z'});
+  const sections = [
+    {id:'guide',parent:null,title:'Guide',featured:['g1'],shelves:[{title:'All',cards:[card('g1'),card('g2')]}]},
+    {id:'part',parent:'guide',title:'Part',featured:['p1'],shelves:[{title:'One',cards:[card('p1')]},{title:'Two',cards:[card('p2')]}]}
+  ];
+  const taxonomy = {roots:['guide'],children:{guide:['part']},hubs:[],aliases:{},parents:{guide:null,part:'guide'},titles:{},shelves:{}};
+  const bundle = 'const atlasContentSections = '+JSON.stringify(sections,null,2)+';\n'+
+    'const atlasTaxonomy = '+JSON.stringify(taxonomy,null,2)+';\n';
+  const run = structure=>new Function(updateContent(bundle,{kind:'structure',structure},'2026-02-02T00:00:00Z')+'return {atlasTaxonomy, atlasContentSections};')();
+  const shelves = [{title:'First',cards:['g1','p1']},{title:'Two',cards:['g2','p2']}];
+  const result = run({hubs:[{id:'guide-hub',title:'Guide',cover:'part',order:0}],routes:[{id:'part',parent:'guide-hub'}],
+    layout:[{section:'part',shelves}],removeSections:[{id:'guide',redirect:'guide-hub'}]});
+  assert.deepEqual(result.atlasContentSections.map(section=>section.id),['part']);
+  const part = result.atlasContentSections[0];
+  assert.deepEqual(part.shelves.map(shelf=>[shelf.title,...shelf.cards.map(entry=>entry.id)]),[['First','g1','p1'],['Two','g2','p2']]);
+  assert.deepEqual(part.featured,['p1']);
+  assert.ok(part.shelves.every(shelf=>shelf.cards.every(entry=>entry.updatedAt==='2026-01-01T00:00:00Z')));
+  assert.deepEqual(result.atlasTaxonomy.roots,['guide-hub']);
+  assert.equal(result.atlasTaxonomy.aliases.guide,'guide-hub');
+  assert.throws(()=>run({layout:[{section:'part',shelves:[{title:'One',cards:['p1']}]}]}),/leaves out card p2/);
+  assert.throws(()=>run({layout:[{section:'part',shelves:[{title:'One',cards:['p1','p1','p2']}]}]}),/repeated card/);
+  assert.throws(()=>run({layout:[{section:'part',shelves}]}),/at least one card/);
+});
+
 test('structure can reorder the shelf layout of an older route',()=>{
   const section = {id:'water',parent:null,title:'Water',shelves:[{title:'Basics',cards:[{id:'humidity'}]}]};
   const taxonomy = {roots:['water','legacy'],children:{},hubs:[],parents:{water:null,legacy:null},aliases:{},

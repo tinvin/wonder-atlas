@@ -45,6 +45,47 @@ export function changesFromBuild(source, kind, changes) {
   });
 }
 
+// structure.layout: [{section, shelves: [{title, cards: [card IDs]}]}] sets the complete shelves of existing
+// sections, in order. Cards may come from any section and keep their content and dates, so a regrouping never
+// shows up as new. Every card of a laid-out section must be
+// placed somewhere, so none is dropped.
+function applyLayout(sections, layout, affected) {
+  if (!Array.isArray(layout)) throw new Error('Structure layout must be a list.');
+  const home = new Map(sections.flatMap(section => section.shelves.flatMap(shelf =>
+    shelf.cards.map(card => [card.id, {card, section}]))));
+  const placed = new Set();
+  const planned = new Map();
+  for (const {section: id, shelves} of layout) {
+    const section = sections.find(current => current.id === id);
+    if (!section || planned.has(section)) throw new Error('Unknown or repeated section in layout: ' + id);
+    if (!Array.isArray(shelves) || !shelves.length) throw new Error('Layout needs shelves: ' + id);
+    const titles = new Set();
+    planned.set(section, shelves.map(({title, cards}) => {
+      if (typeof title !== 'string' || !title.trim() || titles.has(title)) throw new Error('Invalid or repeated shelf title in ' + id + '.');
+      titles.add(title);
+      if (!Array.isArray(cards) || !cards.length) throw new Error('A shelf needs cards: ' + title);
+      const previous = section.shelves.find(shelf => shelf.title === title);
+      return {...previous, title, cards: cards.map(cardId => {
+        if (!home.has(cardId) || placed.has(cardId)) throw new Error('Unknown or repeated card in layout: ' + cardId);
+        placed.add(cardId);
+        return home.get(cardId).card;
+      })};
+    }));
+  }
+  for (const [id, {section}] of home) {
+    if (planned.has(section) && !placed.has(id)) throw new Error('Layout leaves out card ' + id + '.');
+  }
+  for (const section of sections) {
+    if (planned.has(section)) section.shelves = planned.get(section);
+    else {
+      if (!section.shelves.some(shelf => shelf.cards.some(card => placed.has(card.id)))) continue;
+      for (const shelf of section.shelves) shelf.cards = shelf.cards.filter(card => !placed.has(card.id));
+      section.shelves = section.shelves.filter(shelf => shelf.cards.length);
+    }
+    affected.add(section);
+  }
+}
+
 export function updateContent(source, input, publishedAt) {
   const {kind, changes: requested = []} = input;
   if (kind === 'narration') return mergeSupplemental(source, input);
@@ -106,6 +147,7 @@ export function updateContent(source, input, publishedAt) {
       typeof item.narrationFile === 'string' && typeof item.description === 'string');
     affected.add(section);
   }
+  if (input.structure?.layout !== undefined) applyLayout(binding.items, input.structure.layout, affected);
   const retired = new Set((input.structure?.removeSections ?? []).map(removal => removal?.id));
   for (const id of retired) {
     const index = binding.items.findIndex(current => current.id === id);

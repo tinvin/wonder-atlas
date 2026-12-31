@@ -61,6 +61,10 @@ A card delta (`kind: "card"`) may also carry `structure`, and it can regroup con
 - Add `"removeSections": [{"id": "old-section", "redirect": "new-section"}]` to `structure` to retire a section.
   It must have no cards left after the moves in the same delta and no child routes. Its route, title and
   shelf layout are dropped, and it and any alias that pointed at it now redirect to `redirect`.
+- `structure.layout` (`[{"section", "shelves": [{"title", "cards": [card IDs]}]}]`) sets the complete, ordered shelves of
+  existing sections, and may draw cards from other sections. It also works in a navigation-only update, has no
+  card limit, and leaves card dates alone, so regrouped cards don't reappear under What's new. Every card of a
+  listed section must be placed somewhere. Combine it with `removeSections` to retire a section it empties.
 - `structure.legacyShelves` (`{"route": [{"title","from":[source shelf names]}]}`) reorders or retitles the shelves of an older route.
 - Declare a replacement with `sections` as usual (`id`, `title`, `intro`, `parent`, `order`).
 
