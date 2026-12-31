@@ -17,9 +17,12 @@ img.net-missing{object-fit:cover;background:#1b2a3c}
 /* Subtle loading cues: a soft shimmer on pictures still arriving, a spinner on the button whose narration is buffering. */
 img.img-loading{background:linear-gradient(100deg,#1b2a3c 30%,#26394f 50%,#1b2a3c 70%) 0 0/200% 100%;animation:net-shimmer 1.6s ease-in-out infinite}
 @keyframes net-shimmer{from{background-position:200% 0}to{background-position:-200% 0}}
-.asset-loading{position:relative;cursor:progress}
-.asset-loading::after{content:"";position:absolute;right:-3px;top:-3px;width:14px;height:14px;box-sizing:border-box;border:2px solid #ffffff2a;border-top-color:var(--gold,#ffd183);border-radius:50%;background:#0b1320cc;pointer-events:none;animation:net-spin .9s linear infinite}
+.asset-loading{cursor:progress}
+.net-spin-host{position:relative}
+/* Waits a moment before showing, so files that arrive quickly do not make it flicker. */
+.net-spinner{position:absolute;box-sizing:border-box;border:2px solid #ffffff2a;border-top-color:var(--gold,#ffd183);border-radius:50%;pointer-events:none;z-index:3;animation:net-appear .2s .35s both,net-spin .9s linear infinite}
+.net-spinner-corner{right:-3px;top:-3px;width:14px;height:14px;background:#0b1320cc}
+.net-spinner-center{left:50%;top:50%;width:22px;height:22px;margin:-11px 0 0 -11px}
+/* On a story thumbnail it runs around the still play badge. */
+.story-thumb>.net-spinner-center{width:54px;height:54px;margin:-27px 0 0 -27px;border-width:3px}
 @media (prefers-reduced-motion:reduce){img.img-loading{animation:none}.atlas-loading-dot{animation-duration:2.4s}}
-.img-host-static{position:relative}
-.img-host-loading::after{content:"";position:absolute;left:50%;top:50%;width:22px;height:22px;margin:-11px 0 0 -11px;box-sizing:border-box;border:2px solid #ffffff2a;border-top-color:var(--gold,#ffd183);border-radius:50%;pointer-events:none;z-index:3;animation:net-spin .9s linear infinite}
-@media (prefers-reduced-motion:reduce){.img-host-loading::after{animation-duration:2.4s}}

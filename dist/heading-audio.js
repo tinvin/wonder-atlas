@@ -7,16 +7,30 @@ let pressToRead = null;
 let pendingHeadingPlayback = null;
 const warmTitleAudio = new Map();
 
-function preloadTitleAudio(file) {
-  if (!file || warmTitleAudio.has(file)) return;
+// Title recordings wait in line, two at a time, so they never hold up a picture or a story's narration.
+const titleQueue = [];
+let titlesLoading = 0;
+function preloadTitleAudio(file,later) {
+  if (!file) return;
+  const waiting = titleQueue.indexOf(file);
+  if (waiting>=0 && !later) titleQueue.unshift(...titleQueue.splice(waiting,1));
+  if (warmTitleAudio.has(file)) return;
   warmTitleAudio.set(file,null);
+  if (later) titleQueue.push(file); else titleQueue.unshift(file);
+  loadNextTitle();
+}
+function loadNextTitle() {
+  if (titlesLoading>=2 || !titleQueue.length) return;
+  const file = titleQueue.shift();
+  titlesLoading++;
   fetch('audio/'+file,{priority:'low'})
     .then(response=>{
       if (!response.ok) throw new Error('Title audio unavailable');
       return response.blob();
     })
     .then(blob=>warmTitleAudio.set(file,URL.createObjectURL(blob.slice(0,blob.size,'audio/mpeg'))))
-    .catch(()=>warmTitleAudio.delete(file));
+    .catch(()=>warmTitleAudio.delete(file))
+    .then(()=>{ titlesLoading--; loadNextTitle(); });
 }
 
 function titleAudioSource(file) {
@@ -155,8 +169,8 @@ new MutationObserver(records=>{
 }).observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['data-heading-route','data-heading-fallback']});
 
 // Section recordings are small and shared across the home tiles and navigation.
-document.addEventListener('DOMContentLoaded',()=>{
-  for (const file of Object.values(atlasSectionNarration)) preloadTitleAudio(file);
+window.addEventListener('load',()=>{
+  for (const file of Object.values(atlasSectionNarration)) preloadTitleAudio(file,true);
 },{once:true});
 
 document.addEventListener('pointerdown',event=>{

@@ -79,6 +79,12 @@ html.story-cinema-open, body.story-cinema-open { overflow:hidden; }
 .story-center .story-step svg { width:30px; height:30px; }
 .story-play { width:72px; height:72px; background:#0008; box-shadow:0 0 0 1.5px #ffffff59; }
 .story-play svg { width:36px; height:36px; }
+/* One steady ring around the button while the picture or the narration loads. */
+.story-play { position:relative; }
+.story-play.picture-loading::after, .story-play.asset-loading::after {
+  content:""; position:absolute; inset:-7px; border:3px solid transparent; border-top-color:var(--gold); border-radius:50%;
+  pointer-events:none; animation:net-appear .2s .35s both,net-spin .9s linear infinite;
+}
 @media (hover:hover) { .story-play:hover { background:#000b; } }
 
 /* Bottom: captions, then the timeline and a small toolbar. */

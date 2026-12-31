@@ -8,7 +8,8 @@
 'use strict';
 
 var SLOW_PROBE = 2500;   // a tiny request taking this long means the connection is struggling
-var SLOW_LOAD = 6000;    // a picture or recording taking this long to arrive counts as a slow load
+var SLOW_LOAD = 6000;    // a picture or recording downloading for this long may be a slow load...
+var SLOW_RATE = 100;     // ...if it also arrived below this many bytes per millisecond (about 100 KB/s)
 var SLOW_LOADS = 2;      // this many slow loads within SLOW_WINDOW means "slow internet"
 var SLOW_WINDOW = 60000;
 
@@ -47,7 +48,16 @@ function recentLoads(times, now) {
   return times.filter(function (t) { return now - t < SLOW_WINDOW; });
 }
 
-var core = { classify: classify, message: message, isAtlasMedia: isAtlasMedia, recentLoads: recentLoads,
+// Did the connection itself hold this file back? Only the download counts: waiting behind other files or
+// for the server is not the internet, and neither is a long recording that arrived at a good speed.
+// entry: a PerformanceResourceTiming.
+function isSlowLoad(entry) {
+  if (!entry.responseStart || !entry.encodedBodySize) return false;
+  var ms = entry.responseEnd - entry.responseStart;
+  return ms >= SLOW_LOAD && entry.encodedBodySize / ms < SLOW_RATE;
+}
+
+var core = { classify: classify, message: message, isAtlasMedia: isAtlasMedia, recentLoads: recentLoads, isSlowLoad: isSlowLoad,
   SLOW_PROBE: SLOW_PROBE, SLOW_LOAD: SLOW_LOAD };
 if (typeof module === 'object' && module.exports) { module.exports = core; return; }
 if (typeof document === 'undefined') return;
@@ -238,6 +248,24 @@ doc.addEventListener('click', function (event) {
   var t = event.target && event.target.closest ? event.target.closest('button,[role="button"],a') : null;
   if (t) { lastTrigger = t; lastTriggerAt = Date.now(); }
 }, true);
+// A spinner is its own element: many buttons and picture frames already draw a badge with ::after, and
+// styling that would spin the badge itself.
+function addSpinner(host, kind) {
+  if (spinnerOf(host, kind)) return;
+  if (root.getComputedStyle(host).position === 'static') host.classList.add('net-spin-host');
+  var spinner = doc.createElement('span');
+  spinner.className = 'net-spinner ' + kind;
+  spinner.setAttribute('aria-hidden', 'true');
+  host.appendChild(spinner);
+}
+function spinnerOf(host, kind) {
+  return Array.prototype.filter.call(host.children, function (child) { return child.classList.contains(kind); })[0];
+}
+function removeSpinner(host, kind) {
+  var spinner = spinnerOf(host, kind);
+  if (spinner) host.removeChild(spinner);
+  if (!spinnerOf(host, 'net-spinner')) host.classList.remove('net-spin-host');
+}
 // The control that started this recording shows a small spinner until sound arrives.
 function triggerFor(el) {
   if (el.id === 'story-narrator') return doc.getElementById('story-play');
@@ -249,23 +277,23 @@ function mediaStart(el) {
   if (!t) return;
   el._netTrigger = t;
   t.classList.add('asset-loading');
+  if (t.id !== 'story-play') addSpinner(t, 'net-spinner-corner');  // the story player draws a ring instead
 }
 function mediaEnd(el) {
   if (!el._netTrigger) return;
   el._netTrigger.classList.remove('asset-loading');
+  removeSpinner(el._netTrigger, 'net-spinner-corner');
   el._netTrigger = null;
 }
 
 // The picture's own box often has no size yet, so the spinner sits on its container.
-function hostOf(img) { return img.closest('.picture-button,.world,figure,.stage,.scale-art,.story-stage,li,button') || img.parentElement; }
+function hostOf(img) { return img.closest('.picture-button,.world,figure,.stage,.scale-art,.story-thumb,li,button') || img.parentElement; }
 function markPicture(img) {
   if (!img || img.tagName !== 'IMG' || img.complete || !img.getAttribute('src') || img.classList.contains('net-missing')) return;
+  if (img.closest('.story-stage')) return;  // the story player shows its own loading ring
   img.classList.add('img-loading');
   var host = hostOf(img);
-  if (host && host !== doc.body) {
-    if (root.getComputedStyle(host).position === 'static') host.classList.add('img-host-static');
-    host.classList.add('img-host-loading');
-  }
+  if (host && host !== doc.body) addSpinner(host, 'net-spinner-center');
 }
 function scanPictures(node) {
   if (!node || node.nodeType !== 1) return;
@@ -277,7 +305,7 @@ function picturesDone(event) {
   if (!el || el.tagName !== 'IMG') return;
   el.classList.remove('img-loading');
   var host = hostOf(el);
-  if (host && !host.querySelector('img.img-loading')) host.classList.remove('img-host-loading', 'img-host-static');
+  if (host && !host.querySelector('img.img-loading')) removeSpinner(host, 'net-spinner-center');
 }
 doc.addEventListener('load', picturesDone, true);
 doc.addEventListener('error', picturesDone, true);
@@ -321,7 +349,7 @@ function watchLoads() {
   try {
     new PerformanceObserver(function (list) {
       list.getEntries().forEach(function (entry) {
-        if (entry.duration >= SLOW_LOAD && isAtlasMedia(entry.name, origin)) {
+        if (isSlowLoad(entry) && isAtlasMedia(entry.name, origin)) {
           slowTimes.push(Date.now());
           update();
         }

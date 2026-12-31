@@ -9,8 +9,8 @@
 <meta name="apple-mobile-web-app-title" content="Wonder Atlas">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <link rel="manifest" href="/manifest.webmanifest">
-<link rel="stylesheet" href="/feedback.css?v=b0a94d48a5b9" media="print" onload="this.media='all'">
-<link rel="stylesheet" href="/network-status.css" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="/feedback.css?v=b0a94d48a5b9" fetchpriority="high" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="/network-status.css" fetchpriority="high" media="print" onload="this.media='all'">
 <link rel="icon" type="image/png" sizes="192x192" href="/icons/atlas-192.png">
 <link rel="apple-touch-icon" sizes="152x152" href="/icons/atlas-152.png">
 <link rel="apple-touch-icon" sizes="167x167" href="/icons/atlas-167.png">
@@ -65,26 +65,66 @@ main{padding:50px 0 70px}.section-head{display:flex;align-items:end;justify-cont
 .release-times time:not(:empty){margin-left:.6em}.release-times time:empty,.item-provenance:empty{display:none}
 #atlas-loading{position:fixed;inset:0;z-index:2147483600;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:#0b1320;color:#bdc8d4;text-align:center;padding:24px;transition:opacity .25s}
 #atlas-loading .atlas-splash-mark{font-size:2.6rem;color:#ffd183;line-height:1}#atlas-loading .atlas-splash-name{font:750 1.5rem/1.2 system-ui,sans-serif;color:#fff8e9;letter-spacing:-.02em}
-#atlas-loading .atlas-loading-dot{width:26px;height:26px;border:3px solid #ffffff2a;border-top-color:#ffd183;border-radius:50%;animation:splash-spin 1s linear infinite}
-#atlas-loading-text{max-width:30ch;min-height:2.6em;font-size:.9rem}#atlas-loading.done{opacity:0;pointer-events:none}
-@keyframes splash-spin{to{transform:rotate(1turn)}}
+#atlas-loading-bar{width:min(260px,70vw);height:8px;border-radius:99px;background:#ffffff1f;overflow:hidden}#atlas-loading-fill{display:block;width:0;height:100%;border-radius:99px;background:#ffd183;transition:width .25s}
+#atlas-loading-count{min-height:1.5em;font-size:.8rem;font-variant-numeric:tabular-nums;opacity:.8}
+#atlas-loading-text{max-width:34ch;font-size:.9rem}#atlas-loading.done{opacity:0;pointer-events:none}
 </style>
-<link rel="stylesheet" href="pictures.css?v=cd6fc8a811e3" media="print" onload="this.media='all'">
-<link rel="stylesheet" href="tablet.css?v=0de977190648" media="print" onload="this.media='all'">
-<link rel="stylesheet" href="quiz.css?v=dedda6f0e974" media="print" onload="this.media='all'">
-<link rel="stylesheet" href="picture-shelves.css?v=c2b1e4163bf6" media="print" onload="this.media='all'">
-<link rel="stylesheet" href="heading-audio.css?v=982e1021e7cc" media="print" onload="this.media='all'">
-<link rel="stylesheet" href="touch.css?v=f146bfb3ec03" media="print" onload="this.media='all'">
-<link rel="stylesheet" href="stories.css?v=2c6493a50685" media="print" onload="this.media='all'">
-<link rel="stylesheet" href="scale.css" media="print" onload="this.media='all'">
-<link rel="stylesheet" href="cutaways.css" media="print" onload="this.media='all'">
-<link rel="stylesheet" href="passport.css" media="print" onload="this.media='all'">
-<link rel="stylesheet" href="voyage.css" media="print" onload="this.media='all'">
-<link rel="stylesheet" href="types.css" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="pictures.css?v=cd6fc8a811e3" fetchpriority="high" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="tablet.css?v=0de977190648" fetchpriority="high" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="quiz.css?v=dedda6f0e974" fetchpriority="high" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="picture-shelves.css?v=c2b1e4163bf6" fetchpriority="high" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="heading-audio.css?v=982e1021e7cc" fetchpriority="high" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="touch.css?v=f146bfb3ec03" fetchpriority="high" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="stories.css?v=2c6493a50685" fetchpriority="high" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="scale.css" fetchpriority="high" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="cutaways.css" fetchpriority="high" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="passport.css" fetchpriority="high" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="voyage.css" fetchpriority="high" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="types.css" fetchpriority="high" media="print" onload="this.media='all'">
 </head>
 <body id="top">
-<div id="atlas-loading" role="status" aria-live="polite"><span class="atlas-splash-mark" aria-hidden="true">✦</span><span class="atlas-splash-name">Wonder Atlas</span><span class="atlas-loading-dot" aria-hidden="true"></span><span id="atlas-loading-text">Opening the atlas…</span></div>
-<script>(function(){var t=setTimeout(function(){var e=document.getElementById('atlas-loading-text');if(e)e.textContent=navigator.onLine===false?'No internet, and part of the atlas is not saved on this device yet. It will finish opening when you are online.':'Still loading: the internet is slow right now. Next time the atlas opens faster from this device.';},6000);function hide(){clearTimeout(t);var e=document.getElementById('atlas-loading');if(!e)return;e.className='done';setTimeout(function(){if(e.parentNode)e.parentNode.removeChild(e);},300);}var dom=false;function check(){if(!dom)return;if(document.querySelector('link[rel=stylesheet][media=print]')){setTimeout(check,100);return;}hide();}document.addEventListener('DOMContentLoaded',function(){dom=true;check();});setTimeout(hide,12000);})();</script>
+<div id="atlas-loading" data-files="66"><span class="atlas-splash-mark" aria-hidden="true">✦</span><span class="atlas-splash-name">Wonder Atlas</span><span id="atlas-loading-bar" role="progressbar" aria-label="Opening the atlas" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span id="atlas-loading-fill"></span></span><span id="atlas-loading-text" role="status">Opening the atlas…</span><span id="atlas-loading-count" aria-hidden="true"></span></div>
+<script>
+// Opening progress: counts the page's scripts and styles as they arrive (data-files is how many there are).
+(function(){
+var STALL=12000,box=document.getElementById('atlas-loading'),total=Number(box.getAttribute('data-files'));
+// Early pictures must not crowd scripts out of the browser's 250-entry log.
+if(performance.setResourceTimingBufferSize)performance.setResourceTimingBufferSize(2000);
+var began=Date.now(),moved=began,done=0,dom=false,timer;
+function el(id){return document.getElementById(id);}
+function arrived(){
+  var seen={};
+  performance.getEntriesByType('resource').forEach(function(entry){
+    var path=entry.name.split(/[?#]/)[0];
+    if(/^(?:script|link|css)$/.test(entry.initiatorType)&&/\.(?:js|css)$/.test(path))seen[path]=1;
+  });
+  return Math.min(total,Object.keys(seen).length);
+}
+function say(text){var e=el('atlas-loading-text');if(e.textContent!==text)e.textContent=text;}
+function show(){
+  var percent=Math.round(done/total*100),quiet=Date.now()-moved;
+  el('atlas-loading-fill').style.width=percent+'%';
+  el('atlas-loading-bar').setAttribute('aria-valuenow',percent);
+  el('atlas-loading-count').textContent=done+' of '+total+' parts';
+  if(done>=total)say('Setting things up…');
+  else if(navigator.onLine===false&&quiet>3000)say('No internet, and part of the atlas is not saved on this device yet. It will finish opening when you are online.');
+  else if(quiet>5000)say('Still waiting for the last pieces…');
+  else if(Date.now()-began>1000)say('Loading stories, pictures and quizzes…');
+}
+function hide(){clearInterval(timer);box.className='done';setTimeout(function(){if(box.parentNode)box.parentNode.removeChild(box);},300);}
+function tick(){
+  if(dom&&!document.querySelector('link[rel=stylesheet][media=print]')){hide();return;}
+  var now=arrived();
+  if(now>done){done=now;moved=Date.now();}
+  // Never trap the reader behind this screen when a file does not arrive.
+  if(Date.now()-moved>STALL){hide();return;}
+  show();
+}
+document.addEventListener('DOMContentLoaded',function(){dom=true;tick();});
+timer=setInterval(tick,150);
+tick();
+})();
+</script>
 <header><div class="wrap bar"><a class="brand" href="#top"><span class="compass" aria-hidden="true">✦</span> Wonder Atlas</a><button id="journal-open" class="btn" aria-label="Open bookmarks" title="Bookmarks"><span aria-hidden="true">★</span><span id="count" class="journal-count">0</span></button><a id="badge-count-wrap" class="btn journal-badges" href="#passport" title="My stamps" aria-label="My stamps"><span aria-hidden="true">🏅</span><span id="badge-count" class="journal-count">0</span></a></div></header>
 <nav class="atlas-navigation" aria-label="Explore the Atlas">
   <div class="atlas-nav-row">
@@ -410,7 +450,7 @@ function render() {
     (world.id==='gems'?'<button class="btn" data-action="light" '+pressed(lighting)+'>'+(lighting?'☀ Light off':'☀ Shine light')+'</button>':'')+
     '</div><details><summary>Transcript & sources</summary><p>'+esc(item.description)+'</p><p class="fact">'+esc(item.fact)+'</p>'+
     (item.link?'<a class="source" href="'+esc(item.link)+'" target="_blank" rel="noopener noreferrer">Learn more</a>':'')+
-    (world.id==='galaxy' && group==='Galaxy map' && images[49]?' · <a class="source" href="'+esc(officialGalaxyMap)+'" target="_blank" rel="noopener noreferrer">'+esc(mapAttribution)+'</a>':'')+'</details>'+astroReference(item)+'</div></div>'+
+    (world.id==='galaxy' && group==='Galaxy map' && images[49]?' · <a class="source" href="'+esc(officialGalaxyMap)+'" target="_blank" rel="noopener noreferrer">'+esc(mapAttribution)+'</a>':'')+'</details>'+'</div></div>'+
     '<div class="gallery" aria-label="Choose a picture">'+items().map((option,i)=>
       tile(option.name,photo(option),'data-item="'+i+'" '+pressed(index===i))
     ).join('')+'</div>';
